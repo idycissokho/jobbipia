@@ -1,5 +1,6 @@
 import json
 
+from jobbip import collecte
 from jobbip.collecte import (
     EN_PAUSE, SITES, fiche_expat, fiche_liggeybi, fiche_senjob, liste_expat, liste_liggeybi, liste_senjob, texte, vers_offre)
 
@@ -78,3 +79,22 @@ def test_senjob_est_en_pause():
 
 def test_emploi_dakar_n_est_pas_collecte_sans_autorisation():
     assert not any("emploidakar" in racine for racine, *_ in SITES.values())
+
+
+def test_collecte_s_arrete_des_qu_il_y_a_assez_d_annonces(tmp_path, monkeypatch):
+    demandees = []
+
+    class FauxSite:
+        def __init__(self, racine): pass
+        def page(self, url): demandees.append(url); return url
+
+    liste = lambda h: [dict(site="X", titre="Chauffeur", ville="", lien=f"{h}/{i}") for i in range(2)]
+    fiche = lambda h: dict(entreprise="", limite=None, type=None, texte="texte")
+    monkeypatch.setattr(collecte, "Site", FauxSite)
+    monkeypatch.setattr(collecte, "SITES", {"X": ("x", ["/1", "/2", "/3"], liste, fiche), "Y": ("y", ["/1"], liste, fiche)})
+    f = tmp_path / "d" / "offres.json"
+    assert len(collecte.collecter(3, f, seulement="X")) == 3
+    assert demandees == ["x/1", "x/2", "x/1/0", "x/1/1", "x/2/0"]
+    demandees.clear()
+    assert len(collecte.collecter(1, f, seulement="X")) == 4
+    assert demandees == ["x/1", "x/2", "x/2/1"]  # les annonces déjà lues ne sont pas redemandées

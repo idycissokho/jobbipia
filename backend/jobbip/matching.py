@@ -13,23 +13,24 @@ def norm(t):
 METIERS = {
  "comptabilite": "comptable|comptabilite|aide comptable|fiscaliste|auditeur|controleur de gestion|daf|finance officer|tresorier|financier|finance|agence bancaire|gestionnaire de valeurs|gestionnaires de valeurs|grants|analyste credit|charge de clientele banque",
  "sante": "infirmier|infirmiere|sage femme|medecin|aide soignant|pharmacien|laborantin|delegue medical|sante|biologiste|kinesitherapeute",
- "commercial": "commercial|commerciale|vendeur|vendeuse|televendeur|televendeurs|ventes|sales|technico commercial|grands comptes|business developer|gerants de boutique|rayonniste|rayonnistes|prospecteur|ambassadeur",
+ "commercial": "commercial|commerciale|vendeur|vendeuse|televendeur|televendeurs|ventes|sales|technico commercial|grands comptes|business developer|gerants de boutique|rayonniste|rayonnistes|prospecteur|ambassadeur|agents commerciaux|conseillers commerciaux|gerante de boutique|gerant de boutique",
  "relation_client": "service client|service a la clientele|call center|suivi client|centre d'appels|teleconseiller|customer|conseiller clientele|receptionniste|hotesse",
  "transport": "chauffeur|conducteur|livreur|coursier",
  "logistique": "logistique|logisticien|magasinier|approvisionnement|d'approvisionnement|achats|acheteur|gestionnaire de stock|entrepot|transitaire|supply chain|manutentionnaire",
- "informatique": "developpeur|developpeuse|logiciel|informatique|informaticien|java|python|php|backend|back end|full stack|fullstack|devops|data|reseaux et systemes|administrateur systeme|cybersecurite|voip|it|web",
+ "informatique": "developpeur|developpeuse|logiciel|informatique|informaticien|java|python|php|backend|back end|full stack|fullstack|devops|data|reseaux et systemes|administrateur systeme|cybersecurite|voip|it|web|webmaster",
  "administratif": "assistant administratif|assistante administrative|secretaire|assistant de direction|assistante de direction|office manager|bureautique|archivage|archiviste",
- "rh": "rh|ressources humaines|recrutement|paie",
+ "rh": "rh|ressources humaines|charge de recrutement|chargee de recrutement|responsable recrutement|responsable du recrutement|paie",
  "communication": "communication|marketing|community manager|digitale|multimedia|infographe|graphiste|designer|createur de contenu|creatrice de contenu|tiktok|journaliste",
  "projet_ong": "charge de projets|charge de projet|chef de projet|charge de mission|suivi evaluation|suivi & evaluation|referent thematique|representant multi pays|programme officer|coordinateur de programme",
  "economie": "economiste|statisticien|demographe",
  "maintenance": "maintenance|electricien|mecanicien|plombier|technicien|frigoriste|soudeur|service technique",
  "batiment": "btp|genie civil|topographe|conducteur de travaux|architecte|macon|chef de chantier",
  "securite": "agent de securite|vigile|gardien|surveillant",
- "nettoyage": "technicien de surface|techniciens de surface|menage|nettoyage|femme de chambre",
- "restauration": "cuisinier|cuisiniere|serveur|patissier|barman|commis|restaurant",
+ "nettoyage": "technicien de surface|techniciens de surface|menage|nettoyage|femme de chambre|agent d'entretien|agents d'entretien|menagere",
+ "restauration": "cuisinier|cuisiniere|serveur|serveuse|patissier|barman|commis|restaurant",
  "station_service": "pompiste|pompistes|gerants de piste|chefs de piste|caissier|caissiere|caissiers|caissieres",
- "enseignement": "enseignant|professeur|formateur|educateur|instituteur",
+ "enseignement": "enseignant|professeur|formateur|educateur|instituteur|institutrice|maitresse de maternelle",
+ "personnel_maison": "nounou|garde d'enfant|gouvernante|personnel de maison",
  "agriculture": "agronome|agricole|elevage|veterinaire|agriculture",
  "juridique": "juriste|avocat|juridique|notaire",
 }
@@ -56,10 +57,14 @@ def contrat(t):
     if re.search(r"\bindependant", t): return "freelance"
     return None
 
+def contrat_declare(texte):
+    """Ce que dit la ligne « Type de contrat : » de l'annonce."""
+    m = re.search(r"(?im)^\W*(?:type|nature) (?:de |du )?contrat\s*:(.*)$", texte)
+    return m[1].strip() if m else ""
+
 def contrat_offre(o):
     """Le champ du site, sinon le titre, sinon la ligne « Type de contrat : » de l'annonce."""
-    m = re.search(r"(?im)^\W*(?:type|nature) (?:de |du )?contrat\s*:(.*)$", o.texte)
-    return contrat(o.type or "") or contrat(o.titre) or (contrat(m[1]) if m else None)
+    return contrat(o.type or "") or contrat(o.titre) or contrat(contrat_declare(o.texte))
 
 def niveau(t):
     t = norm(t)

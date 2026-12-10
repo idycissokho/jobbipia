@@ -141,7 +141,7 @@ EN_PAUSE = {
 }
 SITES = {
     "Liggeybi": ("https://liggeybi.com", ["/offre-demploi", "/stage"], liste_liggeybi, fiche_liggeybi),
-    "Expat-Dakar": ("https://www.expat-dakar.com", ["/emploi", "/emploi?page=2"], liste_expat, fiche_expat),
+    "Expat-Dakar": ("https://www.expat-dakar.com", ["/emploi"] + [f"/emploi?page={n}" for n in range(2, 11)], liste_expat, fiche_expat),
 }
 
 
@@ -154,18 +154,23 @@ def vers_offre(d):
                  d["type"], d["lien"], d["texte"])
 
 
-def collecter(maximum, fichier=FICHIER):
+def collecter(maximum, fichier=FICHIER, seulement=None):
     """Ajoute au plus `maximum` nouvelles annonces par site. Une annonce déjà lue n'est pas redemandée."""
     offres = charger(fichier)
     connues = {o["lien"] for o in offres}
     fichier.parent.mkdir(exist_ok=True)
     for nom, (racine, pages, liste, fiche) in SITES.items():
+        if seulement and nom != seulement: continue
         n = 0
         try:
             site = Site(racine)
-            annonces = {a["lien"]: a for p in pages for a in liste(site.page(racine + p))}
-            if not annonces: print(f"{nom} : aucune annonce trouvée, la page a peut-être changé")
-            for a in [a for l, a in annonces.items() if l not in connues][:maximum]:
+            nouvelles = {}
+            for p in pages:
+                if len(nouvelles) >= maximum: break  # assez d'annonces : inutile de charger la page suivante
+                annonces = liste(site.page(racine + p))
+                if not annonces: print(f"{nom} : aucune annonce sur {p}, la page a peut-être changé"); break
+                nouvelles |= {a["lien"]: a for a in annonces if a["lien"] not in connues}
+            for a in list(nouvelles.values())[:maximum]:
                 try: detail = fiche(site.page(a["lien"]))
                 except HTTPError as e: print(f"{nom} : {e.code}, ignorée : {a['lien']}"); continue
                 if not detail or not detail["texte"]: print(f"{nom} : fiche illisible : {a['lien']}"); continue
@@ -180,4 +185,6 @@ def collecter(maximum, fichier=FICHIER):
 if __name__ == "__main__":
     p = argparse.ArgumentParser(description="Collecte de test, en local")
     p.add_argument("--max", type=int, default=10, help="nouvelles annonces par site (10 par défaut)")
-    print(len(collecter(p.parse_args().max)), "annonces dans", FICHIER)
+    p.add_argument("--site", choices=SITES, help="un seul site (tous par défaut)")
+    a = p.parse_args()
+    print(len(collecter(a.max, seulement=a.site)), "annonces dans", FICHIER)

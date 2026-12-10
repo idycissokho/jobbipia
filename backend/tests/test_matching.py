@@ -28,6 +28,29 @@ def test_pieces_a_fournir_ne_sont_pas_le_diplome_exige(texte, niveau):
     assert diplome(texte) == niveau
 
 
+@pytest.mark.parametrize("titre, lus", [
+    ("Recrutement opérateur d'enrôlement", []),
+    ("Recrutements chauffeurs véhiculés", ["transport"]),
+    ("Chargé(e) de recrutement", ["rh"]),
+    ("Responsable recrutement et paie", ["rh"]),
+])
+def test_recrutement_dans_un_titre_n_est_pas_un_metier_rh(titre, lus):
+    assert metiers(titre) == lus
+
+
+@pytest.mark.parametrize("titre, lus", [
+    ("Agents commerciaux de terrain", ["commercial"]), ("GÉRANTE DE BOUTIQUE", ["commercial"]),
+    ("cherche serveuse pour la nuit", ["restauration"]), ("OFFRE D’EMPLOI – WEBMASTER", ["informatique"]),
+    ("TARO Services recrute des agents d'entretien", ["nettoyage"]), ("Ménagère / agent d’entretien", ["nettoyage"]),
+    ("Recrutement nounous expérimentées", ["personnel_maison"]), ("Garde d’enfant – Saly", ["personnel_maison"]),
+    ("GOUVERNANTE: POSTE LOGÉ", ["personnel_maison"]),
+    ("MAÎTRESSE DE MATERNELLE MAÎTRISANT MONTESSORI", ["enseignement"]),
+    ("Gestionnaire de locaux commerciaux", []), ("Offre d'emploi", []),
+])
+def test_mots_courants_des_petites_annonces(titre, lus):
+    assert metiers(titre) == lus
+
+
 def test_its_n_est_pas_de_l_informatique():
     assert metiers("Ingénieurs des travaux statistiques (ITS)") == []
     assert metiers("Responsable IT") == ["informatique"]
