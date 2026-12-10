@@ -1,7 +1,7 @@
 import json
 
 from jobbip.collecte import (
-    SITES, fiche_expat, fiche_liggeybi, fiche_senjob, liste_expat, liste_liggeybi, liste_senjob, texte, vers_offre)
+    EN_PAUSE, SITES, fiche_expat, fiche_liggeybi, fiche_senjob, liste_expat, liste_liggeybi, liste_senjob, texte, vers_offre)
 
 LIGNE = '''<tr><td><a href="https://senjob.com/sn/jobseekers/aide-comptable_e_1.html" style="x">
  Aide comptable <!-- ico --><img src="b.gif"></a></td>
@@ -70,6 +70,10 @@ def test_fiche_expat():
 def test_fiche_expat_ne_garde_pas_le_mail_de_l_annonceur():
     f = fiche_expat(fiche_html({"sameAs": "awa@exemple.sn"}, niveau=""))
     assert f["entreprise"] == "" and f["type"] is None and "awa@" not in json.dumps(f)
+
+
+def test_senjob_est_en_pause():
+    assert "Senjob" in EN_PAUSE and "Senjob" not in SITES
 
 
 def test_emploi_dakar_n_est_pas_collecte_sans_autorisation():

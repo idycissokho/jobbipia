@@ -2,7 +2,7 @@
 
 | Site | État | Comment |
 |---|---|---|
-| Senjob | Autorisation à demander | Page publique https://senjob.com/sn/offres-d-emploi.php : 388 offres annoncées, 40 visibles par page. robots.txt interdit les CV et profils. |
+| Senjob | En pause, autorisation à demander | Pas de champ « entreprise » : aucune offre ne serait complète (`EN_PAUSE` dans `collecte.py`). Page publique https://senjob.com/sn/offres-d-emploi.php : 388 offres annoncées, 40 visibles par page. robots.txt interdit les CV et profils. |
 | Liggeybi | Autorisation à demander | https://liggeybi.com/offre-demploi et https://liggeybi.com/stage : environ 24 offres récentes. La fiche donne entreprise, lieu, contrat, date limite. |
 | Expat-Dakar | Autorisation à demander | https://www.expat-dakar.com/emploi : 10 annonces par page, une trentaine de pages. La fiche donne titre, ville, date limite et parfois contrat (« Niveau d'emploi ») et entreprise. Beaucoup d'annonces de particuliers : le champ entreprise contient parfois le nom d'une personne. |
 | ReliefWeb (ONG, ONU) | API ouverte | Demander un `appname` : https://apidoc.reliefweb.int |

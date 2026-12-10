@@ -1,4 +1,4 @@
-"""JobBip IA - collecte de test des annonces complètes de Senjob, Liggeybi et Expat-Dakar.
+"""JobBip IA - collecte de test des annonces complètes de Liggeybi et Expat-Dakar (Senjob en pause).
 
     python -m jobbip.collecte --max 10
 
@@ -134,8 +134,12 @@ def fiche_expat(h):
     return None
 
 
-SITES = {
+# Non collecté : Senjob ne donne pas l'entreprise dans ses champs, donc aucune offre ne serait complète.
+# Pour le reprendre, déplacer la ligne dans SITES.
+EN_PAUSE = {
     "Senjob": ("https://senjob.com", ["/sn/offres-d-emploi.php"], liste_senjob, fiche_senjob),
+}
+SITES = {
     "Liggeybi": ("https://liggeybi.com", ["/offre-demploi", "/stage"], liste_liggeybi, fiche_liggeybi),
     "Expat-Dakar": ("https://www.expat-dakar.com", ["/emploi", "/emploi?page=2"], liste_expat, fiche_expat),
 }
