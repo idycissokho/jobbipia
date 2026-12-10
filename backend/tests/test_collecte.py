@@ -1,6 +1,7 @@
 import json
 
-from jobbip.collecte import fiche_liggeybi, fiche_senjob, liste_liggeybi, liste_senjob, texte, vers_offre
+from jobbip.collecte import (
+    SITES, fiche_expat, fiche_liggeybi, fiche_senjob, liste_expat, liste_liggeybi, liste_senjob, texte, vers_offre)
 
 LIGNE = '''<tr><td><a href="https://senjob.com/sn/jobseekers/aide-comptable_e_1.html" style="x">
  Aide comptable <!-- ico --><img src="b.gif"></a></td>
@@ -39,3 +40,37 @@ def test_liggeybi_et_conversion_en_offre():
 
 def test_texte_sans_script_ni_balise():
     assert texte("<p>Un&nbsp;&amp;  deux</p><script>x()</script><!-- c --><b>trois</b>") == "Un & deux\ntrois"
+
+
+CARTE = '''<article class="tw-sr-card"><a href="https://www.expat-dakar.com/annonce/{0}" data-t-listing_title="{1}">x</a>
+<p class="tw-sr-card__location"><svg></svg><span>{2}</span></p></article>'''
+
+
+def test_liste_expat_lieu_et_titre():
+    r = liste_expat(CARTE.format("chauffeur-1", "Chauffeur d&#039;agence", "VDN, Dakar")
+                    + CARTE.format("vendeur-2", "Vendeur", "Mbour, Thiès") + CARTE.format("menage-3", "Ménage", "Autres, Autres")
+                    + CARTE.format("chauffeur-1", "Chauffeur d&#039;agence", "VDN, Dakar"))
+    assert [(a["titre"], a["ville"]) for a in r] == [("Chauffeur d'agence", "Dakar"), ("Vendeur", "Mbour"), ("Ménage", "")]
+    assert r[0]["lien"] == "https://www.expat-dakar.com/annonce/chauffeur-1" and r[0]["site"] == "Expat-Dakar"
+
+
+def fiche_html(organisation, niveau="<dt class=\"listing-item__properties__title\"> Niveau d&#039;emploi </dt><dd class=\"x\"> CDD </dd>"):
+    d = {"@graph": [{"@type": "WebSite"}, {"@type": "ItemPage", "mainEntity": {
+        "@type": "JobPosting", "description": "Missions :\r\nConduire", "validThrough": "2027-04-09",
+        "hiringOrganization": organisation}}]}
+    return f'<script type="application/ld+json">{json.dumps(d)}</script><dl>{niveau}</dl>'
+
+
+def test_fiche_expat():
+    assert fiche_expat(fiche_html({"name": "Exemple SARL"})) == dict(
+        entreprise="Exemple SARL", limite="2027-04-09", type="CDD", texte="Missions :\nConduire")
+    assert fiche_expat("<p>page changée</p>") is None
+
+
+def test_fiche_expat_ne_garde_pas_le_mail_de_l_annonceur():
+    f = fiche_expat(fiche_html({"sameAs": "awa@exemple.sn"}, niveau=""))
+    assert f["entreprise"] == "" and f["type"] is None and "awa@" not in json.dumps(f)
+
+
+def test_emploi_dakar_n_est_pas_collecte_sans_autorisation():
+    assert not any("emploidakar" in racine for racine, *_ in SITES.values())

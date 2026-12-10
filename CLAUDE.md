@@ -24,10 +24,11 @@ Voir `docs/sources.md`. Respecter robots.txt et les conditions de chaque site, e
 
 ## État actuel
 - Fait : moteur de matching et ses tests (`backend/`), logo et maquettes (`design/`).
-- Fait : collecte de test de Senjob et Liggeybi (`python -m jobbip.collecte --max 10`), annonces gardées en local dans `backend/donnees/` (hors git). Expérience et diplôme vérifiés sur une trentaine d'annonces complètes.
-- Fait : nettoyage (`python -m jobbip.traitement`) : JSON brut -> `donnees/offres.csv`, une ligne par offre, avec un statut (prête, à compléter, doublon, expirée). Seules les « prête » iront en base ; les « à compléter » sont pour Groq.
+- Fait : collecte de test de Senjob, Liggeybi et Expat-Dakar (`python -m jobbip.collecte --max 10`), annonces gardées en local dans `backend/donnees/` (hors git). Expérience et diplôme vérifiés sur une trentaine d'annonces complètes.
+- Fait : nettoyage (`python -m jobbip.traitement`) : JSON brut -> `donnees/offres.csv`, une ligne par offre, avec un statut (prête, doublon, expirée). Seules les « prête » iront en base. Décision d'Idy : une offre incomplète (titre, métier, entreprise, ville, contrat, date limite ou lien manquant) n'entre pas dans le CSV ; elle reste dans le JSON, où Groq pourra la compléter plus tard.
+- Règle : une annonce qui exige une situation de famille ou un physique n'entre pas dans le CSV (`jobbip/refus.py`).
 - Règle : pas de bip s'il manque 2 ans d'expérience ou 2 années d'études ; l'offre reste visible.
-- **Avant toute mise en ligne** : Idy demande l'autorisation à Senjob et Liggeybi (leurs conditions interdisent la republication, voir `docs/sources.md`). D'ici là, test local seulement.
+- **Avant toute mise en ligne** : Idy demande l'autorisation à Senjob, Liggeybi et Expat-Dakar (leurs conditions interdisent la republication, voir `docs/sources.md`). D'ici là, test local seulement. Emploi Dakar : ne rien collecter avant un accord écrit.
 - **Prochaine étape** : base de données (ajout des lignes « prête » du CSV).
 - À faire ensuite : la partie Groq, API, envoi des mails, site.
 

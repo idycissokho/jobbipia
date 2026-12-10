@@ -2,24 +2,24 @@
 
     python -m jobbip.traitement
 
-Une ligne = une offre. Le texte complet reste dans offres.json, retrouvé par le lien.
+Une ligne = une offre complète. Une offre à qui il manque un champ obligatoire n'entre pas dans
+le tableau : elle reste dans offres.json et le programme affiche ce qui manque. Le texte complet reste dans offres.json, retrouvé par le lien.
 """
 import csv, hashlib, re
 from collections import Counter
 from datetime import date
 from pathlib import Path
 
-from jobbip.collecte import FICHIER, charger, vers_offre
+from jobbip.collecte import FICHIER, VILLES, charger, vers_offre
 from jobbip.matching import annees, cle, contrat_offre, diplome, metiers, norm
+from jobbip.refus import critere_interdit
 
 TABLEAU = FICHIER.with_suffix(".csv")
 COLONNES = ["id", "statut", "titre", "metiers", "entreprise", "ville", "contrat", "experience_ans",
-            "diplome", "date_limite", "a_verifier", "site", "lien", "lue_le"]
-STATUTS = ["prête", "à compléter", "doublon", "expirée"]  # seules les « prête » iront dans la base
+            "diplome", "date_limite", "site", "lien", "lue_le"]
+OBLIGATOIRES = ["titre", "metiers", "entreprise", "ville", "contrat", "date_limite", "lien"]
+STATUTS = ["prête", "doublon", "expirée"]  # seules les « prête » iront dans la base
 DIPLOMES = {-1: "BFEM", 0: "Bac"}
-VILLES = {norm(v): v for v in (
-    "Dakar|Thiès|Saint-Louis|Ziguinchor|Kaolack|Mbour|Rufisque|Diamniadio|Touba|Diourbel|Louga|Fatick|Kolda|Matam|"
-    "Tambacounda|Kédougou|Sédhiou|Kaffrine|Pikine|Guédiawaye|Saly|Richard-Toll|Tivaouane|Podor|Bakel").split("|")}
 
 
 def propre(t):
@@ -31,32 +31,31 @@ def ligne(d, aujourd_hui):
     o = vers_offre(d)
     ms, c, a, dip = metiers(o.titre), contrat_offre(o), annees(o.texte), diplome(o.texte)
     ville = VILLES.get(norm(o.ville), propre(o.ville))
-    manque = [nom for nom, v in (("métier", ms), ("entreprise", o.entreprise), ("ville", ville), ("contrat", c),
-                                 ("date limite", o.limite)) if not v]
     return dict(
         id=hashlib.sha256(o.lien.encode()).hexdigest()[:12],  # stable : même lien, même id
-        statut="expirée" if o.limite and o.limite < aujourd_hui else "prête" if ms else "à compléter",
+        statut="expirée" if o.limite and o.limite < aujourd_hui else "prête",
         titre=propre(o.titre), metiers=",".join(ms), entreprise=propre(o.entreprise), ville=ville,
         contrat=c or "", experience_ans="" if a is None else a,
         diplome="" if dip is None else DIPLOMES.get(dip, f"Bac+{dip}"),
-        date_limite=o.limite.isoformat() if o.limite else "", a_verifier=", ".join(manque),
+        date_limite=o.limite.isoformat() if o.limite else "",
         site=d["site"], lien=o.lien, lue_le=d["lue_le"])
 
 
 def traiter(annonces, aujourd_hui):
-    """Nettoie, marque les doublons, trie par statut puis par date limite."""
-    lignes, cles, titres = [], set(), {}
-    # l'entreprise connue d'abord : c'est la version la plus complète qu'on garde
-    for d in sorted(annonces, key=lambda d: not d["entreprise"]):
+    """Renvoie (lignes complètes, offres écartées avec le critère interdit ou les champs manquants)."""
+    lignes, ecartees, cles = [], [], set()
+    for d in annonces:
         l = ligne(d, aujourd_hui)
+        motif = critere_interdit(d["titre"] + "\n" + d["texte"])
+        if motif: ecartees.append((l, [f"critère interdit ({motif})"])); continue
+        manque = [c for c in OBLIGATOIRES if not l[c]]
+        if manque: ecartees.append((l, manque)); continue
         if l["statut"] != "expirée":
-            k, t = cle(vers_offre(d)), (norm(l["titre"]), l["ville"])
-            if k and k in cles: l["statut"] = "doublon"
-            elif not k and t in titres:  # entreprise inconnue : on signale, on ne supprime pas
-                l["a_verifier"] += f", doublon possible de {titres[t]}"
-            cles.add(k); titres.setdefault(t, l["id"])
+            k = cle(vers_offre(d))
+            if k in cles: l["statut"] = "doublon"
+            cles.add(k)
         lignes.append(l)
-    return sorted(lignes, key=lambda l: (STATUTS.index(l["statut"]), l["date_limite"] or "9999", l["titre"]))
+    return sorted(lignes, key=lambda l: (STATUTS.index(l["statut"]), l["date_limite"], l["titre"])), ecartees
 
 
 def ecrire(lignes, fichier=TABLEAU):
@@ -67,9 +66,12 @@ def ecrire(lignes, fichier=TABLEAU):
 
 
 if __name__ == "__main__":
-    lignes = traiter(charger(), date.today())
-    if not lignes: raise SystemExit("Aucune annonce : lance d'abord python -m jobbip.collecte")
+    annonces = charger()
+    if not annonces: raise SystemExit("Aucune annonce : lance d'abord python -m jobbip.collecte")
+    lignes, ecartees = traiter(annonces, date.today())
     ecrire(lignes)
     n = Counter(l["statut"] for l in lignes)
-    print(len(lignes), "annonces :", ", ".join(f"{n[s]} {s}" for s in STATUTS if n[s]))
+    print(f"{len(annonces)} annonces lues, {len(lignes)} dans le tableau", dict(n))
+    print(f"{len(ecartees)} non ajoutées (champs manquants ou critère interdit) :")
+    for l, manque in ecartees: print(f"  - {l['site']} | {l['titre'][:60]} | {', '.join(manque)}")
     print("Tableau :", TABLEAU)

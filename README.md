@@ -23,7 +23,7 @@ python -m jobbip.collecte --max 10   # annonces brutes  -> donnees/offres.json
 python -m jobbip.traitement          # tableau nettoyé  -> donnees/offres.csv (s'ouvre dans Excel)
 ```
 
-Le CSV est refait à chaque fois à partir du JSON : ne pas le corriger à la main. Seules les lignes « prête » iront dans la base.
+Une offre incomplète n'entre pas dans le CSV : elle reste dans le JSON et le programme affiche ce qui manque. Le CSV est refait à chaque fois à partir du JSON : ne pas le corriger à la main. Seules les lignes « prête » iront dans la base.
 
 ## Dossiers
 

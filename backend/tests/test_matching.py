@@ -18,6 +18,16 @@ def test_metiers_reconnus_dans_les_vraies_annonces():
     assert len(rates) <= len(ANNONCES) * 0.05, rates
 
 
+@pytest.mark.parametrize("texte, niveau", [
+    ("Diplôme de niveau BAC + 5 en Informatique ;\nla liste de tous les diplômes, y compris le Baccalauréat", 5),
+    ("Master exigé\nJoindre les copies des diplômes (Bac, Licence, Master)", 5),
+    ("Bac+2 minimum ou Licence", 2),
+    ("Être titulaire du baccalauréat ; une licence est un avantage", 0),
+])
+def test_pieces_a_fournir_ne_sont_pas_le_diplome_exige(texte, niveau):
+    assert diplome(texte) == niveau
+
+
 def test_its_n_est_pas_de_l_informatique():
     assert metiers("Ingénieurs des travaux statistiques (ITS)") == []
     assert metiers("Responsable IT") == ["informatique"]

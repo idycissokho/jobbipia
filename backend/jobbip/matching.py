@@ -69,6 +69,11 @@ def niveau(t):
 
 MOTS = dict(un=1, une=1, deux=2, trois=3, quatre=4, cinq=5, six=6, sept=7, huit=8, neuf=9, dix=10)
 
+def phrases(texte):
+    """Une phrase, une ligne ou une puce à la fois ; un titre qui finit par « : » reste avec la ligne suivante."""
+    texte = re.sub(r"(?i)\b(min|max)\.", r"\1", texte)
+    return re.split(r"[.;!?](?:\s|$)|(?<!:)\s*\n", texte)
+
 def annees(texte):
     """Années d'expérience exigées. La plus longue durée compte : « 7 ans, dont 3 en coordination » -> 7."""
     m = "|".join(MOTS)
@@ -79,9 +84,8 @@ def annees(texte):
         rf"experience (?:(?!agee?s? |age )\w+ ){{0,7}}?{duree}",  # « expérience d'au moins 5 ans », jamais un âge
     )
     r, debutant = [], False
-    texte = re.sub(r"(?i)\b(min|max)\.", r"\1", texte)
     # phrase par phrase, pour ne pas lier « expérience exigée » à la durée du contrat qui suit
-    for phrase in re.split(r"[.;!?](?:\s|$)|(?<!:)\s*\n", texte):
+    for phrase in phrases(texte):
         t = norm(phrase).replace("'", " ")
         if re.search(r"\bfort(e|s|es)? (de|d)\b.*\b(notre|nous|societe|entreprise|cabinet|groupe|agence)\b", t):
             continue  # l'expérience de l'entreprise, pas celle du candidat
@@ -92,7 +96,9 @@ def annees(texte):
     return max(r) if r else 0 if debutant else None
 
 def diplome(texte):
-    t = norm(texte); r = []
+    # les pièces à fournir ne sont pas une exigence : « liste des diplômes, y compris le Baccalauréat »
+    pieces = r"\b(?:listes?|copies?|photocopies?)\b.*\bdiplomes\b"
+    t = " ".join(x for x in map(norm, phrases(texte)) if not re.search(pieces, x)); r = []
     for p, v in ((r"bac ?\+ ?(\d)", None), (r"\b(doctorat|phd)\b", 8), (r"\b(master|ingenieur|dess|mba)\b", 5), (r"\blicence\b", 3), (r"\b(bts|dut|dts)\b", 2), (r"\bbac(calaureat)?\b(?! ?\+)", 0), (r"\bbfem\b", -1)):
         for m in re.finditer(p, t): r.append(int(m[1]) if v is None else v)
     return min(r) if r else None

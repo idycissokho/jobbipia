@@ -1,8 +1,8 @@
-"""JobBip IA - collecte de test des annonces complètes de Senjob et Liggeybi.
+"""JobBip IA - collecte de test des annonces complètes de Senjob, Liggeybi et Expat-Dakar.
 
     python -m jobbip.collecte --max 10
 
-Usage local seulement : les deux sites demandent une autorisation avant toute
+Usage local seulement : ces sites demandent une autorisation avant toute
 republication (voir docs/sources.md). Rien n'est envoyé ni publié ici.
 """
 import argparse, html, json, re, time
@@ -13,11 +13,14 @@ from urllib.parse import quote, urlsplit
 from urllib.request import Request, urlopen
 from urllib.robotparser import RobotFileParser
 
-from jobbip.matching import Offre
+from jobbip.matching import Offre, norm
 
 FICHIER = Path(__file__).parent.parent / "donnees" / "offres.json"
 AGENT = "collecte-offres/0.1"
 MOIS = "janvier février mars avril mai juin juillet août septembre octobre novembre décembre".split()
+VILLES = {norm(v): v for v in (
+    "Dakar|Thiès|Saint-Louis|Ziguinchor|Kaolack|Mbour|Rufisque|Diamniadio|Touba|Diourbel|Louga|Fatick|Kolda|Matam|"
+    "Tambacounda|Kédougou|Sédhiou|Kaffrine|Pikine|Guédiawaye|Saly|Richard-Toll|Tivaouane|Podor|Bakel").split("|")}
 PAUSE = 3  # secondes entre deux requêtes
 
 
@@ -102,9 +105,39 @@ def fiche_liggeybi(h):
     return None
 
 
+def liste_expat(h):
+    """Lieu écrit « quartier, région » ; on garde la ville si on la connaît (« Mbour, Thiès » -> Mbour)."""
+    vues = {}
+    for a in re.findall(r"(?s)<article.*?</article>", h):
+        lien = re.search(r'href="(https://www\.expat-dakar\.com/annonce/[^"]+)"', a)
+        titre = re.search(r'data-t-listing_title="([^"]*)"', a)
+        lieu = re.search(r"(?s)card__location.*?<span>(.*?)</span>", a)
+        if not lien or not titre: continue
+        parts = [x.strip() for x in texte(lieu[1]).split(",")] if lieu else []
+        ville = next((VILLES[norm(x)] for x in parts if norm(x) in VILLES), "")
+        vues[lien[1]] = dict(site="Expat-Dakar", titre=html.unescape(titre[1]).strip(), ville=ville, lien=lien[1])
+    return list(vues.values())
+
+
+def fiche_expat(h):
+    """L'annonceur peut être un particulier : on ne garde que le nom d'entreprise déclaré, jamais son mail."""
+    for bloc in re.findall(r'(?s)<script[^>]*ld\+json[^>]*>(.*?)</script>', h):
+        try: graphe = json.loads(bloc).get("@graph", [])
+        except (ValueError, AttributeError): continue
+        for d in (x.get("mainEntity") or {} for x in graphe):
+            if d.get("@type") != "JobPosting": continue
+            # « Type de contrat » y vaut « Temps plein » ; CDD ou CDI est dans « Niveau d'emploi »
+            c = re.search(r"(?s)Niveau d(?:'|&#0?39;)emploi\s*</dt>\s*<dd[^>]*>(.*?)</dd>", h)
+            return dict(entreprise=(d.get("hiringOrganization") or {}).get("name") or "",
+                        limite=(d.get("validThrough") or "")[:10] or None,
+                        type=texte(c[1]) if c else None, texte=texte(d.get("description", "")))
+    return None
+
+
 SITES = {
     "Senjob": ("https://senjob.com", ["/sn/offres-d-emploi.php"], liste_senjob, fiche_senjob),
     "Liggeybi": ("https://liggeybi.com", ["/offre-demploi", "/stage"], liste_liggeybi, fiche_liggeybi),
+    "Expat-Dakar": ("https://www.expat-dakar.com", ["/emploi", "/emploi?page=2"], liste_expat, fiche_expat),
 }
 
 
