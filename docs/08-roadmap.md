@@ -11,7 +11,7 @@ Règles :
 
 ## Phase 0. Socle
 
-### [ ] F00. Socle backend et qualité
+### [x] F00. Socle backend et qualité
 Structure de `backend/` selon `01-architecture.md`, outillage.
 - `backend/pyproject.toml` configure `ruff`, `mypy`, `pytest`, couverture ; `requirements.txt` épinglé (+ `requirements-dev.txt`).
 - `jobbip/config.py` (pydantic-settings) lit `.env` ; `.env.example` sans valeurs ; `.gitignore` couvre `.env`, `.venv`, `__pycache__`, `node_modules`, `.next`.
@@ -22,7 +22,7 @@ Structure de `backend/` selon `01-architecture.md`, outillage.
 
 ## Phase 1. Collecte (prochaine étape prévue dans CLAUDE.md)
 
-### [ ] F01. Client HTTP poli
+### [x] F01. Client HTTP poli
 `collecte/http.py`.
 - **Critères** : lit et respecte `robots.txt` (une URL interdite n'est jamais demandée, testé) ; délai minimum configurable entre deux requêtes au même site (défaut 3 s) ; User-Agent identifiant JobBip IA ; timeouts ; 3 retries max avec backoff sur erreurs réseau et 5xx ; sur 403/429 : arrêt de la source, log clair, **aucun contournement** ; tests avec `httpx.MockTransport`, aucun appel réel.
 

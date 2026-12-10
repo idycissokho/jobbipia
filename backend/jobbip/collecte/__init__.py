@@ -5,48 +5,18 @@
 Usage local seulement : ces sites demandent une autorisation avant toute
 republication (voir docs/sources.md). Rien n'est envoyé ni publié ici.
 """
-import argparse, html, json, re, time
+import html, json, os, re
 from datetime import date
 from pathlib import Path
-from urllib.error import HTTPError, URLError
-from urllib.parse import quote, urlsplit
-from urllib.request import Request, urlopen
-from urllib.robotparser import RobotFileParser
 
+from jobbip.collecte.http import AccesRefuse, ClientPoli as Site, PageIndisponible, SourceIndisponible
 from jobbip.matching import Offre, norm
 
-FICHIER = Path(__file__).parent.parent / "donnees" / "offres.json"
-AGENT = "collecte-offres/0.1"
+FICHIER = Path(__file__).parents[2] / "donnees" / "offres.json"
 MOIS = "janvier février mars avril mai juin juillet août septembre octobre novembre décembre".split()
 VILLES = {norm(v): v for v in (
     "Dakar|Thiès|Saint-Louis|Ziguinchor|Kaolack|Mbour|Rufisque|Diamniadio|Touba|Diourbel|Louga|Fatick|Kolda|Matam|"
     "Tambacounda|Kédougou|Sédhiou|Kaffrine|Pikine|Guédiawaye|Saly|Richard-Toll|Tivaouane|Podor|Bakel").split("|")}
-PAUSE = 3  # secondes entre deux requêtes
-
-
-class AccesRefuse(Exception):
-    """Le site refuse ou demande de ralentir : on s'arrête, on ne contourne pas."""
-
-
-class Site:
-    """Lit les pages d'un site en respectant robots.txt et une pause entre les requêtes."""
-    def __init__(self, racine):
-        self.robots = RobotFileParser()
-        self.robots.parse(self._lire(racine + "/robots.txt").splitlines())
-
-    def _lire(self, url):
-        time.sleep(PAUSE)
-        try:
-            with urlopen(Request(quote(url, safe=":/?&=#%"), headers={"User-Agent": AGENT}), timeout=30) as r:
-                return r.read().decode("utf-8", "replace")
-        except HTTPError as e:
-            if e.code in (401, 403, 429): raise AccesRefuse(f"{e.code} sur {url}") from e
-            raise
-
-    def page(self, url):
-        if not self.robots.can_fetch(AGENT, quote(url, safe=":/?&=#%")):
-            raise AccesRefuse(f"robots.txt interdit {url}")
-        return self._lire(url)
 
 
 def texte(h):
@@ -145,8 +115,15 @@ SITES = {
 }
 
 
-def charger(fichier=FICHIER):
+def charger(fichier: Path = FICHIER) -> list[dict]:
     return json.loads(fichier.read_text(encoding="utf-8")) if fichier.exists() else []
+
+
+def enregistrer(offres: list[dict], fichier: Path = FICHIER) -> None:
+    """Écrit à côté puis remplace : une coupure ne détruit pas les annonces déjà collectées."""
+    provisoire = fichier.with_suffix(".tmp")
+    provisoire.write_text(json.dumps(offres, ensure_ascii=False, indent=1), encoding="utf-8")
+    os.replace(provisoire, fichier)
 
 
 def vers_offre(d):
@@ -154,37 +131,39 @@ def vers_offre(d):
                  d["type"], d["lien"], d["texte"])
 
 
-def collecter(maximum, fichier=FICHIER, seulement=None):
+def collecter(maximum: int, fichier: Path = FICHIER, seulement: str | None = None) -> list[dict]:
     """Ajoute au plus `maximum` nouvelles annonces par site. Une annonce déjà lue n'est pas redemandée."""
     offres = charger(fichier)
     connues = {o["lien"] for o in offres}
     fichier.parent.mkdir(exist_ok=True)
     for nom, (racine, pages, liste, fiche) in SITES.items():
         if seulement and nom != seulement: continue
-        n = 0
+        n = pannes = 0
         try:
             site = Site(racine)
             nouvelles = {}
             for p in pages:
                 if len(nouvelles) >= maximum: break  # assez d'annonces : inutile de charger la page suivante
-                annonces = liste(site.page(racine + p))
+                try: annonces = liste(site.page(racine + p))
+                except PageIndisponible as e:
+                    if not nouvelles: raise
+                    print(f"{nom} : liste incomplète, {e}"); break
                 if not annonces: print(f"{nom} : aucune annonce sur {p}, la page a peut-être changé"); break
                 nouvelles |= {a["lien"]: a for a in annonces if a["lien"] not in connues}
             for a in list(nouvelles.values())[:maximum]:
-                try: detail = fiche(site.page(a["lien"]))
-                except HTTPError as e: print(f"{nom} : {e.code}, ignorée : {a['lien']}"); continue
+                try: detail = fiche(site.page(a["lien"])); pannes = 0
+                except PageIndisponible as e:
+                    if e.statut: pannes = 0  # le site a répondu
+                    print(f"{nom} : ignorée, {e}"); continue
+                except (KeyError, TypeError, AttributeError, ValueError): print(f"{nom} : fiche mal formée : {a['lien']}"); continue
+                except SourceIndisponible as e:
+                    pannes += 1
+                    if pannes == 2: raise  # deux de suite : c'est le site qui est en panne, pas la fiche
+                    print(f"{nom} : ignorée, {e}"); continue
                 if not detail or not detail["texte"]: print(f"{nom} : fiche illisible : {a['lien']}"); continue
                 offres.append({**a, **detail, "lue_le": date.today().isoformat()}); n += 1
-                fichier.write_text(json.dumps(offres, ensure_ascii=False, indent=1), encoding="utf-8")
+                enregistrer(offres, fichier)
         except AccesRefuse as e: print(f"{nom} : arrêt, {e}")
-        except (HTTPError, URLError, TimeoutError) as e: print(f"{nom} : site injoignable, {e}")
+        except (SourceIndisponible, PageIndisponible) as e: print(f"{nom} : site injoignable, {e}")
         print(f"{nom} : {n} nouvelle(s) annonce(s)")
     return offres
-
-
-if __name__ == "__main__":
-    p = argparse.ArgumentParser(description="Collecte de test, en local")
-    p.add_argument("--max", type=int, default=10, help="nouvelles annonces par site (10 par défaut)")
-    p.add_argument("--site", choices=SITES, help="un seul site (tous par défaut)")
-    a = p.parse_args()
-    print(len(collecter(a.max, seulement=a.site)), "annonces dans", FICHIER)

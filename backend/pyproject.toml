@@ -19,11 +19,11 @@ skip_covered = true
 [tool.ruff]
 line-length = 120
 target-version = "py311"
-# Code d'avant F00, à retirer d'ici quand il est repris : collecte (F01 à F03), traitement et refus (F04).
+# Code d'avant F00, à retirer d'ici quand il est repris : collecte (F02 et F03), traitement et refus (F04).
 # matching.py garde son style compact (docs/02-principes-code.md).
 extend-exclude = [
     "jobbip/matching.py",
-    "jobbip/collecte.py",
+    "jobbip/collecte/__init__.py",
     "jobbip/traitement.py",
     "jobbip/refus.py",
     "tests/test_*.py",
@@ -35,6 +35,7 @@ select = ["E", "W", "F", "I", "N", "B", "UP", "S", "SIM", "T20", "BLE", "RUF"]
 ignore = ["RUF001", "RUF002", "RUF003", "N818"]
 
 [tool.ruff.lint.per-file-ignores]
+"jobbip/collecte/__main__.py" = ["T201"] # une commande affiche son résultat
 "tests/**" = ["S101", "S105", "S106"] # assert et faux secrets
 
 [tool.mypy]
