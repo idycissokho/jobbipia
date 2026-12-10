@@ -1,0 +1,31 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<title>5. Détail d’une offre</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Lexend:wght@400;500;600&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+a{color:#85561C}a:hover{color:#2E1F14}
+button:focus-visible,input:focus-visible,textarea:focus-visible{outline:3px solid #2E1F14;outline-offset:2px;box-shadow:0 0 0 3px #FFFFFF}
+.jb-dot{position:absolute;left:0;top:0;width:9px;height:9px;border-radius:50%;background:#E3AE55;animation:jb-run linear infinite}
+@keyframes jb-run{0%{offset-distance:0%;opacity:0}12%{opacity:1}88%{opacity:1}100%{offset-distance:100%;opacity:0}}
+.jb-ping{animation:jb-ping 1.8s ease-out 3 both}
+@keyframes jb-ping{0%{transform:scale(1);opacity:.9}100%{transform:scale(1.9);opacity:0}}
+.jb-puls{animation:jb-puls 1s ease-in-out infinite alternate}
+@keyframes jb-puls{from{transform:scale(.6)}to{transform:scale(1.1)}}
+@media (prefers-reduced-motion:reduce){.jb-dot,.jb-ping{display:none}.jb-puls{animation:none}}
+</style>
+</helmet>
+<div style="width: 390px; height: 844px; overflow: hidden"><dc-import name="Main" start="detail" hint-size="390px,844px"></dc-import></div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview": {"width": 390, "height": 844}}'>
+class Component extends DCLogic { renderVals() { return {}; } }
+</script>
+</body>
+</html>

@@ -1,0 +1,72 @@
+# JobBip IA : contexte pour Claude
+
+Ce dossier est la racine du projet. Parler **français**, simplement et court, en tutoyant Idy (Dakar, développeur backend : Spring Boot, FastAPI, PostgreSQL, React).
+
+## Le produit
+Application web (PWA) pour **tous les chercheurs d'emploi du Sénégal, tous métiers**. Idy n'est pas l'utilisateur type.
+Les offres sont dispersées sur beaucoup de sites. Le système les récupère, les compare au profil de chaque utilisateur et le « bipe ».
+
+**Première version, rien de plus** : s'inscrire, voir les offres, recevoir une offre par mail ou WhatsApp. Pas de candidature à la place de l'utilisateur, pas de suivi de candidatures.
+
+## Décisions prises
+- **Pas de n8n.** Moteur maison.
+- **Backend** : Python, FastAPI. **Base** : PostgreSQL (Supabase envisagé). **Site** : Next.js. Pas de microservices, Redis ni Kubernetes.
+- **Coût minimal** : le matching se fait **sans IA**, par dictionnaire de métiers et règles.
+- **Groq gratuit** (pas Grok) seulement pour les annonces que le code ne comprend pas : 5 annonces par requête, 20 requêtes par jour au maximum, arrêt à 80 % du quota lu dans les en-têtes `x-ratelimit-*`, respect de `retry-after` sur un 429. Une annonce déjà lue n'est jamais renvoyée. Si Groq est indisponible, tout continue sans lui. Modèle changeable par configuration.
+- Les expressions trouvées par Groq enrichissent le dictionnaire, pour l'appeler de moins en moins.
+- **Jamais de CV ni de donnée personnelle envoyés à Groq.** Annonces publiques uniquement.
+- Les offres sont collectées **une fois pour tous** ; seul le matching dépend du nombre d'utilisateurs.
+- Bip à partir de **70 %**, un message par jour au maximum. Mail d'abord, WhatsApp ensuite (API officielle Meta).
+- L'utilisateur choisit son métier dans une liste ; un message doit dire le poste, la ville, la date limite, le score et ce qui manque.
+
+## Collecte
+Voir `docs/sources.md`. Respecter robots.txt et les conditions de chaque site, espacer les requêtes, garder le lien vers l'annonce d'origine. Ne pas contourner un refus d'accès : demander l'autorisation.
+
+## État actuel
+- Fait : moteur de matching et ses tests (`backend/`), logo et maquettes (`design/`).
+- Fait : collecte de test de Senjob et Liggeybi (`python -m jobbip.collecte --max 10`), annonces gardées en local dans `backend/donnees/` (hors git). Expérience et diplôme vérifiés sur une trentaine d'annonces complètes.
+- Fait : nettoyage (`python -m jobbip.traitement`) : JSON brut -> `donnees/offres.csv`, une ligne par offre, avec un statut (prête, à compléter, doublon, expirée). Seules les « prête » iront en base ; les « à compléter » sont pour Groq.
+- Règle : pas de bip s'il manque 2 ans d'expérience ou 2 années d'études ; l'offre reste visible.
+- **Avant toute mise en ligne** : Idy demande l'autorisation à Senjob et Liggeybi (leurs conditions interdisent la republication, voir `docs/sources.md`). D'ici là, test local seulement.
+- **Prochaine étape** : base de données (ajout des lignes « prête » du CSV).
+- À faire ensuite : la partie Groq, API, envoi des mails, site.
+
+## Règles
+- Les clés vont dans `.env`, jamais dans le code ni dans la conversation.
+- Lancer `pytest` dans `backend/` après chaque changement du moteur.
+- Design : couleurs brun #2E1F14, or #E3AE55, bronze #A8732F (texte sur blanc : #85561C), or clair #F0C67E ; police Lexend ; jamais de texte or sur blanc. Idy est très exigeant sur le design et aime la version mobile telle quelle.
+- Maquette en ligne : https://claude.ai/artifact/AYRiZrEr4xsvaEVWHjF93Z
+
+## Comment travailler (Claude Code)
+Tu te comportes en **architecte logiciel** : tu réfléchis avant de coder, tu respectes l'architecture décidée, tu écris les tests d'abord, tu livres du code propre, sûr et rapide. Le projet se construit **une fonctionnalité à la fois**, dans l'ordre de la roadmap.
+
+Pour chaque fonctionnalité, la commande `/feature F0X` déroule la méthode :
+1. Lire ce fichier, la fonctionnalité dans `docs/08-roadmap.md` et les docs utiles ci-dessous.
+2. Si une décision ou un accès manque (marque 🔒), demander à Idy avant de coder.
+3. Proposer un plan court, attendre son accord.
+4. Branche `feat/F0X-…`, tests d'abord (TDD), puis code, puis nettoyage.
+5. Tout doit être vert : `pytest`, `ruff`, `mypy` (et lint, types, build côté site). Relecture avec `/code-review`, `/security-review` si c'est sensible, `/revue-archi` pour l'architecture.
+6. Mettre à jour la roadmap, « État actuel » ci-dessus et les docs ; résumer à Idy. Ne pas pousser ni fusionner sans sa demande.
+
+### Documents de référence (`docs/`)
+| Fichier | Quand le lire |
+|---|---|
+| `docs/01-architecture.md` | toujours : modules, règle de dépendance, pipeline, base de données, décisions ouvertes |
+| `docs/02-principes-code.md` | SOLID appliqué au projet, conventions Python et TypeScript |
+| `docs/03-securite.md` | secrets, OWASP, validation, données personnelles (CDP, RGPD), collecte éthique |
+| `docs/04-performance.md` | backend, base, Groq, objectifs mobiles du site |
+| `docs/05-tests.md` | TDD, pyramide de tests, garde-fous à ne jamais retirer |
+| `docs/06-design-frontend.md` | fidélité à la maquette, tokens de couleurs, accessibilité, PWA |
+| `docs/07-git-workflow.md` | branches, commits, PR, définition de « fini » |
+| `docs/08-roadmap.md` | les fonctionnalités dans l'ordre, avec leurs critères d'acceptation |
+| `docs/architecture.drawio` | schéma C4 de l'architecture |
+| `docs/sources.md` | état des sites d'offres |
+| `docs/decisions/` | décisions d'architecture (ADR) |
+
+### Interdits
+- Coder hors du périmètre v1 (CV, candidatures, suivi) même si la maquette les montre.
+- Ajouter une techno écartée (n8n, microservices, Redis, Kubernetes, file de messages) ou un service payant sans accord.
+- Envoyer une donnée personnelle à Groq ; contourner un refus d'accès d'un site.
+- Lire ou écrire des secrets dans le code ; lire `.env`.
+- Modifier, sauter ou supprimer un test pour le faire passer ; réécrire `matching.py` sans demande.
+- Inventer des couleurs, des polices ou des textes qui ne sont pas dans la maquette ; mettre du texte or sur fond blanc.

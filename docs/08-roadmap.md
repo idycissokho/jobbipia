@@ -1,0 +1,127 @@
+# 08. Roadmap : fonctionnalité par fonctionnalité
+
+Règles :
+- On fait **une fonctionnalité à la fois, dans l'ordre**. On ne commence pas F(n+1) avant que F(n) soit finie (voir la définition de « fini » dans `07-git-workflow.md`).
+- Chaque critère d'acceptation devient au moins un test, écrit **avant** le code (`05-tests.md`).
+- Cocher la case quand c'est fini et mettre à jour « État actuel » dans `CLAUDE.md`.
+- Une fonctionnalité marquée 🔒 attend une décision ou un accès d'Idy : demander avant de commencer.
+- Périmètre v1 : s'inscrire, voir les offres, recevoir une offre par mail ou WhatsApp. Rien d'autre.
+
+---
+
+## Phase 0. Socle
+
+### [ ] F00. Socle backend et qualité
+Structure de `backend/` selon `01-architecture.md`, outillage.
+- `backend/pyproject.toml` configure `ruff`, `mypy`, `pytest`, couverture ; `requirements.txt` épinglé (+ `requirements-dev.txt`).
+- `jobbip/config.py` (pydantic-settings) lit `.env` ; `.env.example` sans valeurs ; `.gitignore` couvre `.env`, `.venv`, `__pycache__`, `node_modules`, `.next`.
+- GitHub Actions : lint, types, tests, `pip-audit` sur chaque PR.
+- **Critères** : `pytest` passe (tests existants inchangés) ; `ruff check` et `mypy` passent sur le nouveau code ; une variable obligatoire absente de `.env` fait échouer le démarrage avec un message clair ; aucun secret dans le dépôt.
+
+---
+
+## Phase 1. Collecte (prochaine étape prévue dans CLAUDE.md)
+
+### [ ] F01. Client HTTP poli
+`collecte/http.py`.
+- **Critères** : lit et respecte `robots.txt` (une URL interdite n'est jamais demandée, testé) ; délai minimum configurable entre deux requêtes au même site (défaut 3 s) ; User-Agent identifiant JobBip IA ; timeouts ; 3 retries max avec backoff sur erreurs réseau et 5xx ; sur 403/429 : arrêt de la source, log clair, **aucun contournement** ; tests avec `httpx.MockTransport`, aucun appel réel.
+
+### [ ] F02. Collecteur Senjob
+`collecte/senjob.py` implémente `SourceOffres`.
+- Liste publique `https://senjob.com/sn/offres-d-emploi.php` (40 offres par page), puis la fiche complète de chaque offre nouvelle.
+- **Critères** : sur une fixture HTML enregistrée, extrait titre, entreprise, ville, date limite, type de contrat, lien absolu, texte complet ; pagination gérée avec un plafond ; une offre déjà connue (même lien) n'est pas rechargée ; jamais d'URL de CV ou de profil ; une fiche mal formée est ignorée et loggée sans arrêter la source ; test de contrat `SourceOffres` vert.
+
+### [ ] F03. Collecteur Liggeybi
+`collecte/liggeybi.py`, pages `https://liggeybi.com/offre-demploi` et `https://liggeybi.com/stage`.
+- **Critères** : mêmes critères que F02 ; les offres de la page stage ont le contrat « stage ».
+
+### [ ] F04. Normalisation, dédoublonnage, fraude
+`collecte/normalisation.py`, `collecte/fraude.py`.
+- **Critères** : réutilise `norm()` et `cle()` ; la même offre vue sur deux sites (même `cle`) n'est gardée qu'une fois, avec les deux liens ; une offre sans entreprise n'est jamais fusionnée ; texte HTML nettoyé (aucune balise, aucun script ne survit) ; les annonces qui demandent de l'argent (frais de dossier, de formation, dépôt…) sont écartées et comptées, testé sur au moins 10 exemples positifs et 10 négatifs ; offres expirées écartées.
+
+### [ ] F04b. Validation sur de vraies annonces complètes
+Point resté ouvert dans `CLAUDE.md` : tester `annees()` et `diplome()` sur de vraies annonces complètes.
+- **Critères** : au moins 30 annonces réelles complètes ajoutées en fixtures (sans donnée personnelle) avec les valeurs attendues ; taux d'erreur mesuré et noté ; corrections de `matching.py` faites sous tests, sans casser `test_matching.py`.
+
+---
+
+## Phase 2. Données
+
+### [ ] F05. Base de données et dépôts 🔒 (Supabase ou PostgreSQL local : confirmer)
+`persistance/`, `migrations/` (Alembic).
+- **Critères** : tables de `01-architecture.md` §6 créées par migration ; contraintes uniques : `offres.lien`, `envois(utilisateur_id, jour)`, `groq_lus.offre_id`, `expressions.expression` ; index de `04-performance.md` ; dépôts testés sur une vraie base PostgreSQL de test ; les tables ne sortent pas de `persistance/` ; migration descendante (`downgrade`) qui fonctionne.
+
+### [ ] F06. Dictionnaire de métiers en base
+- **Critères** : `METIERS` est chargé en base au premier démarrage (origine « code ») ; `metiers()` peut recevoir un dictionnaire injecté, le comportement par défaut ne change pas (`test_matching.py` vert, ≤ 5 % d'échec sur `annonces.csv`) ; les regex sont compilées une seule fois par chargement ; une expression ajoutée en base est reconnue au prochain passage.
+
+---
+
+## Phase 3. Enrichissement Groq
+
+### [ ] F07. Enrichisseur Groq avec quotas 🔒 (clé Groq dans `.env` par Idy)
+`enrichissement/groq.py`, `enrichissement/quota.py`.
+- **Critères** :
+  - seules les offres dont `metiers()` ne trouve rien sont envoyées ;
+  - 5 annonces maximum par requête, 20 requêtes maximum par jour ;
+  - lit `x-ratelimit-*` et s'arrête à 80 % du quota ; sur 429, respecte `retry-after` puis s'arrête pour la journée si besoin ;
+  - une annonce déjà lue (`groq_lus`) n'est **jamais** renvoyée ;
+  - **aucune donnée personnelle** dans la requête : test qui intercepte le corps et échoue si un champ de profil, un e-mail ou un téléphone y figure ; le module n'importe pas `Profil` ni le dépôt des utilisateurs ;
+  - réponse Groq validée par un schéma Pydantic strict ; réponse invalide = ignorée et loggée ;
+  - les expressions trouvées sont enregistrées dans `expressions` (origine « groq ») ;
+  - Groq indisponible, clé absente ou quota atteint : le pipeline continue sans lui (testé) ;
+  - modèle configurable dans `.env`.
+
+---
+
+## Phase 4. Pipeline et bips
+
+### [ ] F08. Pipeline quotidien 🔒 (hébergement et planificateur : confirmer)
+`jobbip/pipeline.py`, lancé par `python -m jobbip.pipeline`.
+- **Critères** : enchaîne collecte → normalisation → enrichissement → matching → bips ; **idempotent** (deux lancements le même jour = mêmes offres, aucun bip en double) ; une source en erreur n'arrête pas les autres ; résumé chiffré dans les logs ; code de sortie non nul si tout a échoué ; le planificateur externe est documenté dans le README.
+
+### [ ] F09. API : inscription, consentement, connexion 🔒 (méthode d'authentification : confirmer)
+- **Critères** : inscription avec les champs du formulaire de la landing (prénom, métier choisi dans la liste, diplôme, ville, canal WhatsApp ou mail, numéro ou e-mail) ; validation Pydantic stricte (`03-securite.md` §3) ; consentement obligatoire et horodaté ; connexion par lien magique (si retenu) : usage unique, 15 min ; limitation de débit ; message identique que l'e-mail existe ou non ; cookies `HttpOnly`/`Secure`/`SameSite` ; aucune donnée personnelle dans les logs.
+
+### [ ] F10. API : profil (voir, modifier, supprimer) et offres
+- **Critères** : `GET/PUT /profil` ne touche que le profil de l'utilisateur connecté (test A ≠ B → 404) ; `DELETE /profil` efface les données personnelles (test) ; `GET /offres` renvoie les offres non expirées triées par score, avec score, raisons (« Ce que tu as ») et points à vérifier (« Ce qui te manque »), lien d'origine, pagination bornée ; filtre par contrat et score minimum (comme l'écran « Mes offres ») ; p95 < 300 ms sur 1 000 offres ; schéma OpenAPI propre.
+
+### [ ] F11. Bipeur e-mail 🔒 (fournisseur e-mail : confirmer)
+`bipeur/service.py`, `bipeur/messages.py`, `bipeur/canaux/email.py`.
+- **Critères** : bip seulement si score ≥ 70 % et ≥ seuil de l'utilisateur ; **un message par jour maximum** (contrainte en base + test du double lancement) ; s'il n'y a rien, on n'écrit pas ; le message contient poste, entreprise, ville, date limite, score et ce qui manque, au format de l'exemple de la landing (« Bip ! Bonjour Awa, une offre te correspond à 82 % … Il te manque : … Voir l'offre ») ; lien de désinscription dans chaque e-mail ; plusieurs offres le même jour : on envoie la meilleure (ou une liste courte dans le même message) ; échec d'envoi = retenté au prochain passage, sans doublon.
+
+---
+
+## Phase 5. Site web (PWA)
+
+### [ ] F12. Socle frontend
+- **Critères** : Next.js App Router + TypeScript strict dans `frontend/` ; tokens de `06-design-frontend.md` §2 dans `globals.css`, aucune couleur en dur ailleurs (vérifié par une règle de lint ou un test) ; Lexend via `next/font` ; manifest et icônes depuis `design/logo/` ; `lib/api.ts` typé ; ESLint, Prettier, Playwright configurés ; CI frontend verte.
+
+### [ ] F13. Page d'accueil et inscription (`Landing.dc.html`)
+- **Critères** : reproduction fidèle de la landing (sections, textes mot pour mot, couleurs, animations avec `prefers-reduced-motion`) ; formulaire « Créer mon alerte » branché sur F09 avec les mêmes messages d'erreur que la maquette ; case de consentement non cochée par défaut ; liste « Les sites lus » qui reflète les sources réellement actives ; Lighthouse mobile ≥ 90 / 95 / 95 ; capture 390 × 844 comparée à la maquette.
+
+### [ ] F14. Mes offres et détail d'une offre (`Main.dc.html`, `AppWeb.dc.html`)
+- **Critères** : liste avec score, titre, ligne entreprise/ville, filtres de contrat, état vide (« Aucune offre avec ces critères… ») ; détail avec « Ce que tu as / Ce qui te manque », date limite et jours restants, lien vers l'annonce d'origine ; « Reçois cette offre » par mail (WhatsApp quand F17 est fait) ; **pas** de bouton « Préparer ma candidature » ni d'onglet « Candidatures » ; version bureau d'après `AppWeb` ; dernière liste lisible hors ligne ; tests Playwright mobile.
+
+### [ ] F15. Écran profil
+- **Critères** : modifier métier, ville, contrats, diplôme, seuil (« Me biper à partir de … % »), canal ; bouton « Tout supprimer » avec confirmation, branché sur `DELETE /profil` ; textes et style de la maquette.
+
+### [ ] F16. Signaler une offre louche
+- **Critères** : bouton sur le détail d'une offre ; un signalement par utilisateur et par offre ; au-delà de N signalements (configurable), l'offre n'est plus envoyée en attendant une vérification ; aucun texte libre non borné stocké.
+
+---
+
+## Phase 6. Après la première mise en ligne
+
+### [ ] F17. Bipeur WhatsApp 🔒 (compte WhatsApp Business et modèles de messages validés par Meta)
+- **Critères** : nouvelle implémentation de `Canal`, sans changer le bipeur (principe ouvert/fermé) ; API officielle WhatsApp Cloud uniquement ; message validé (template) au même contenu que l'exemple de la landing ; webhook avec vérification de signature ; « STOP » arrête les envois ; numéros au format E.164.
+
+### [ ] F18. Source ReliefWeb 🔒 (`appname` à demander)
+- **Critères** : nouvelle `SourceOffres` via l'API officielle ; filtrée sur le Sénégal ; test de contrat vert ; aucun autre code modifié que l'enregistrement de la source.
+
+### [ ] F19. Sources bloquées
+Emploi Dakar (accès refusé), EmploiSenegal.sn (pas de réponse) : **ne rien coder** tant que l'accès n'est pas accordé par écrit. Mettre à jour `docs/sources.md`.
+
+---
+
+## Hors v1 (ne pas coder sans décision d'Idy)
+Lecture de CV, préparation et envoi de candidatures, suivi des candidatures, application mobile native, paiement, tableau de bord recruteur. Ces écrans existent dans la maquette mais ne font pas partie de la première version.
