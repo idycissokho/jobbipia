@@ -29,6 +29,7 @@ Voir `docs/sources.md`. Respecter robots.txt et les conditions de chaque site, e
 - **Ne jamais inventer une donnée** (décision d'Idy) : chaque valeur vient de l'annonce ou du champ du site ; une valeur absente reste vide, et l'offre est écartée si le champ est obligatoire. Si le site et le texte annoncent deux contrats différents, l'offre est écartée aussi.
 - Règle : une annonce qui exige une situation de famille ou un physique n'entre pas dans le CSV (`jobbip/refus.py`).
 - Règle : pas de bip s'il manque 2 ans d'expérience ou 2 années d'études ; l'offre reste visible.
+- Fait (F00) : `pyproject.toml` (ruff, mypy strict, couverture ≥ 80 %), `jobbip/config.py` (lit `.env`, `DATABASE_URL` obligatoire), CI GitHub sur Python 3.11 et 3.12. Le code d'avant F00 est exclu de ruff et mypy ; le retirer des listes de `pyproject.toml` quand on le reprend (F01 à F04).
 - **Avant toute mise en ligne** : Idy demande l'autorisation à Senjob, Liggeybi et Expat-Dakar (leurs conditions interdisent la republication, voir `docs/sources.md`). D'ici là, test local seulement. Emploi Dakar : ne rien collecter avant un accord écrit.
 - **Prochaine étape** : base de données (ajout des lignes « prête » du CSV).
 - À faire ensuite : la partie Groq, API, envoi des mails, site.

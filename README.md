@@ -10,11 +10,21 @@ Chaque jour, JobBip IA lit les offres d'emploi publiées au Sénégal, les compa
 cd backend
 python3 -m venv .venv
 source .venv/bin/activate
-pip install -r requirements.txt
+pip install -r requirements-dev.txt
 pytest
 ```
 
-Il faut Python 3.10 ou plus récent (`python3 --version`).
+Avant chaque commit, lancer aussi les autres vérifications (GitHub les refait sur chaque PR) :
+
+```bash
+ruff check . && ruff format --check . && mypy && pytest --cov
+```
+
+## Configuration
+
+Copier `.env.example` en `.env` à la racine et le remplir. `DATABASE_URL` est obligatoire dès que la base est utilisée (F05) ; la collecte et le matching marchent sans. La clé Groq est facultative.
+
+Il faut Python 3.11 ou plus récent (`python3 --version`).
 
 ## Récupérer et nettoyer les offres (test local)
 

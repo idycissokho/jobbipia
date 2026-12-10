@@ -37,7 +37,7 @@ class Canal(Protocol):
 
 ## 3. Conventions Python (backend)
 
-- Python 3.10+ (le README l'exige), annotations de type partout sur le nouveau code.
+- Python 3.11+ (3.10 n'est plus maintenu depuis octobre 2026), annotations de type partout sur le nouveau code.
 - Outils : `ruff` (lint + format), `mypy` (mode strict sur les nouveaux modules), `pytest`. Configurés dans `backend/pyproject.toml` (F00).
 - Noms **en français** comme le code existant (`offres`, `profil`, `score`, `limite`), `snake_case` pour fonctions et variables, `PascalCase` pour les classes, `MAJUSCULES` pour les constantes.
 - Dépendances : `httpx` (HTTP), `FastAPI` + `Pydantic v2`, `pydantic-settings`, `SQLAlchemy 2` + `Alembic`, `psycopg`. Toute nouvelle dépendance doit être justifiée dans la PR. Versions épinglées dans `requirements.txt`.
