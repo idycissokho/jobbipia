@@ -3,11 +3,21 @@
 | Site | État | Comment |
 |---|---|---|
 | Senjob | En pause, autorisation à demander | Pas de champ « entreprise » : aucune offre ne serait complète (`EN_PAUSE` dans `collecte/__init__.py`). Page publique https://senjob.com/sn/offres-d-emploi.php : 388 offres annoncées, 40 visibles par page. robots.txt interdit les CV et profils. |
-| Liggeybi | Autorisation à demander | https://liggeybi.com/offre-demploi et https://liggeybi.com/stage : environ 24 offres récentes. La fiche donne entreprise, lieu, contrat, date limite. |
-| Expat-Dakar | Autorisation à demander | https://www.expat-dakar.com/emploi : 10 annonces par page, une trentaine de pages. La fiche donne titre, ville, date limite et parfois contrat (« Niveau d'emploi ») et entreprise. Beaucoup d'annonces de particuliers : le champ entreprise contient parfois le nom d'une personne. |
+| Liggeybi | **Seul site actif**, autorisation à demander | https://liggeybi.com/offre-demploi et https://liggeybi.com/stage : environ 24 offres récentes. La fiche donne entreprise, lieu, contrat, date limite. Sans date donnée par le recruteur, le site affiche publication + 30 ou 60 jours : on ne montre que les dates écrites dans l'annonce, sinon « non précisée ». Quelques fiches n'ont pas le bloc JobPosting et ne sont pas lues. |
+| Expat-Dakar | En pause, autorisation à demander | https://www.expat-dakar.com/emploi : 10 annonces par page, une trentaine de pages. La fiche donne titre, ville, date limite et parfois contrat (« Niveau d'emploi ») et entreprise. Beaucoup d'annonces de particuliers : le champ entreprise contient parfois le nom d'une personne. La date limite du site contredit parfois celle de l'annonce (`EN_PAUSE`). |
 | ReliefWeb (ONG, ONU) | API ouverte | Demander un `appname` : https://apidoc.reliefweb.int |
 | Emploi Dakar | Accès refusé | L'API WordPress refuse la requête et les conditions interdisent d'extraire les données. Ne rien coder avant un accord écrit (F19). |
 | EmploiSenegal.sn | À revoir | Pas de réponse. |
+
+## Fiabilité mesurée (10 décembre 2026)
+
+| Site | Annonces lues | Vraies et complètes | Cause principale des rejets |
+|---|---|---|---|
+| Liggeybi | 36 | 35 (10 avec une date limite écrite, 25 « non précisée ») | métier non reconnu |
+| Expat-Dakar | 95 | 32, mais 3 seulement avec une date limite écrite | contrat, entreprise ou métier manquant, dates contradictoires |
+| Senjob | 14 | 0 | entreprise jamais donnée |
+
+Pour refaire la mesure : `python -m jobbip.pipeline --sans-collecte`.
 
 ## Conditions d'utilisation (lues le 10 décembre 2026)
 

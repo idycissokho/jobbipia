@@ -108,10 +108,11 @@ def fiche_expat(h):
 # Pour le reprendre, déplacer la ligne dans SITES.
 EN_PAUSE = {
     "Senjob": ("https://senjob.com", ["/sn/offres-d-emploi.php"], liste_senjob, fiche_senjob),
+    # dates limites ajoutées par le site, parfois contraires à l'annonce ; entreprise souvent absente ou fausse
+    "Expat-Dakar": ("https://www.expat-dakar.com", ["/emploi"] + [f"/emploi?page={n}" for n in range(2, 11)], liste_expat, fiche_expat),
 }
 SITES = {
     "Liggeybi": ("https://liggeybi.com", ["/offre-demploi", "/stage"], liste_liggeybi, fiche_liggeybi),
-    "Expat-Dakar": ("https://www.expat-dakar.com", ["/emploi"] + [f"/emploi?page={n}" for n in range(2, 11)], liste_expat, fiche_expat),
 }
 
 
@@ -131,8 +132,13 @@ def vers_offre(d):
                  d["type"], d["lien"], d["texte"])
 
 
-def collecter(maximum: int, fichier: Path = FICHIER, seulement: str | None = None) -> list[dict]:
-    """Ajoute au plus `maximum` nouvelles annonces par site. Une annonce déjà lue n'est pas redemandée."""
+def collecter(maximum: int, fichier: Path = FICHIER, seulement: str | None = None,
+              injoignables: list[str] | None = None) -> list[dict]:
+    """Ajoute au plus `maximum` nouvelles annonces par site. Une annonce déjà lue n'est pas redemandée.
+
+    Les sites qui refusent l'accès ou ne répondent pas sont ajoutés à `injoignables`.
+    """
+    injoignables = [] if injoignables is None else injoignables
     offres = charger(fichier)
     connues = {o["lien"] for o in offres}
     fichier.parent.mkdir(exist_ok=True)
@@ -163,7 +169,7 @@ def collecter(maximum: int, fichier: Path = FICHIER, seulement: str | None = Non
                 if not detail or not detail["texte"]: print(f"{nom} : fiche illisible : {a['lien']}"); continue
                 offres.append({**a, **detail, "lue_le": date.today().isoformat()}); n += 1
                 enregistrer(offres, fichier)
-        except AccesRefuse as e: print(f"{nom} : arrêt, {e}")
-        except (SourceIndisponible, PageIndisponible) as e: print(f"{nom} : site injoignable, {e}")
+        except AccesRefuse as e: print(f"{nom} : arrêt, {e}"); injoignables.append(nom)
+        except (SourceIndisponible, PageIndisponible) as e: print(f"{nom} : site injoignable, {e}"); injoignables.append(nom)
         print(f"{nom} : {n} nouvelle(s) annonce(s)")
     return offres

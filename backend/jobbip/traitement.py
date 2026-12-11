@@ -1,16 +1,14 @@
 """JobBip IA - nettoyage : annonces brutes (JSON) -> tableau clair (CSV), avant l'ajout à la base.
 
-    python -m jobbip.traitement
+Lancé par la chaîne : python -m jobbip.pipeline
 
 Une ligne = une offre complète. Une offre à qui il manque un champ obligatoire n'entre pas dans
-le tableau : elle reste dans offres.json et le programme affiche ce qui manque. Le texte complet reste dans offres.json, retrouvé par le lien.
+le tableau : elle reste dans offres.json. Le texte complet reste dans offres.json, retrouvé par le lien.
 """
-import csv, hashlib, re
-from collections import Counter
-from datetime import date
+import csv, hashlib, os, re
 from pathlib import Path
 
-from jobbip.collecte import FICHIER, VILLES, charger, vers_offre
+from jobbip.collecte import FICHIER, VILLES, vers_offre
 from jobbip.matching import annees, cle, contrat, contrat_declare, contrat_offre, diplome, metiers, norm, phrases
 from jobbip.refus import critere_interdit
 
@@ -73,18 +71,9 @@ def traiter(annonces, aujourd_hui):
 
 def ecrire(lignes, fichier=TABLEAU):
     # utf-8-sig et « ; » : Excel en français l'ouvre directement, avec les accents et les colonnes
-    with open(fichier, "w", encoding="utf-8-sig", newline="") as f:
+    # écrit à côté puis remplace : une coupure ne laisse pas un tableau à moitié rempli
+    provisoire = Path(fichier).with_suffix(".csv.tmp")
+    with open(provisoire, "w", encoding="utf-8-sig", newline="") as f:
         w = csv.DictWriter(f, COLONNES, delimiter=";")
         w.writeheader(); w.writerows(lignes)
-
-
-if __name__ == "__main__":
-    annonces = charger()
-    if not annonces: raise SystemExit("Aucune annonce : lance d'abord python -m jobbip.collecte")
-    lignes, ecartees = traiter(annonces, date.today())
-    ecrire(lignes)
-    n = Counter(l["statut"] for l in lignes)
-    print(f"{len(annonces)} annonces lues, {len(lignes)} dans le tableau", dict(n))
-    print(f"{len(ecartees)} non ajoutées (champs manquants, critère interdit ou contrat contradictoire) :")
-    for l, manque in ecartees: print(f"  - {l['site']} | {l['titre'][:60]} | {', '.join(manque)}")
-    print("Tableau :", TABLEAU)
+    os.replace(provisoire, fichier)

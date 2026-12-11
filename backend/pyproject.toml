@@ -43,6 +43,8 @@ python_version = "3.11"
 strict = true
 files = ["jobbip", "tests/unitaires"]
 plugins = ["pydantic.mypy"]
+# Le code annoté peut appeler l'ancien code, pas encore annoté.
+untyped_calls_exclude = ["jobbip.matching", "jobbip.collecte", "jobbip.traitement"]
 
 # Même liste que ruff : ce code n'est pas encore annoté.
 [[tool.mypy.overrides]]

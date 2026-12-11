@@ -29,8 +29,8 @@ Il faut Python 3.11 ou plus récent (`python3 --version`).
 ## Récupérer et nettoyer les offres (test local)
 
 ```bash
-python -m jobbip.collecte --max 10   # annonces brutes  -> donnees/offres.json
-python -m jobbip.traitement          # tableau nettoyé  -> donnees/offres.csv (s'ouvre dans Excel)
+python -m jobbip.pipeline                   # sites -> JSON -> contrôle -> donnees/offres.csv (s'ouvre dans Excel)
+python -m jobbip.pipeline --sans-collecte   # refait le CSV avec les annonces déjà lues
 ```
 
 Une offre incomplète n'entre pas dans le CSV : elle reste dans le JSON et le programme affiche ce qui manque. Le CSV est refait à chaque fois à partir du JSON : ne pas le corriger à la main. Seules les lignes « prête » iront dans la base.
