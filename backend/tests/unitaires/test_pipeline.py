@@ -163,8 +163,9 @@ def test_un_csv_interrompu_garde_l_ancien(tmp_path: Path, monkeypatch: pytest.Mo
 
 
 def test_seuls_les_sites_fiables_sont_actifs() -> None:
-    assert set(collecte.SITES) == {"Liggeybi"}
-    assert {"Senjob", "Expat-Dakar"} <= set(collecte.EN_PAUSE)
+    """Expat-Dakar : réactivé par Idy le 11/12/2026, le contrôle écarte ses annonces douteuses."""
+    assert set(collecte.SITES) == {"Liggeybi", "Expat-Dakar"}
+    assert "Senjob" in collecte.EN_PAUSE
 
 
 @pytest.mark.parametrize(("pannes", "code"), [([], 0), (["Liggeybi"], 1)])

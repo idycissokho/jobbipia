@@ -83,4 +83,4 @@ export const CONTRATS: Record<Contrat, string> = {
 export const nomContrat = (contrat: Offre["contrat"]) => CONTRATS[contrat as Contrat] ?? contrat;
 
 /** Les sites vraiment lus. Un test les compare à ceux de la collecte (`SITES`). */
-export const SITES_LUS = ["Liggeybi"];
+export const SITES_LUS = ["Liggeybi", "Expat-Dakar"];
