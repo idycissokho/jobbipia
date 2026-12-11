@@ -10,7 +10,17 @@ from sqlalchemy.exc import IntegrityError
 from jobbip.persistance.tables import Base
 from tests.integration.conftest import alembic
 
-TABLES = {"offres", "utilisateurs", "profils", "envois", "groq_lus", "groq_quota", "expressions"}
+TABLES = {
+    "offres",
+    "utilisateurs",
+    "profils",
+    "envois",
+    "groq_lus",
+    "groq_quota",
+    "expressions",
+    "liens_connexion",
+    "sessions",
+}
 
 OFFRE = """INSERT INTO offres (lien, source, titre, entreprise, ville, contrat, metiers, texte, cle_doublon, vue_le)
            VALUES (:lien, 'Liggeybi', 'Chauffeur', 'Exemple', 'Dakar', 'cdd', '{transport}', '', '', '2026-12-10')"""

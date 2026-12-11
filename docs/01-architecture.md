@@ -107,7 +107,8 @@ Tables minimales de la v1 (à affiner dans F05) :
 | Table | Rôle | Points clés |
 |---|---|---|
 | `offres` | annonces uniques | `lien` unique, `cle_doublon` indexée, `source`, `limite`, `metiers` (lus), `vue_le` |
-| `utilisateurs` | compte | e-mail ou téléphone, `consentement_le`, `supprime_le` ; aucune donnée inutile |
+| `utilisateurs` | compte | e-mail ou téléphone, `consentement_le`, `confirme_le` (vide = aucun bip), `supprime_le` ; aucune donnée inutile |
+| `liens_connexion`, `sessions` | connexion (ADR 0003) | empreintes SHA-256 seulement, jamais le jeton |
 | `profils` | critères de recherche | métiers, ville, contrats, années, diplôme, seuil, canal |
 | `envois` | bips envoyés | contrainte unique `(utilisateur_id, jour)` = 1 message/jour garanti par la base |
 | `groq_lus` | annonces déjà envoyées à Groq | `offre_id` unique : une annonce n'est jamais renvoyée |
@@ -122,7 +123,6 @@ Migrations avec Alembic, une migration par changement, jamais de modification ma
 
 | Sujet | Avant | Piste recommandée |
 |---|---|---|
-| Authentification | F09 | Lien magique par e-mail (pas de mot de passe à stocker). Supabase Auth si Supabase est retenu. |
 | Fournisseur e-mail | F11 | Un fournisseur avec offre gratuite et SPF/DKIM simples (Brevo, Resend…). |
 | Hébergement backend | F08 | Le moins cher qui accepte un cron quotidien. |
 | CV et candidatures | après la v1 | La maquette montre « Ajouter mon CV », « Préparer ma candidature », « Mes candidatures » : **hors v1**, ne pas coder. |

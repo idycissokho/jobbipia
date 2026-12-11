@@ -7,7 +7,15 @@ import pytest
 from jobbip.config import ConfigurationInvalide, lire_configuration
 
 URL = "postgresql://jobbip:motdepasse-fictif@localhost/jobbip"
-VARIABLES = ("DATABASE_URL", "GROQ_API_KEY", "GROQ_MODEL", "GROQ_MAX_REQUETES_PAR_JOUR")
+VARIABLES = (
+    "DATABASE_URL",
+    "GROQ_API_KEY",
+    "GROQ_MODEL",
+    "GROQ_MAX_REQUETES_PAR_JOUR",
+    "URL_SITE",
+    "SMTP_HOTE",
+    "SMTP_PORT",
+)
 
 
 @pytest.fixture(autouse=True)
@@ -73,3 +81,24 @@ def test_valeur_invalide_nommee_sans_etre_affichee(tmp_path: Path, ligne: str, n
     assert nom in str(erreur.value)
     assert "motdepasse-fictif" not in str(erreur.value)
     assert erreur.value.__context__ is None  # la trace ne doit pas montrer l'erreur d'origine
+
+
+@pytest.mark.parametrize(
+    ("site", "local"),
+    [("http://localhost:3000", True), ("http://127.0.0.1:3000", True), ("https://jobbip.example/", False)],
+)
+def test_adresse_du_site(tmp_path: Path, site: str, local: bool) -> None:
+    config = lire_configuration(fichier_env(tmp_path, f"DATABASE_URL={URL}", f"URL_SITE={site}"))
+    assert (config.url_site, config.en_local) == (site.rstrip("/"), local)
+
+
+@pytest.mark.parametrize("site", ["http://jobbip.example", "jobbip.example", "https://jobbip.example/page"])
+def test_hors_de_cette_machine_le_site_est_en_https(tmp_path: Path, site: str) -> None:
+    with pytest.raises(ConfigurationInvalide, match="URL_SITE"):
+        lire_configuration(fichier_env(tmp_path, f"DATABASE_URL={URL}", f"URL_SITE={site}"))
+
+
+def test_le_mot_de_passe_smtp_est_masque(tmp_path: Path) -> None:
+    config = lire_configuration(fichier_env(tmp_path, f"DATABASE_URL={URL}", "SMTP_MOT_DE_PASSE=smtp-fictif"))
+    assert "smtp-fictif" not in repr(config)
+    assert (config.smtp_hote, config.smtp_port) == ("127.0.0.1", 1025)

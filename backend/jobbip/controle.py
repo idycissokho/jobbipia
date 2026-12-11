@@ -6,8 +6,9 @@ Rien n'est corrigé ni deviné : une offre douteuse est écartée, avec la raiso
 import re
 from datetime import date
 
-from jobbip.collecte import MOIS, VILLES
+from jobbip.collecte import MOIS
 from jobbip.collecte.fraude import demande_argent
+from jobbip.domaine.villes import VILLES
 from jobbip.matching import Offre, norm, phrases
 
 NUMERO_MOIS = {norm(m): n for n, m in enumerate(MOIS, 1)}

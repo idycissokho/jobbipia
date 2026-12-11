@@ -10,13 +10,11 @@ from datetime import date
 from pathlib import Path
 
 from jobbip.collecte.http import AccesRefuse, ClientPoli as Site, PageIndisponible, SourceIndisponible
+from jobbip.domaine.villes import VILLES
 from jobbip.matching import Offre, norm
 
 FICHIER = Path(__file__).parents[2] / "donnees" / "offres.json"
 MOIS = "janvier février mars avril mai juin juillet août septembre octobre novembre décembre".split()
-VILLES = {norm(v): v for v in (
-    "Dakar|Thiès|Saint-Louis|Ziguinchor|Kaolack|Mbour|Rufisque|Diamniadio|Touba|Diourbel|Louga|Fatick|Kolda|Matam|"
-    "Tambacounda|Kédougou|Sédhiou|Kaffrine|Pikine|Guédiawaye|Saly|Richard-Toll|Tivaouane|Podor|Bakel").split("|")}
 
 
 def texte(h):

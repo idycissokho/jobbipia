@@ -8,7 +8,8 @@ le tableau : elle reste dans offres.json. Le texte complet reste dans offres.jso
 import csv, hashlib, os, re
 from pathlib import Path
 
-from jobbip.collecte import FICHIER, VILLES, vers_offre
+from jobbip.collecte import FICHIER, vers_offre
+from jobbip.domaine.villes import VILLES
 from jobbip.matching import LEXIQUE, annees, cle, contrat, contrat_declare, contrat_offre, diplome, metiers, norm, phrases
 from jobbip.refus import critere_interdit
 

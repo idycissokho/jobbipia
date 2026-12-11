@@ -60,6 +60,8 @@ Point resté ouvert dans `CLAUDE.md` : tester `annees()` et `diplome()` sur de v
 ## Phase 3. Enrichissement Groq
 
 ### [ ] F07. Enrichisseur Groq avec quotas 🔒 (clé Groq dans `.env` par Idy)
+**Repoussée le 11/12/2026 (décision d'Idy)** : sur Liggeybi, 1 annonce sur 36 seulement n'a pas de métier reconnu ; `python -m jobbip.expressions ajouter` suffit. À reprendre quand d'autres sites seront actifs. F09 et F10 passent avant, F08 attend le choix de l'hébergement.
+
 `enrichissement/groq.py`, `enrichissement/quota.py`.
 - **Critères** :
   - seules les offres dont `metiers()` ne trouve rien sont envoyées ;
@@ -78,17 +80,18 @@ Point resté ouvert dans `CLAUDE.md` : tester `annees()` et `diplome()` sur de v
 
 ### [ ] F08. Pipeline quotidien 🔒 (hébergement et planificateur : confirmer)
 `jobbip/pipeline.py`, lancé par `python -m jobbip.pipeline`.
-- **Critères** : enchaîne collecte → normalisation → enrichissement → matching → bips ; **idempotent** (deux lancements le même jour = mêmes offres, aucun bip en double) ; une source en erreur n'arrête pas les autres ; résumé chiffré dans les logs ; code de sortie non nul si tout a échoué ; le planificateur externe est documenté dans le README.
+- **Critères** : enchaîne collecte → normalisation → enrichissement → matching → bips ; **idempotent** (deux lancements le même jour = mêmes offres, aucun bip en double) ; une source en erreur n'arrête pas les autres ; résumé chiffré dans les logs ; code de sortie non nul si tout a échoué ; le planificateur externe est documenté dans le README ; appelle `DepotComptes.purger()` chaque jour (aujourd'hui, le ménage ne se fait qu'à chaque demande d'inscription ou de lien) ; règle l'IP réelle derrière le proxy (ADR 0003).
 
-### [ ] F09. API : inscription, consentement, connexion 🔒 (méthode d'authentification : confirmer)
-- **Critères** : inscription avec les champs du formulaire de la landing (prénom, métier choisi dans la liste, diplôme, ville, canal WhatsApp ou mail, numéro ou e-mail) ; validation Pydantic stricte (`03-securite.md` §3) ; consentement obligatoire et horodaté ; connexion par lien magique (si retenu) : usage unique, 15 min ; limitation de débit ; message identique que l'e-mail existe ou non ; cookies `HttpOnly`/`Secure`/`SameSite` ; aucune donnée personnelle dans les logs.
+### [x] F09. API : inscription, consentement, connexion
+Choix d'Idy (ADR 0003) : lien magique, adresse mail obligatoire (WhatsApp en F17), années d'expérience demandées, diplôme et ville dans une liste.
+- **Critères** : inscription avec prénom, métier choisi dans la liste, e-mail, années d'expérience, diplôme et ville ; validation Pydantic stricte (`03-securite.md` §3) ; consentement obligatoire et horodaté ; connexion par lien magique (si retenu) : usage unique, 15 min ; limitation de débit ; message identique que l'e-mail existe ou non ; cookies `HttpOnly`/`Secure`/`SameSite` ; aucune donnée personnelle dans les logs.
 
 ### [ ] F10. API : profil (voir, modifier, supprimer) et offres
 - **Critères** : `GET/PUT /profil` ne touche que le profil de l'utilisateur connecté (test A ≠ B → 404) ; `DELETE /profil` efface les données personnelles (test) ; `GET /offres` renvoie les offres non expirées triées par score, avec score, raisons (« Ce que tu as ») et points à vérifier (« Ce qui te manque »), lien d'origine, pagination bornée ; filtre par contrat et score minimum (comme l'écran « Mes offres ») ; p95 < 300 ms sur 1 000 offres ; schéma OpenAPI propre.
 
 ### [ ] F11. Bipeur e-mail 🔒 (fournisseur e-mail : confirmer)
 `bipeur/service.py`, `bipeur/messages.py`, `bipeur/canaux/email.py`.
-- **Critères** : bip seulement si score ≥ 70 % et ≥ seuil de l'utilisateur ; **un message par jour maximum** (contrainte en base + test du double lancement) ; s'il n'y a rien, on n'écrit pas ; le message contient poste, entreprise, ville, date limite, score et ce qui manque, au format de l'exemple de la landing (« Bip ! Bonjour Awa, une offre te correspond à 82 % … Il te manque : … Voir l'offre ») ; lien de désinscription dans chaque e-mail ; plusieurs offres le même jour : on envoie la meilleure (ou une liste courte dans le même message) ; échec d'envoi = retenté au prochain passage, sans doublon.
+- **Critères** : seulement aux comptes confirmés (`confirme_le`) ; bip seulement si score ≥ 70 % et ≥ seuil de l'utilisateur ; **un message par jour maximum** (contrainte en base + test du double lancement) ; s'il n'y a rien, on n'écrit pas ; le message contient poste, entreprise, ville, date limite, score et ce qui manque, au format de l'exemple de la landing (« Bip ! Bonjour Awa, une offre te correspond à 82 % … Il te manque : … Voir l'offre ») ; lien de désinscription dans chaque e-mail ; plusieurs offres le même jour : on envoie la meilleure (ou une liste courte dans le même message) ; échec d'envoi = retenté au prochain passage, sans doublon.
 
 ---
 
@@ -98,7 +101,7 @@ Point resté ouvert dans `CLAUDE.md` : tester `annees()` et `diplome()` sur de v
 - **Critères** : Next.js App Router + TypeScript strict dans `frontend/` ; tokens de `06-design-frontend.md` §2 dans `globals.css`, aucune couleur en dur ailleurs (vérifié par une règle de lint ou un test) ; Lexend via `next/font` ; manifest et icônes depuis `design/logo/` ; `lib/api.ts` typé ; ESLint, Prettier, Playwright configurés ; CI frontend verte.
 
 ### [ ] F13. Page d'accueil et inscription (`Landing.dc.html`)
-- **Critères** : reproduction fidèle de la landing (sections, textes mot pour mot, couleurs, animations avec `prefers-reduced-motion`) ; formulaire « Créer mon alerte » branché sur F09 avec les mêmes messages d'erreur que la maquette ; case de consentement non cochée par défaut ; liste « Les sites lus » qui reflète les sources réellement actives ; Lighthouse mobile ≥ 90 / 95 / 95 ; capture 390 × 844 comparée à la maquette.
+- **Critères** : reproduction fidèle de la landing (sections, textes mot pour mot, couleurs, animations avec `prefers-reduced-motion`) ; formulaire « Créer mon alerte » branché sur F09 avec les mêmes messages d'erreur que la maquette ; écarts décidés en F09, à montrer à Idy : mail seul (WhatsApp masqué jusqu'à F17), question « années d'expérience » ajoutée, métier, diplôme et ville en listes ; page `/connexion` qui lit le jeton après `#` et l'envoie par `POST /connexion`, puis montre le profil à vérifier après la première connexion (quelqu'un d'autre a pu remplir le formulaire avec cette adresse) ; case de consentement non cochée par défaut ; liste « Les sites lus » qui reflète les sources réellement actives ; Lighthouse mobile ≥ 90 / 95 / 95 ; capture 390 × 844 comparée à la maquette.
 
 ### [ ] F14. Mes offres et détail d'une offre (`Main.dc.html`, `AppWeb.dc.html`)
 - **Critères** : liste avec score, titre, ligne entreprise/ville, filtres de contrat, état vide (« Aucune offre avec ces critères… ») ; détail avec « Ce que tu as / Ce qui te manque », date limite et jours restants, lien vers l'annonce d'origine ; « Reçois cette offre » par mail (WhatsApp quand F17 est fait) ; **pas** de bouton « Préparer ma candidature » ni d'onglet « Candidatures » ; version bureau d'après `AppWeb` ; dernière liste lisible hors ligne ; tests Playwright mobile.

@@ -20,7 +20,7 @@ CHAMPS = [f.name for f in fields(OffreVerifiee)]
 
 
 @contextmanager
-def _pannes_traduites() -> Iterator[None]:
+def pannes_traduites() -> Iterator[None]:
     """Une erreur de la base devient `DepotIndisponible`, sans les valeurs envoyées."""
     try:
         yield
@@ -41,7 +41,7 @@ class DepotOffresSQL:
 
     def synchroniser(self, offres: Sequence[OffreVerifiee]) -> Bilan:
         """Rend ces offres actives et désactive toutes les autres, en une seule transaction."""
-        with _pannes_traduites():
+        with pannes_traduites():
             return self._synchroniser([_ligne(o) for o in offres])
 
     def _synchroniser(self, lignes: list[dict[str, Any]]) -> Bilan:
@@ -91,7 +91,7 @@ class DepotExpressionsSQL:
         )
         lignes = [{"expression": x, "metier": m, "origine": "code", "validee": True} for x, m in code.items()]
         ajoutees = select(e.expression, e.metier).where(e.validee == true(), e.origine != "code").order_by(e.id)
-        with _pannes_traduites(), self._moteur.begin() as connexion:
+        with pannes_traduites(), self._moteur.begin() as connexion:
             connexion.execute(retirees)
             if lignes:
                 connexion.execute(ajout, lignes)
@@ -106,7 +106,7 @@ class DepotExpressionsSQL:
             set_={"metier": metier, "origine": "manuel", "validee": True},
             where=EXPRESSIONS.c.validee.is_(False),
         )
-        with _pannes_traduites(), self._moteur.begin() as connexion:
+        with pannes_traduites(), self._moteur.begin() as connexion:
             ajoutee = connexion.execute(ajout.returning(EXPRESSIONS.c.id)).first()
         if ajoutee is None:
             raise ExpressionRefusee(f"« {expression} » est déjà dans le dictionnaire")
