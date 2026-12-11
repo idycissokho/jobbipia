@@ -5,7 +5,7 @@ from datetime import date, datetime
 from typing import Any, cast
 from uuid import UUID
 
-from sqlalchemy import Connection, Engine, Table, delete, exists, func, or_, select, union, update
+from sqlalchemy import ColumnElement, Connection, Engine, Table, delete, exists, func, or_, select, union, update
 from sqlalchemy.dialects.postgresql import insert
 
 from jobbip.domaine.bips import Destinataire
@@ -105,14 +105,21 @@ class DepotEnvoisSQL:
         self._signalements_max = signalements_max
 
     def destinataires(self, jour: date) -> list[Destinataire]:
-        u, p, e = UTILISATEURS.c, PROFILS.c, ENVOIS.c
+        u, e = UTILISATEURS.c, ENVOIS.c
         deja = exists().where(e.utilisateur_id == u.id, e.jour == jour)
+        # au hasard : quelques adresses mortes ne doivent pas bloquer toujours les mêmes personnes
+        return self._personnes(u.bips_arretes_le.is_(None), ~deja, ordre=func.random())
+
+    def destinataire(self, utilisateur: int) -> Destinataire | None:
+        return next(iter(self._personnes(UTILISATEURS.c.id == utilisateur)), None)
+
+    def _personnes(self, *conditions: ColumnElement[bool], ordre: Any = None) -> list[Destinataire]:
+        u, p = UTILISATEURS.c, PROFILS.c
         requete = (
             select(u.id, u.prenom, u.email, p.canal, u.telephone, u.telephone_confirme_le, p.seuil, u.cle_arret)
             .join_from(UTILISATEURS, PROFILS, p.utilisateur_id == u.id)
-            .where(u.confirme_le.is_not(None), u.bips_arretes_le.is_(None), u.email.is_not(None), ~deja)
-            # au hasard : quelques adresses mortes ne doivent pas bloquer toujours les mêmes personnes
-            .order_by(func.random())
+            .where(u.confirme_le.is_not(None), u.email.is_not(None), *conditions)
+            .order_by(ordre)
         )
         with pannes_traduites(), self._moteur.connect() as connexion:
             return [

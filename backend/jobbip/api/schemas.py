@@ -176,6 +176,10 @@ class ReglagesEntree(AvecCanal):
     actifs: bool = Field(default=True, description="Faux : ne plus recevoir de bips")
 
 
+class EnvoiEntree(Entree):
+    canal: Canal
+
+
 class ReglagesSortie(BaseModel):
     canal: Canal
     telephone: str | None

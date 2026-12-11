@@ -6,6 +6,7 @@ import uvicorn
 
 from jobbip.api.dependances import Services
 from jobbip.api.main import creer_application
+from jobbip.bipeur.ouverture import ouvrir_bipeur
 from jobbip.comptes import Comptes
 from jobbip.config import ConfigurationInvalide, configuration
 from jobbip.courriel import courrier_configure
@@ -35,6 +36,7 @@ def main() -> int:
         recherche=Recherche(profils, ouvrir_vitrine()),
         contacts=ouvrir_contacts(),
         signalements=ouvrir_signalements(),
+        bipeur=ouvrir_bipeur(),
     )
     # sans journal d'accès : il contiendrait les adresses IP
     uvicorn.run(creer_application(config, services), host="127.0.0.1", port=PORT, access_log=False, server_header=False)

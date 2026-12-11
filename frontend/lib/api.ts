@@ -7,6 +7,9 @@ export type Profil = Schemas["ProfilSortie"];
 export type ProfilModifie = Schemas["ProfilEntree"];
 export type Offre = Schemas["OffreSortie"];
 export type Offres = Schemas["OffresSortie"];
+export type Reglages = Schemas["ReglagesSortie"];
+export type ReglagesModifies = Schemas["ReglagesEntree"];
+export type Canal = Reglages["canal"];
 export type FiltresOffres = NonNullable<paths["/offres"]["get"]["parameters"]["query"]>;
 type Message = Schemas["MessageSortie"];
 
@@ -81,4 +84,9 @@ export const api = {
   toutSupprimer: () => appeler<void>("DELETE", "/profil"),
   offres: (filtres: FiltresOffres = {}) => appeler<Offres>("GET", `/offres${parametres(filtres)}`),
   offre: (id: number) => appeler<Offre>("GET", `/offres/${id}`),
+  meLEnvoyer: (id: number, canal: Canal) => appeler<void>("POST", `/offres/${id}/envoi`, { canal }),
+  signaler: (id: number) => appeler<void>("POST", `/offres/${id}/signalement`),
+  reglages: () => appeler<Reglages>("GET", "/bips"),
+  modifierReglages: (corps: ReglagesModifies) => appeler<Reglages>("PUT", "/bips", corps),
+  arreterLesBips: (cle: string) => appeler<void>("POST", `/arret/${encodeURIComponent(cle)}`),
 };

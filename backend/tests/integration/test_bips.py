@@ -8,12 +8,13 @@ import pytest
 from sqlalchemy import Engine, text
 
 from jobbip.bipeur.service import BilanBips, Bipeur
+from jobbip.domaine.ports import EnvoiImpossible
 from jobbip.persistance.contacts import DepotContactsSQL, DepotEnvoisSQL
 from jobbip.persistance.profils import DepotProfilsSQL
 from jobbip.persistance.signalements import DepotSignalementsSQL
 from jobbip.persistance.vitrine import VitrineSQL
 from jobbip.recherche import Recherche
-from tests.faux_comptes import FauxCanal, Horloge
+from tests.faux_comptes import Horloge
 from tests.integration.test_profil_offres import Appli, offre
 
 NUMERO = "+221770000000"
@@ -25,7 +26,7 @@ class Scene(Appli):
     def __init__(self, base: Engine) -> None:
         super().__init__(base)
         self.contacts, self.envois = DepotContactsSQL(base), DepotEnvoisSQL(base)
-        self.whatsapp, self.email, self.horloge = FauxCanal(), FauxCanal(), Horloge(MAINTENANT)
+        self.horloge = Horloge(MAINTENANT)
         recherche = Recherche(DepotProfilsSQL(base), VitrineSQL(base), self.horloge)
         self.bipeur = Bipeur(self.envois, recherche, {"whatsapp": self.whatsapp, "email": self.email}, self.horloge)
 
@@ -162,3 +163,25 @@ def test_une_offre_tres_signalee_n_est_plus_envoyee(scene: Scene) -> None:
 def test_signaler_demande_une_connexion_et_une_offre(scene: Scene) -> None:
     assert scene.visiteur().post("/offres/1/signalement").status_code == 401
     assert scene.connecter().post("/offres/99/signalement").status_code == 404
+
+
+def test_me_l_envoyer_par_mail_ou_whatsapp(scene: Scene) -> None:
+    scene.publier(offre(1), offre(2, metiers=("transport",)))
+    awa = scene.connecter(**WHATSAPP)
+
+    def demander(canal: str, numero: int = 1) -> tuple[int, str]:
+        reponse = awa.post(f"/offres/{numero}/envoi", json={"canal": canal})
+        return reponse.status_code, reponse.text
+
+    assert demander("email")[0] == 204
+    statut, texte = demander("whatsapp")
+    assert (statut, "Confirme d'abord" in texte) == (409, True)
+    scene.contacts.confirmer(NUMERO, scene.code(), MAINTENANT)
+    assert demander("whatsapp")[0] == 204
+    assert demander("email", 2)[0] == 409  # hors des critères
+    scene.email.erreurs = [EnvoiImpossible("SMTPException")]
+    assert demander("email")[0] == 503
+    assert demander("email")[0] == 429
+    assert (len(scene.email.recus), len(scene.whatsapp.recus)) == (1, 1)
+    assert scene.visiteur().post("/offres/1/envoi", json={"canal": "email"}).status_code == 401
+    assert scene.bipeur.biper() == BilanBips(1, 0, 0)  # le bip du jour reste possible

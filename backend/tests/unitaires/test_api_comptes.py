@@ -10,6 +10,7 @@ from fastapi.testclient import TestClient
 from jobbip.api.dependances import Services
 from jobbip.api.limites import LimiteDebit
 from jobbip.api.main import creer_application
+from jobbip.bipeur.service import Bipeur
 from jobbip.comptes import Comptes
 from jobbip.config import Configuration
 from jobbip.domaine.ports import DepotIndisponible
@@ -20,6 +21,7 @@ from tests.faux_comptes import (
     FauxContacts,
     FauxCourrier,
     FauxDepot,
+    FauxEnvois,
     FauxProfils,
     FauxSignalements,
     Horloge,
@@ -52,6 +54,7 @@ class Appli:
                     Recherche(FauxProfils(), FausseVitrine()),
                     FauxContacts(),
                     FauxSignalements(),
+                    Bipeur(FauxEnvois(), Recherche(FauxProfils(), FausseVitrine()), {}),
                 ),
                 limite,
             ),

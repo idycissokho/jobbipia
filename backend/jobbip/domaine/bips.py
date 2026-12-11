@@ -10,6 +10,10 @@ from jobbip.domaine.offres import OffreActive
 SEUIL_MINIMUM = 70
 
 
+class NonEnvoyable(Exception):
+    """Cette offre ne peut pas être envoyée à cette personne ; le message lui est montré."""
+
+
 @dataclass(frozen=True, slots=True)
 class Destinataire:
     """Une personne à biper : adresse confirmée, bips non arrêtés, rien reçu aujourd'hui."""

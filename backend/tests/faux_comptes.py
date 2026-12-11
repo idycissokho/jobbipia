@@ -134,6 +134,9 @@ class FauxEnvois:
     def destinataires(self, jour: date) -> list[Destinataire]:
         return [p for p in self.personnes if (p.id, jour) not in self.lignes]
 
+    def destinataire(self, utilisateur: int) -> Destinataire | None:
+        return next((p for p in self.personnes if p.id == utilisateur), None)
+
     def a_eviter(self, utilisateur: int) -> set[int]:
         return {offre for (qui, _), (offre, _, _) in self.lignes.items() if qui == utilisateur}
 

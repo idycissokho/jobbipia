@@ -152,6 +152,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/offres/{identifiant}/envoi": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Me L Envoyer
+         * @description Par mail, ou sur le numéro WhatsApp confirmé de la personne.
+         */
+        post: operations["me_l_envoyer_offres__identifiant__envoi_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/bips": {
         parameters: {
             query?: never;
@@ -202,6 +222,14 @@ export interface components {
              */
             jeton: string;
         };
+        /** EnvoiEntree */
+        EnvoiEntree: {
+            /**
+             * Canal
+             * @enum {string}
+             */
+            canal: "email" | "whatsapp";
+        };
         /**
          * ErreursSortie
          * @description Un message par champ refusé.
@@ -220,7 +248,7 @@ export interface components {
              * @example whatsapp
              * @enum {string}
              */
-            canal: "email" | "whatsapp";
+            canal?: "email" | "whatsapp";
             /**
              * Telephone
              * @description Mobile du Sénégal
@@ -404,7 +432,7 @@ export interface components {
              * @example whatsapp
              * @enum {string}
              */
-            canal: "email" | "whatsapp";
+            canal?: "email" | "whatsapp";
             /**
              * Telephone
              * @description Mobile du Sénégal
@@ -416,7 +444,7 @@ export interface components {
              * @description Faux : ne plus recevoir de bips
              * @default true
              */
-            actifs: boolean;
+            actifs?: boolean;
         };
         /** ReglagesSortie */
         ReglagesSortie: {
@@ -852,6 +880,48 @@ export interface operations {
             cookie?: never;
         };
         requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErreursSortie"];
+                };
+            };
+            /** @description Default Response */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MessageSortie"];
+                };
+            };
+        };
+    };
+    me_l_envoyer_offres__identifiant__envoi_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                identifiant: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["EnvoiEntree"];
+            };
+        };
         responses: {
             /** @description Successful Response */
             204: {

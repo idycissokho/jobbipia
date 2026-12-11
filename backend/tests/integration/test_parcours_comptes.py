@@ -7,10 +7,11 @@ from sqlalchemy import Engine, text
 
 from jobbip.api.dependances import Services
 from jobbip.api.main import creer_application
+from jobbip.bipeur.service import Bipeur
 from jobbip.comptes import Comptes
 from jobbip.config import Configuration
 from jobbip.persistance.comptes import DepotComptesSQL
-from jobbip.persistance.contacts import DepotContactsSQL
+from jobbip.persistance.contacts import DepotContactsSQL, DepotEnvoisSQL
 from jobbip.persistance.profils import DepotProfilsSQL
 from jobbip.persistance.signalements import DepotSignalementsSQL
 from jobbip.persistance.vitrine import VitrineSQL
@@ -29,6 +30,7 @@ def test_parcours_complet(base: Engine) -> None:
         Recherche(profils, VitrineSQL(base)),
         DepotContactsSQL(base),
         DepotSignalementsSQL(base),
+        Bipeur(DepotEnvoisSQL(base), Recherche(profils, VitrineSQL(base)), {}),
     )
     client = TestClient(creer_application(config, services), base_url="https://api.jobbip.example")
     corps = {

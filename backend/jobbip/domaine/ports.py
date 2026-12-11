@@ -111,6 +111,10 @@ class DepotContacts(Protocol):
 class DepotEnvois(Protocol):
     def destinataires(self, jour: date) -> list[Destinataire]: ...
 
+    def destinataire(self, utilisateur: int) -> Destinataire | None:
+        """La personne elle-même, même si elle a déjà été bipée ou a arrêté les bips."""
+        ...
+
     def a_eviter(self, utilisateur: int) -> set[int]:
         """Les offres déjà reçues, celles que la personne a signalées, et celles que beaucoup ont signalées."""
         ...

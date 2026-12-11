@@ -6,7 +6,7 @@ from collections.abc import Callable, Mapping
 from dataclasses import dataclass
 from datetime import UTC, datetime
 
-from jobbip.domaine.bips import SEUIL_MINIMUM, Bip, Destinataire
+from jobbip.domaine.bips import SEUIL_MINIMUM, Bip, Destinataire, NonEnvoyable
 from jobbip.domaine.contacts import Canal
 from jobbip.domaine.ports import CanalBip, DepotEnvois, EnvoiImpossible, EnvoiIncertain
 from jobbip.recherche import Recherche
@@ -57,6 +57,19 @@ class Bipeur:
                 if de_suite[canal] == PANNE:
                     journal.error("%s : %d échecs de suite, on réessaiera au prochain passage", canal, PANNE)
         return BilanBips(envoyes, sans_offre, echecs)
+
+    def envoyer_une(self, utilisateur: int, offre: int, canal: Canal) -> None:
+        """« Me l'envoyer » : demandé par la personne, donc hors du message quotidien."""
+        personne, trouvee = self._envois.destinataire(utilisateur), self._recherche.offre(utilisateur, offre)
+        if personne is None or trouvee is None:
+            raise NonEnvoyable("Cette offre n'est plus disponible.")
+        if trouvee.comparaison is None:
+            raise NonEnvoyable("Cette offre est hors de tes critères.")
+        if canal == "whatsapp" and "whatsapp" not in self._canaux:
+            raise NonEnvoyable("WhatsApp n'est pas disponible pour le moment.")
+        if canal == "whatsapp" and not personne.telephone:
+            raise NonEnvoyable("Confirme d'abord ton numéro WhatsApp dans ton profil.")
+        self._canaux[canal].envoyer(Bip(personne, trouvee.offre, trouvee.comparaison))
 
     def _canal(self, personne: Destinataire) -> Canal:
         """Le mail prend le relais tant que le numéro n'est pas confirmé ou que WhatsApp n'est pas configuré."""

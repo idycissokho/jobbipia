@@ -1,0 +1,181 @@
+/* Boutons et champs de la maquette, partagés par tous les écrans. */
+.bouton {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  min-height: 56px;
+  padding: 0 28px;
+  border: 0;
+  border-radius: var(--rayon-carte);
+  font: inherit;
+  font-size: 18px;
+  font-weight: 600;
+  text-decoration: none;
+  cursor: pointer;
+  background: var(--brun);
+  color: var(--blanc);
+  transition:
+    background-color 0.2s,
+    color 0.2s,
+    transform 0.2s;
+}
+
+.bouton:hover {
+  background: var(--brun-2);
+  color: var(--blanc);
+}
+
+.bouton:active {
+  transform: scale(0.97);
+}
+
+.bouton:disabled {
+  cursor: progress;
+  opacity: 0.7;
+}
+
+.or {
+  composes: bouton;
+  background: var(--or);
+  color: var(--brun);
+}
+
+.or:hover {
+  background: var(--or-clair);
+  color: var(--brun);
+}
+
+.discret {
+  composes: bouton;
+  padding: 0 16px;
+  background: transparent;
+  color: var(--brun);
+  text-decoration: underline;
+  text-underline-offset: 5px;
+}
+
+.discret:hover {
+  background: transparent;
+  color: var(--bronze-texte);
+}
+
+.champ {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  min-width: 0;
+}
+
+.etiquette {
+  font-size: 16px;
+  font-weight: 500;
+}
+
+.saisie {
+  width: 100%;
+  min-height: 56px;
+  padding: 0 16px;
+  border: 1.5px solid var(--bord-champ);
+  border-radius: var(--rayon-champ);
+  font: inherit;
+  font-size: 17px;
+  color: var(--brun);
+  background: var(--blanc);
+}
+
+.saisie[aria-invalid="true"] {
+  border-color: var(--erreur);
+}
+
+.erreur {
+  margin: 0;
+  font-size: 15px;
+  color: var(--erreur);
+}
+
+.aide {
+  margin: 0;
+  font-size: 15px;
+  line-height: 1.45;
+  color: var(--texte-2);
+}
+
+.duo {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 20px;
+}
+
+.duo > .champ {
+  flex: 1 1 190px;
+}
+
+.liste {
+  position: relative;
+}
+
+.liste select {
+  padding-right: 44px;
+  appearance: none;
+  text-overflow: ellipsis;
+}
+
+.liste svg {
+  position: absolute;
+  top: 17px;
+  right: 14px;
+  color: var(--bronze-texte);
+  pointer-events: none;
+}
+
+.groupe {
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.groupe legend {
+  margin-bottom: 10px;
+  padding: 0;
+  font-size: 16px;
+  font-weight: 500;
+}
+
+.choix {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(100px, 1fr));
+  gap: 10px;
+}
+
+.option {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  min-height: 56px;
+  padding: 0 8px;
+  border: 1.5px solid var(--bord-champ);
+  border-radius: var(--rayon-champ);
+  font: inherit;
+  font-size: 17px;
+  font-weight: 600;
+  color: var(--brun);
+  background: var(--blanc);
+  cursor: pointer;
+}
+
+.option[aria-pressed="true"] {
+  border-color: var(--brun);
+  color: var(--blanc);
+  background: var(--brun);
+}
+
+.cache {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: 0;
+  overflow: hidden;
+  clip-path: inset(50%);
+}

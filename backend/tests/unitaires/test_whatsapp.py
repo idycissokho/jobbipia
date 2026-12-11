@@ -14,12 +14,21 @@ from pydantic import SecretStr
 from jobbip.api.dependances import Services
 from jobbip.api.main import creer_application
 from jobbip.bipeur.canaux.whatsapp import CanalWhatsApp
+from jobbip.bipeur.service import Bipeur
 from jobbip.comptes import Comptes
 from jobbip.config import AccesWhatsApp, Configuration
 from jobbip.domaine.contacts import Reglages, numero_senegalais
 from jobbip.domaine.ports import EnvoiImpossible, EnvoiIncertain
 from jobbip.recherche import Recherche
-from tests.faux_comptes import FausseVitrine, FauxContacts, FauxCourrier, FauxDepot, FauxProfils, FauxSignalements
+from tests.faux_comptes import (
+    FausseVitrine,
+    FauxContacts,
+    FauxCourrier,
+    FauxDepot,
+    FauxEnvois,
+    FauxProfils,
+    FauxSignalements,
+)
 from tests.unitaires.test_bipeur import BIP
 
 META = {
@@ -97,6 +106,7 @@ class Appli:
             Recherche(FauxProfils(), FausseVitrine()),
             self.contacts,
             FauxSignalements(),
+            Bipeur(FauxEnvois(), Recherche(FauxProfils(), FausseVitrine()), {}),
         )
         valeurs: dict[str, Any] = {"database_url": "postgresql://x@localhost/x", "url_site": SITE, **config}
         self.client = TestClient(creer_application(Configuration(_env_file=None, **valeurs), services))

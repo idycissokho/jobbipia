@@ -28,6 +28,7 @@ LECTURES = {"GET", "HEAD", "OPTIONS"}
 DOCUMENTATION = "/docs"
 # Au Sénégal, beaucoup de téléphones partagent la même adresse IP : la limite reste large.
 DEMANDES, FENETRE = 30, 600  # par adresse, en secondes
+ENVOIS = 5  # offres qu'une personne peut se faire envoyer par heure
 
 journal = logging.getLogger(__name__)
 
@@ -101,6 +102,7 @@ def creer_application(config: Configuration, services: Services, limite: LimiteD
     application.state.services = services
     application.state.config = config
     application.state.limite = limite or LimiteDebit(DEMANDES, FENETRE)
+    application.state.limite_envois = LimiteDebit(ENVOIS, 3600)
     application.state.cookie = Cookie(config)
     _proteger(application, config)
     application.add_middleware(

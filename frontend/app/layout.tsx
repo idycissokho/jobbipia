@@ -2,6 +2,7 @@ import type { Metadata, Viewport } from "next";
 import { Lexend } from "next/font/google";
 import type { ReactNode } from "react";
 
+import { HorsLigne } from "@/components/HorsLigne";
 import { OR } from "@/lib/marque";
 
 import "./globals.css";
@@ -25,7 +26,10 @@ export const viewport: Viewport = { themeColor: OR };
 export default function Racine({ children }: { children: ReactNode }) {
   return (
     <html lang="fr" className={lexend.variable}>
-      <body>{children}</body>
+      <body>
+        {children}
+        <HorsLigne />
+      </body>
     </html>
   );
 }

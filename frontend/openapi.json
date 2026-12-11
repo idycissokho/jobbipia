@@ -544,6 +544,62 @@
         }
       }
     },
+    "/offres/{identifiant}/envoi": {
+      "post": {
+        "tags": [
+          "offres"
+        ],
+        "summary": "Me L Envoyer",
+        "description": "Par mail, ou sur le numéro WhatsApp confirmé de la personne.",
+        "operationId": "me_l_envoyer_offres__identifiant__envoi_post",
+        "parameters": [
+          {
+            "name": "identifiant",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "title": "Identifiant"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/EnvoiEntree"
+              }
+            }
+          }
+        },
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErreursSortie"
+                }
+              }
+            },
+            "description": "Unprocessable Entity"
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MessageSortie"
+                }
+              }
+            },
+            "description": "Default Response"
+          }
+        }
+      }
+    },
     "/bips": {
       "get": {
         "tags": [
@@ -700,6 +756,24 @@
           "jeton"
         ],
         "title": "ConnexionEntree"
+      },
+      "EnvoiEntree": {
+        "properties": {
+          "canal": {
+            "type": "string",
+            "enum": [
+              "email",
+              "whatsapp"
+            ],
+            "title": "Canal"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "canal"
+        ],
+        "title": "EnvoiEntree"
       },
       "ErreursSortie": {
         "properties": {
