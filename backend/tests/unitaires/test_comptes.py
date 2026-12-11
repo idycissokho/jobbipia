@@ -2,6 +2,7 @@
 
 import logging
 import re
+from dataclasses import replace
 
 import pytest
 
@@ -41,9 +42,16 @@ def awa(ville: str | None = "Dakar") -> Inscription:
     )
 
 
-def test_sans_ville_on_cherche_partout_et_tous_les_contrats_sont_acceptes() -> None:
+def test_sans_ville_on_cherche_partout() -> None:
     assert (awa().partout, awa(ville=None).partout) == (False, True)
     assert set(CONTRATS) == {"cdi", "cdd", "stage", "freelance", "interim", "alternance"}
+
+
+@pytest.mark.parametrize(("annees", "stages"), [(0, True), (1, True), (2, False), (10, False)])
+def test_les_stages_ne_sont_proposes_qu_aux_debutants(annees: int, stages: bool) -> None:
+    contrats = replace(awa(), annees=annees).contrats
+    assert {"cdi", "cdd", "freelance", "interim"} <= set(contrats)
+    assert ("stage" in contrats, "alternance" in contrats) == (stages, stages)
 
 
 def test_le_mail_de_connexion_contient_un_lien_et_rien_de_secret_n_est_garde(monde: Monde) -> None:

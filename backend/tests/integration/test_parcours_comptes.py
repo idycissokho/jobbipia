@@ -5,10 +5,14 @@ import re
 from fastapi.testclient import TestClient
 from sqlalchemy import Engine, text
 
+from jobbip.api.dependances import Services
 from jobbip.api.main import creer_application
 from jobbip.comptes import Comptes
 from jobbip.config import Configuration
 from jobbip.persistance.comptes import DepotComptesSQL
+from jobbip.persistance.profils import DepotProfilsSQL
+from jobbip.persistance.vitrine import VitrineSQL
+from jobbip.recherche import Recherche
 from tests.faux_comptes import FauxCourrier
 
 
@@ -16,9 +20,9 @@ def test_parcours_complet(base: Engine) -> None:
     site = "https://jobbip.example"
     config = Configuration(_env_file=None, database_url="postgresql://x@localhost/x", url_site=site)
     courrier = FauxCourrier()
-    client = TestClient(
-        creer_application(config, Comptes(DepotComptesSQL(base), courrier, site)), base_url="https://api.jobbip.example"
-    )
+    profils = DepotProfilsSQL(base)
+    services = Services(Comptes(DepotComptesSQL(base), courrier, site), profils, Recherche(profils, VitrineSQL(base)))
+    client = TestClient(creer_application(config, services), base_url="https://api.jobbip.example")
     corps = {
         "prenom": "Awa",
         "metier": "comptabilite",

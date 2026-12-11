@@ -23,6 +23,23 @@ class OffreVerifiee:
 
 
 @dataclass(frozen=True, slots=True)
+class OffreActive:
+    """Une offre à montrer : sans le texte complet, que les sites ne laissent pas republier, ni leur date."""
+
+    id: int
+    lien: str
+    source: str
+    titre: str
+    entreprise: str
+    ville: str
+    contrat: str
+    metiers: tuple[str, ...]
+    annees: int | None
+    diplome: int | None
+    date_limite: date | None  # None = « non précisée »
+
+
+@dataclass(frozen=True, slots=True)
 class Bilan:
     """Ce qui a changé dans le dépôt."""
 

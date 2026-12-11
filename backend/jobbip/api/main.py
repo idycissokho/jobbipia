@@ -9,11 +9,12 @@ from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
 from starlette.exceptions import HTTPException
 
-from jobbip.api.dependances import Cookie
+from jobbip.api.dependances import Cookie, Services
 from jobbip.api.limites import LimiteDebit
 from jobbip.api.routes.comptes import routes as routes_comptes
+from jobbip.api.routes.offres import routes as routes_offres
+from jobbip.api.routes.profil import routes as routes_profil
 from jobbip.api.schemas import MESSAGE_PAR_DEFAUT, MESSAGES
-from jobbip.comptes import Comptes
 from jobbip.config import Configuration
 from jobbip.domaine.ports import DepotIndisponible
 
@@ -85,14 +86,14 @@ def _traduire_les_erreurs(application: FastAPI) -> None:
         return _refus(503, "Service indisponible. Réessaie dans quelques minutes.")
 
 
-def creer_application(config: Configuration, comptes: Comptes, limite: LimiteDebit | None = None) -> FastAPI:
+def creer_application(config: Configuration, services: Services, limite: LimiteDebit | None = None) -> FastAPI:
     application = FastAPI(
         title="JobBip IA",
         docs_url=DOCUMENTATION if config.en_local else None,
         openapi_url="/openapi.json" if config.en_local else None,
         redoc_url=None,
     )
-    application.state.comptes = comptes
+    application.state.services = services
     application.state.limite = limite or LimiteDebit(DEMANDES, FENETRE)
     application.state.cookie = Cookie(config)
     _proteger(application, config)
@@ -104,5 +105,6 @@ def creer_application(config: Configuration, comptes: Comptes, limite: LimiteDeb
         allow_headers=["Content-Type"],
     )
     _traduire_les_erreurs(application)
-    application.include_router(routes_comptes)
+    for routes in (routes_comptes, routes_profil, routes_offres):
+        application.include_router(routes)
     return application

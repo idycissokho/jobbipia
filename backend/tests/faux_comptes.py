@@ -1,10 +1,11 @@
-"""Faux dépôt et fausse boîte mail, pour tester les comptes sans base ni réseau."""
+"""Faux dépôts et fausse boîte mail, pour tester l'API sans base ni réseau."""
 
 import itertools
 from dataclasses import dataclass, field
-from datetime import datetime, timedelta
+from datetime import date, datetime, timedelta
 
-from jobbip.domaine.comptes import Inscription, Message, NouveauLien, NouvelleSession
+from jobbip.domaine.comptes import Compte, Criteres, Inscription, Message, NouveauLien, NouvelleSession
+from jobbip.domaine.offres import OffreActive
 from jobbip.domaine.ports import EnvoiImpossible
 
 DEBUT = datetime.fromisoformat("2026-12-11T08:00:00+00:00")
@@ -68,3 +69,28 @@ class FauxDepot:
 
     def purger(self, maintenant: datetime) -> None:
         self.purges.append(maintenant)
+
+
+@dataclass
+class FauxProfils:
+    comptes: dict[int, Compte] = field(default_factory=dict)
+
+    def lire(self, utilisateur: int) -> Compte | None:
+        return self.comptes.get(utilisateur)
+
+    def modifier(self, utilisateur: int, criteres: Criteres) -> None:
+        self.comptes[utilisateur] = Compte(self.comptes[utilisateur].email, criteres)
+
+    def supprimer(self, utilisateur: int) -> None:
+        self.comptes.pop(utilisateur, None)
+
+
+@dataclass
+class FausseVitrine:
+    offres: list[OffreActive] = field(default_factory=list)
+
+    def pour_metiers(self, metiers: tuple[str, ...], aujourd_hui: date) -> list[OffreActive]:
+        return [o for o in self.offres if set(metiers) & set(o.metiers)]
+
+    def lire(self, offre: int, aujourd_hui: date) -> OffreActive | None:
+        return next((o for o in self.offres if o.id == offre), None)

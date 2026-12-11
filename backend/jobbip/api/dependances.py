@@ -1,17 +1,34 @@
 """Ce dont les routes ont besoin, fourni par `creer_application`."""
 
+from dataclasses import dataclass
 from typing import Annotated
 
-from fastapi import Depends, HTTPException, Request
+from fastapi import Depends, HTTPException, Request, Response
 
 from jobbip.api.limites import LimiteDebit, reseau
 from jobbip.comptes import Comptes
 from jobbip.config import Configuration
+from jobbip.domaine.ports import DepotProfils
+from jobbip.recherche import Recherche
 
 
-def _comptes(requete: Request) -> Comptes:
-    comptes: Comptes = requete.app.state.comptes
-    return comptes
+@dataclass(frozen=True)
+class Services:
+    comptes: Comptes
+    profils: DepotProfils
+    recherche: Recherche
+
+
+def _services(requete: Request) -> Services:
+    services: Services = requete.app.state.services
+    return services
+
+
+LesServices = Annotated[Services, Depends(_services)]
+
+
+def _comptes(services: LesServices) -> Comptes:
+    return services.comptes
 
 
 ServiceComptes = Annotated[Comptes, Depends(_comptes)]
@@ -31,9 +48,19 @@ class Cookie:
         self.securise = not config.en_local
         self.nom = "__Host-session" if self.securise else "session"
 
+    def effacer(self, reponse: Response) -> None:
+        reponse.delete_cookie(self.nom, path="/", httponly=True, secure=self.securise, samesite="lax")
 
-def jeton_de_session(requete: Request) -> str | None:
+
+def _cookie(requete: Request) -> Cookie:
     cookie: Cookie = requete.app.state.cookie
+    return cookie
+
+
+LeCookie = Annotated[Cookie, Depends(_cookie)]
+
+
+def jeton_de_session(requete: Request, cookie: LeCookie) -> str | None:
     return requete.cookies.get(cookie.nom)
 
 

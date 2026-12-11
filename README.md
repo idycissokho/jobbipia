@@ -57,6 +57,7 @@ python -m jobbip.api
 1. Ouvrir http://127.0.0.1:8010/docs et essayer `POST /inscription`.
 2. Lire le mail sur http://127.0.0.1:8025 (Mailpit : rien ne part sur Internet) et copier ce qui suit `jeton=` dans le lien.
 3. Le coller dans `POST /connexion`, puis vérifier avec `GET /connexion` : 204 si connecté, 401 sinon.
+4. Essayer `GET /offres` (il faut des offres en base : `python -m jobbip.pipeline`) et `GET /profil`.
 
 Rien à ajouter dans `.env` en local. En ligne, il faudra `URL_SITE` (en https), `SMTP_HOTE`, `SMTP_PORT`, `SMTP_UTILISATEUR`, `SMTP_MOT_DE_PASSE` et `SMTP_EXPEDITEUR`.
 

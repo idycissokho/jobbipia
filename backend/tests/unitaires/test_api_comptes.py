@@ -7,12 +7,14 @@ from typing import Any
 import pytest
 from fastapi.testclient import TestClient
 
+from jobbip.api.dependances import Services
 from jobbip.api.limites import LimiteDebit
 from jobbip.api.main import creer_application
 from jobbip.comptes import Comptes
 from jobbip.config import Configuration
 from jobbip.domaine.ports import DepotIndisponible
-from tests.faux_comptes import DEBUT, FauxCourrier, FauxDepot, Horloge
+from jobbip.recherche import Recherche
+from tests.faux_comptes import DEBUT, FausseVitrine, FauxCourrier, FauxDepot, FauxProfils, Horloge
 
 SITE = "https://jobbip.example"
 AWA: dict[str, Any] = {
@@ -31,8 +33,11 @@ class Appli:
         self.depot, self.courrier, self.horloge = FauxDepot(), FauxCourrier(), Horloge()
         config = Configuration(_env_file=None, database_url="postgresql://x@localhost/x", url_site=site)
         comptes = Comptes(self.depot, self.courrier, site, self.horloge)
+        limite = LimiteDebit(maximum, 600)
         self.client = TestClient(
-            creer_application(config, comptes, LimiteDebit(maximum, 600)),
+            creer_application(
+                config, Services(comptes, FauxProfils(), Recherche(FauxProfils(), FausseVitrine())), limite
+            ),
             base_url="https://api.jobbip.example",
             raise_server_exceptions=False,
         )

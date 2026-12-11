@@ -4,11 +4,13 @@ import logging
 
 import uvicorn
 
+from jobbip.api.dependances import Services
 from jobbip.api.main import creer_application
 from jobbip.comptes import Comptes
 from jobbip.config import ConfigurationInvalide, configuration
 from jobbip.courriel import courrier_configure
-from jobbip.persistance.ouverture import ouvrir_comptes
+from jobbip.persistance.ouverture import ouvrir_comptes, ouvrir_profils, ouvrir_vitrine
+from jobbip.recherche import Recherche
 
 PORT = 8010  # 8000 est souvent pris par un autre projet
 
@@ -20,9 +22,14 @@ def main() -> int:
     except ConfigurationInvalide as e:
         logging.error("%s", e)
         return 1
-    comptes = Comptes(ouvrir_comptes(), courrier_configure(config), config.url_site)
+    profils = ouvrir_profils()
+    services = Services(
+        comptes=Comptes(ouvrir_comptes(), courrier_configure(config), config.url_site),
+        profils=profils,
+        recherche=Recherche(profils, ouvrir_vitrine()),
+    )
     # sans journal d'accès : il contiendrait les adresses IP
-    uvicorn.run(creer_application(config, comptes), host="127.0.0.1", port=PORT, access_log=False, server_header=False)
+    uvicorn.run(creer_application(config, services), host="127.0.0.1", port=PORT, access_log=False, server_header=False)
     return 0
 
 
