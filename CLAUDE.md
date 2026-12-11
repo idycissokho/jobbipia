@@ -35,8 +35,10 @@ Voir `docs/sources.md`. Respecter robots.txt et les conditions de chaque site, e
 - **Avant toute mise en ligne** : Idy demande l'autorisation à Senjob, Liggeybi et Expat-Dakar (leurs conditions interdisent la republication, voir `docs/sources.md`). D'ici là, test local seulement. Emploi Dakar : ne rien collecter avant un accord écrit.
 - Fait (F05) : PostgreSQL 17 en local (`compose.yaml`, port 5434, ADR 0002), tables par Alembic (`backend/migrations/`), dépôt `persistance/depots.py`. `python -m jobbip.pipeline` enregistre les offres « prête » ; les autres passent en `active = false`, jamais supprimées. `retrait_prevu_le` (date du site) ne doit **jamais** être montrée. Tests d'intégration : `docker compose -f compose.test.yaml up -d --wait`, puis `pytest`.
 - Fait (F06) : dictionnaire complété par la table `expressions`. Ajouter une expression : `python -m jobbip.expressions ajouter "agent de quai" logistique`. Les lignes « code » suivent `METIERS` à chaque lancement, celles d'Idy (« manuel ») ne sont jamais effacées, celles de Groq ne servent qu'une fois validées par Idy. Base en panne : le dictionnaire du code sert pour le CSV et la base n'est pas modifiée. `score()` utilise encore le dictionnaire du code seul : à brancher en F08.
-- **Prochaine étape** : F07, Groq avec quotas (clé Groq à mettre dans `.env` par Idy).
-- À faire ensuite : la partie Groq, API, envoi des mails, site.
+- F07 (Groq) est **repoussée** (décision d'Idy) : presque aucune annonce à lui faire lire tant que Liggeybi est le seul site actif.
+- Fait (F09) : API d'inscription et de connexion (`jobbip/api/`, `python -m jobbip.api`, port 8010), lien magique par mail, pas de mot de passe (ADR 0003). Mail obligatoire, WhatsApp en F17. **Aucun bip à un compte dont `confirme_le` est vide.** Une route privée prend `UtilisateurConnecte` (l'identifiant vient de la session). En local, Mailpit reçoit les mails (http://127.0.0.1:8025).
+- **Prochaine étape** : F10, API du profil et des offres.
+- À faire ensuite : envoi des bips par mail, site, puis Groq.
 
 ## Règles
 - Les clés vont dans `.env`, jamais dans le code ni dans la conversation.

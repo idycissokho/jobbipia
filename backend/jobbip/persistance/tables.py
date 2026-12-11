@@ -1,6 +1,7 @@
 """Tables de JobBip IA (docs/01-architecture.md, §6). Tout changement passe par une migration Alembic."""
 
 from datetime import date, datetime
+from typing import Any
 
 from sqlalchemy import (
     BigInteger,
@@ -16,7 +17,7 @@ from sqlalchemy import (
     func,
     text,
 )
-from sqlalchemy.dialects.postgresql import ARRAY
+from sqlalchemy.dialects.postgresql import ARRAY, JSONB
 from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column
 
 
@@ -75,6 +76,7 @@ class UtilisateurTable(Base):
     telephone: Mapped[str | None] = mapped_column(unique=True)
     consentement_le: Mapped[datetime]
     cree_le: Mapped[datetime] = mapped_column(server_default=func.now())
+    confirme_le: Mapped[datetime | None] = mapped_column(comment="Premier lien utilisé ; vide = aucun bip")
     supprime_le: Mapped[datetime | None]
 
 
@@ -83,19 +85,46 @@ class ProfilTable(Base):
     __table_args__ = (
         CheckConstraint("canal IN ('email', 'whatsapp')", name="canal"),
         CheckConstraint("seuil BETWEEN 0 AND 100", name="seuil"),
+        CheckConstraint("partout OR ville IS NOT NULL", name="lieu"),
     )
 
     utilisateur_id: Mapped[int] = mapped_column(
         BigInteger, ForeignKey("utilisateurs.id", ondelete="CASCADE"), primary_key=True
     )
     metiers: Mapped[list[str]]
-    ville: Mapped[str]
+    ville: Mapped[str | None]
     partout: Mapped[bool] = mapped_column(server_default=text("false"))
     contrats: Mapped[list[str]]
     annees: Mapped[int] = mapped_column(server_default=text("0"))
     diplome: Mapped[int | None]
     seuil: Mapped[int] = mapped_column(server_default=text("70"))
     canal: Mapped[str]
+
+
+class LienConnexionTable(Base):
+    __tablename__ = "liens_connexion"
+
+    empreinte: Mapped[str] = mapped_column(primary_key=True, comment="SHA-256 du jeton, jamais le jeton")
+    utilisateur_id: Mapped[int] = mapped_column(
+        BigInteger, ForeignKey("utilisateurs.id", ondelete="CASCADE"), index=True
+    )
+    cree_le: Mapped[datetime]
+    expire_le: Mapped[datetime]
+    utilise_le: Mapped[datetime | None]
+    inscription: Mapped[dict[str, Any] | None] = mapped_column(
+        JSONB(none_as_null=True), comment="Ce que ce lien confirme ; vidé dès qu'un lien est utilisé"
+    )
+
+
+class SessionTable(Base):
+    __tablename__ = "sessions"
+
+    empreinte: Mapped[str] = mapped_column(primary_key=True, comment="SHA-256 du cookie, jamais le cookie")
+    utilisateur_id: Mapped[int] = mapped_column(
+        BigInteger, ForeignKey("utilisateurs.id", ondelete="CASCADE"), index=True
+    )
+    cree_le: Mapped[datetime]
+    expire_le: Mapped[datetime]
 
 
 class EnvoiTable(Base):

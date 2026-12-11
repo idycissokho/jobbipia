@@ -1,4 +1,4 @@
-# Base de données locale : docker compose up -d
+# Base de données et boîte mail de test, en local : docker compose up -d
 # POSTGRES_PASSWORD est lu dans .env. Le port 5434 évite de gêner un autre PostgreSQL (5432).
 name: jobbip
 
@@ -19,6 +19,14 @@ services:
       interval: 5s
       timeout: 3s
       retries: 10
+
+  # Reçoit les mails de l'API sans les envoyer : à lire sur http://127.0.0.1:8025
+  courriel:
+    image: axllent/mailpit:v1.35.0
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:1025:1025"
+      - "127.0.0.1:8025:8025"
 
 volumes:
   donnees:
