@@ -132,6 +132,84 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/offres/{identifiant}/signalement": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Signaler
+         * @description Cette offre semble louche. Signaler deux fois ne compte qu'une fois.
+         */
+        post: operations["signaler_offres__identifiant__signalement_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/offres/{identifiant}/envoi": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Me L Envoyer
+         * @description Par mail, ou sur le numéro WhatsApp confirmé de la personne.
+         */
+        post: operations["me_l_envoyer_offres__identifiant__envoi_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/bips": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Voir Mes Reglages */
+        get: operations["voir_mes_reglages_bips_get"];
+        /** Modifier Mes Reglages */
+        put: operations["modifier_mes_reglages_bips_put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/arret/{cle}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Ne Plus Recevoir
+         * @description Sans connexion, depuis un mail. La réponse ne dit pas si la clé existe.
+         */
+        post: operations["ne_plus_recevoir_arret__cle__post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -143,6 +221,14 @@ export interface components {
              * @description Dans le lien reçu par mail, après « jeton= »
              */
             jeton: string;
+        };
+        /** EnvoiEntree */
+        EnvoiEntree: {
+            /**
+             * Canal
+             * @enum {string}
+             */
+            canal: "email" | "whatsapp";
         };
         /**
          * ErreursSortie
@@ -156,6 +242,19 @@ export interface components {
         };
         /** InscriptionEntree */
         InscriptionEntree: {
+            /**
+             * Canal
+             * @default email
+             * @example whatsapp
+             * @enum {string}
+             */
+            canal?: "email" | "whatsapp";
+            /**
+             * Telephone
+             * @description Mobile du Sénégal
+             * @example 77 000 00 00
+             */
+            telephone?: string | null;
             /**
              * Prenom
              * @example Awa
@@ -324,6 +423,47 @@ export interface components {
             diplome: string | null;
             /** Seuil */
             seuil: number;
+        };
+        /** ReglagesEntree */
+        ReglagesEntree: {
+            /**
+             * Canal
+             * @default email
+             * @example whatsapp
+             * @enum {string}
+             */
+            canal?: "email" | "whatsapp";
+            /**
+             * Telephone
+             * @description Mobile du Sénégal
+             * @example 77 000 00 00
+             */
+            telephone?: string | null;
+            /**
+             * Actifs
+             * @description Faux : ne plus recevoir de bips
+             * @default true
+             */
+            actifs?: boolean;
+        };
+        /** ReglagesSortie */
+        ReglagesSortie: {
+            /**
+             * Canal
+             * @enum {string}
+             */
+            canal: "email" | "whatsapp";
+            /** Telephone */
+            telephone: string | null;
+            /** Telephone Confirme */
+            telephone_confirme: boolean;
+            /** Actifs */
+            actifs: boolean;
+            /**
+             * Lien Confirmation
+             * @description Ouvre WhatsApp avec le message qui confirme le numéro ; null s'il n'y a rien à confirmer
+             */
+            lien_confirmation: string | null;
         };
     };
     responses: never;
@@ -709,6 +849,204 @@ export interface operations {
                 content: {
                     "application/json": components["schemas"]["OffreSortie"];
                 };
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErreursSortie"];
+                };
+            };
+            /** @description Default Response */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MessageSortie"];
+                };
+            };
+        };
+    };
+    signaler_offres__identifiant__signalement_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                identifiant: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErreursSortie"];
+                };
+            };
+            /** @description Default Response */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MessageSortie"];
+                };
+            };
+        };
+    };
+    me_l_envoyer_offres__identifiant__envoi_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                identifiant: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["EnvoiEntree"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErreursSortie"];
+                };
+            };
+            /** @description Default Response */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MessageSortie"];
+                };
+            };
+        };
+    };
+    voir_mes_reglages_bips_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ReglagesSortie"];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErreursSortie"];
+                };
+            };
+            /** @description Default Response */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MessageSortie"];
+                };
+            };
+        };
+    };
+    modifier_mes_reglages_bips_put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ReglagesEntree"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ReglagesSortie"];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErreursSortie"];
+                };
+            };
+            /** @description Default Response */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MessageSortie"];
+                };
+            };
+        };
+    };
+    ne_plus_recevoir_arret__cle__post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                cle: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
             /** @description Unprocessable Entity */
             422: {

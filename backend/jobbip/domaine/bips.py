@@ -1,0 +1,34 @@
+"""Le bip : une offre envoyée à une personne, par WhatsApp ou par mail."""
+
+from dataclasses import dataclass
+from uuid import UUID
+
+from jobbip.domaine.comparaison import Comparaison
+from jobbip.domaine.contacts import Canal
+from jobbip.domaine.offres import OffreActive
+
+SEUIL_MINIMUM = 70
+
+
+class NonEnvoyable(Exception):
+    """Cette offre ne peut pas être envoyée à cette personne ; le message lui est montré."""
+
+
+@dataclass(frozen=True, slots=True)
+class Destinataire:
+    """Une personne à biper : adresse confirmée, bips non arrêtés, rien reçu aujourd'hui."""
+
+    id: int
+    prenom: str
+    email: str
+    canal: Canal
+    telephone: str | None  # seulement s'il est confirmé
+    seuil: int
+    cle_arret: UUID
+
+
+@dataclass(frozen=True, slots=True)
+class Bip:
+    destinataire: Destinataire
+    offre: OffreActive
+    comparaison: Comparaison

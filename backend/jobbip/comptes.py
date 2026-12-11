@@ -7,7 +7,7 @@ from collections.abc import Callable
 from datetime import UTC, datetime, timedelta
 
 from jobbip.domaine.comptes import Inscription, LienInvalide, Message, NouveauLien, NouvelleSession
-from jobbip.domaine.ports import Courrier, DepotComptes, EnvoiImpossible
+from jobbip.domaine.ports import Courrier, DepotComptes, EnvoiImpossible, EnvoiIncertain
 
 DUREE_LIEN = timedelta(minutes=15)
 DUREE_SESSION = timedelta(days=30)
@@ -65,7 +65,7 @@ class Comptes:
         """Une panne est notée ; la personne peut redemander un lien."""
         try:
             self._courrier.envoyer(message)
-        except EnvoiImpossible as e:
+        except (EnvoiImpossible, EnvoiIncertain) as e:
             journal.error("connexion : mail non envoyé (%s)", e)
 
     def ouvrir_session(self, jeton: str) -> str:

@@ -4,15 +4,18 @@ import logging
 from collections.abc import Sequence
 from datetime import date
 from pathlib import Path
+from typing import cast
 
 import pytest
 from pydantic import SecretStr
 
 from jobbip import collecte, pipeline
+from jobbip.bipeur.service import BilanBips, Bipeur
 from jobbip.domaine.offres import Bilan, OffreVerifiee
 from jobbip.domaine.ports import DepotIndisponible
 from jobbip.persistance.db import creer_moteur
 from jobbip.persistance.depots import DepotOffresSQL
+from tests.faux_comptes import FauxDepot as FauxDepotComptes
 
 JOUR = date(2026, 12, 10)
 
@@ -122,3 +125,43 @@ def test_configuration_absente_signalee(fichier: Path, caplog: pytest.LogCapture
 
     assert not pipeline.mettre_en_base(JOUR, ouvrir, fichier)
     assert "DATABASE_URL" in caplog.text
+
+
+class FauxBipeur:
+    def __init__(self, echecs: int = 0) -> None:
+        self.echecs, self.passages = echecs, 0
+
+    def biper(self) -> BilanBips:
+        self.passages += 1
+        return BilanBips(1, 0, self.echecs)
+
+
+@pytest.mark.parametrize(
+    ("options", "en_base", "echecs", "passages", "code"),
+    [([], True, 0, 1, 0), ([], True, 2, 1, 1), ([], False, 0, 0, 1), (["--sans-bips"], True, 0, 0, 0)],
+)
+def test_les_bips_partent_apres_la_mise_en_base(
+    monkeypatch: pytest.MonkeyPatch, options: list[str], en_base: bool, echecs: int, passages: int, code: int
+) -> None:
+    monkeypatch.setattr(pipeline, "executer", lambda *_, **__: [])
+    monkeypatch.setattr(pipeline, "mettre_en_base", lambda *_, **__: en_base)
+    bipeur = FauxBipeur(echecs)
+    resultat = pipeline.main(
+        ["--sans-collecte", *options], ouvrir=FauxDepot, ouvrir_les_bips=lambda: cast(Bipeur, bipeur)
+    )
+    assert (resultat, bipeur.passages) == (code, passages)
+
+
+def test_base_en_panne_pendant_les_bips(caplog: pytest.LogCaptureFixture) -> None:
+    def ouvrir() -> Bipeur:
+        raise DepotIndisponible("DATABASE_URL : absente")
+
+    assert pipeline.biper(ouvrir) is False
+    assert "DATABASE_URL" in caplog.text
+
+
+def test_le_menage_est_fait_meme_sans_bips(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setattr(pipeline, "executer", lambda *_, **__: [])
+    comptes = FauxDepotComptes()
+    assert pipeline.main(["--sans-collecte"], ouvrir_les_comptes=lambda: comptes) == 0
+    assert len(comptes.purges) == 1

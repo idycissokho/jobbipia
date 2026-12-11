@@ -106,11 +106,11 @@ def fiche_expat(h):
 # Pour le reprendre, déplacer la ligne dans SITES.
 EN_PAUSE = {
     "Senjob": ("https://senjob.com", ["/sn/offres-d-emploi.php"], liste_senjob, fiche_senjob),
-    # dates limites ajoutées par le site, parfois contraires à l'annonce ; entreprise souvent absente ou fausse
-    "Expat-Dakar": ("https://www.expat-dakar.com", ["/emploi"] + [f"/emploi?page={n}" for n in range(2, 11)], liste_expat, fiche_expat),
 }
 SITES = {
     "Liggeybi": ("https://liggeybi.com", ["/offre-demploi", "/stage"], liste_liggeybi, fiche_liggeybi),
+    # beaucoup d'annonces incomplètes, et des dates ajoutées par le site : `controle.py` écarte ou marque « non précisée »
+    "Expat-Dakar": ("https://www.expat-dakar.com", ["/emploi"] + [f"/emploi?page={n}" for n in range(2, 11)], liste_expat, fiche_expat),
 }
 
 

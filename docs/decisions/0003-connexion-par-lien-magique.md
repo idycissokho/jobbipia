@@ -7,7 +7,7 @@ Il faut reconnaître une personne pour lui montrer ses offres et la laisser corr
 ## Décision
 - **Lien magique par mail** : 256 bits aléatoires, 15 minutes, une seule utilisation. Session de 30 jours dans un cookie `HttpOnly`. La base ne garde que l'empreinte SHA-256 du lien et du cookie.
 - Le jeton est placé après `#` dans l'adresse, pour ne pas finir dans les journaux des serveurs. C'est la page du site qui l'envoie par `POST /connexion` : un antivirus qui ouvre le lien ne l'utilise pas à la place de la personne.
-- **Adresse mail obligatoire pour tous.** Le numéro WhatsApp viendra en F17, quand on pourra le vérifier.
+- **Adresse mail obligatoire pour tous.** Le numéro WhatsApp est ajouté et vérifié depuis l'ADR 0005.
 - `confirme_le` vide : le compte n'a jamais été confirmé, il ne doit recevoir aucun bip. Il est effacé après 7 jours.
 - Le formulaire public ne modifie jamais un compte confirmé : il envoie seulement un lien.
 - Chaque lien garde l'inscription qu'il confirme. Réinscrire l'adresse de quelqu'un d'autre ne change donc pas ce que son premier lien valide. Ces données sont effacées dès qu'un lien est utilisé, sinon au ménage suivant.

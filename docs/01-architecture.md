@@ -34,7 +34,7 @@ Sites publics (Senjob, Liggeybi, ReliefWeb…)
 | Jamais de donnée personnelle vers Groq | Le module Groq ne reçoit que des objets `Offre` publics. Il n'importe **jamais** `Profil`, ni le dépôt des utilisateurs. Un test le vérifie. |
 | Collecte une fois pour tous | Collecte et enrichissement indépendants du nombre d'utilisateurs. Seul le matching boucle sur les profils. |
 | Bip ≥ 70 %, 1 message par jour max | Règle métier dans le bipeur, garantie aussi par une contrainte en base (un envoi par utilisateur et par jour). |
-| Mail d'abord, WhatsApp ensuite | Canal = interface ; e-mail implémenté en premier, WhatsApp (API officielle Meta) ensuite. |
+| WhatsApp et mail | Canal = interface ; WhatsApp par l'API officielle de Meta, le mail prend le relais (ADR 0005). |
 | Coût minimal | Offres gratuites d'abord (Supabase free tier, Groq gratuit, hébergement modeste). Toute dépendance payante demande l'accord d'Idy. |
 
 ## 3. Arborescence cible

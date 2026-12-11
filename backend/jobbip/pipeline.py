@@ -1,7 +1,8 @@
-"""Chaîne de traitement : sites -> JSON -> contrôle -> CSV et base de données.
+"""Chaîne de traitement : sites -> JSON -> contrôle -> CSV et base de données -> bips.
 
     python -m jobbip.pipeline                  # collecte puis contrôle
     python -m jobbip.pipeline --sans-collecte  # refait le CSV avec les annonces déjà lues
+    python -m jobbip.pipeline --sans-bips      # n'envoie aucun message
 
 Seules les offres vraies et complètes arrivent dans le CSV, et seules les « prête » vont en base.
 Les autres restent dans le JSON, sans être corrigées.
@@ -11,16 +12,18 @@ import argparse
 import logging
 from collections import Counter
 from collections.abc import Callable, Sequence
-from datetime import date
+from datetime import UTC, date, datetime
 from pathlib import Path
 from typing import Any
 
 from jobbip import collecte
+from jobbip.bipeur.ouverture import ouvrir_bipeur
+from jobbip.bipeur.service import Bipeur
 from jobbip.controle import anomalies, limite_confirmee
 from jobbip.domaine.offres import OffreVerifiee
-from jobbip.domaine.ports import DepotExpressions, DepotIndisponible, DepotOffres
+from jobbip.domaine.ports import DepotComptes, DepotExpressions, DepotIndisponible, DepotOffres
 from jobbip.matching import EXPRESSIONS, LEXIQUE, Lexique, annees, cle, diplome
-from jobbip.persistance.ouverture import ouvrir_expressions, ouvrir_offres
+from jobbip.persistance.ouverture import ouvrir_comptes, ouvrir_expressions, ouvrir_offres
 from jobbip.traitement import OBLIGATOIRES, STATUTS, ecrire, traiter
 
 journal = logging.getLogger(__name__)
@@ -154,15 +157,39 @@ def charger_lexique(ouvrir: Callable[[], DepotExpressions]) -> Lexique | None:
         return None
 
 
+def biper(ouvrir: Callable[[], Bipeur]) -> bool:
+    """Envoie les bips du jour. Faux si certains n'ont pas pu partir."""
+    try:
+        bilan = ouvrir().biper()
+    except DepotIndisponible as e:
+        journal.error("Bips : arrêtés, la base ne répond pas. %s", e)
+        return False
+    journal.info("Bips : %d envoyés, %d personnes sans offre, %d échecs", bilan.envoyes, bilan.sans_offre, bilan.echecs)
+    return bilan.echecs == 0
+
+
+def faire_le_menage(ouvrir: Callable[[], DepotComptes]) -> bool:
+    """Efface chaque jour les liens et sessions périmés et les comptes jamais confirmés."""
+    try:
+        ouvrir().purger(datetime.now(UTC))
+    except DepotIndisponible as e:
+        journal.error("Ménage : reporté, la base ne répond pas. %s", e)
+        return False
+    return True
+
+
 def main(
     arguments: Sequence[str] | None = None,
     ouvrir: Callable[[], DepotOffres] | None = None,
     ouvrir_dictionnaire: Callable[[], DepotExpressions] | None = None,
+    ouvrir_les_bips: Callable[[], Bipeur] | None = None,
+    ouvrir_les_comptes: Callable[[], DepotComptes] | None = None,
 ) -> int:
     """Sans `ouvrir`, la chaîne s'arrête au CSV ; sans `ouvrir_dictionnaire`, seul le dictionnaire du code sert."""
     p = argparse.ArgumentParser(prog="python -m jobbip.pipeline", description="Sites, JSON, contrôle, CSV")
     p.add_argument("--max", type=int, default=50, help="nouvelles annonces par site (50 par défaut)")
     p.add_argument("--sans-collecte", action="store_true", help="ne contacte aucun site")
+    p.add_argument("--sans-bips", action="store_true", help="n'envoie aucun message")
     a = p.parse_args(arguments)
     logging.basicConfig(level=logging.INFO, format="%(message)s")
     logging.getLogger("httpx").setLevel(logging.WARNING)
@@ -171,8 +198,18 @@ def main(
     pannes = executer(0 if a.sans_collecte else a.max, aujourd_hui, lexique=lexique or LEXIQUE)
     # sans le dictionnaire complet, des offres valables seraient désactivées à tort
     enregistre = ouvrir is None or (lexique is not None and mettre_en_base(aujourd_hui, ouvrir, lexique=lexique))
-    return 1 if pannes or not enregistre else 0
+    # des offres périmées en base feraient biper à tort
+    bipe = ouvrir_les_bips is None or a.sans_bips or (enregistre and biper(ouvrir_les_bips))
+    propre = ouvrir_les_comptes is None or faire_le_menage(ouvrir_les_comptes)
+    return 1 if pannes or not enregistre or not bipe or not propre else 0
 
 
 if __name__ == "__main__":
-    raise SystemExit(main(ouvrir=ouvrir_offres, ouvrir_dictionnaire=ouvrir_expressions))
+    raise SystemExit(
+        main(
+            ouvrir=ouvrir_offres,
+            ouvrir_dictionnaire=ouvrir_expressions,
+            ouvrir_les_bips=ouvrir_bipeur,
+            ouvrir_les_comptes=ouvrir_comptes,
+        )
+    )

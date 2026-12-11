@@ -79,6 +79,8 @@ Point resté ouvert dans `CLAUDE.md` : tester `annees()` et `diplome()` sur de v
 ## Phase 4. Pipeline et bips
 
 ### [ ] F08. Pipeline quotidien 🔒 (hébergement et planificateur : confirmer)
+**Le code est prêt** : collecte, base, bips et ménage en une commande. Reste le choix d'Idy : `docs/mise-en-ligne.md`.
+
 `jobbip/pipeline.py`, lancé par `python -m jobbip.pipeline`.
 - **Critères** : enchaîne collecte → normalisation → enrichissement → matching → bips ; **idempotent** (deux lancements le même jour = mêmes offres, aucun bip en double) ; une source en erreur n'arrête pas les autres ; résumé chiffré dans les logs ; code de sortie non nul si tout a échoué ; le planificateur externe est documenté dans le README ; appelle `DepotComptes.purger()` chaque jour (aujourd'hui, le ménage ne se fait qu'à chaque demande d'inscription ou de lien) ; règle l'IP réelle derrière le proxy et donne `API_URL` à la construction du site (ADR 0004).
 
@@ -90,7 +92,9 @@ Choix d'Idy (ADR 0003) : lien magique, adresse mail obligatoire (WhatsApp en F17
 Choix d'Idy : « il manque » (demandé par l'annonce) séparé de « à vérifier » (non précisé) ; stage et alternance non cochés au départ à partir de 2 ans d'expérience ; `score()` reçoit les faits déjà lus (`Faits`). Le texte complet de l'annonce n'est jamais renvoyé, seulement le lien.
 - **Critères** : `GET/PUT /profil` ne touche que le profil de l'utilisateur connecté (test A ≠ B → 404) ; `DELETE /profil` efface les données personnelles (test) ; `GET /offres` renvoie les offres non expirées triées par score, avec score, raisons (« Ce que tu as ») et points à vérifier (« Ce qui te manque »), lien d'origine, pagination bornée ; filtre par contrat et score minimum (comme l'écran « Mes offres ») ; p95 < 300 ms sur 1 000 offres ; schéma OpenAPI propre.
 
-### [ ] F11. Bipeur e-mail 🔒 (fournisseur e-mail : confirmer)
+### [x] F11. Bipeur e-mail
+ADR 0005. Essayé avec Mailpit. Reste à Idy : choisir le fournisseur et remplir `SMTP_*`.
+
 `bipeur/service.py`, `bipeur/messages.py`, `bipeur/canaux/email.py`.
 - **Critères** : seulement aux comptes confirmés (`confirme_le`) ; bip seulement si score ≥ 70 % et ≥ seuil de l'utilisateur ; **un message par jour maximum** (contrainte en base + test du double lancement) ; s'il n'y a rien, on n'écrit pas ; le message contient poste, entreprise, ville, date limite, score et ce qui manque, au format de l'exemple de la landing (« Bip ! Bonjour Awa, une offre te correspond à 82 % … Il te manque : … Voir l'offre ») ; lien de désinscription dans chaque e-mail ; plusieurs offres le même jour : on envoie la meilleure (ou une liste courte dans le même message) ; échec d'envoi = retenté au prochain passage, sans doublon.
 
@@ -102,23 +106,27 @@ Choix d'Idy : « il manque » (demandé par l'annonce) séparé de « à vérifi
 Choix d'Idy (ADR 0004) : l'API passe par le site (`/api`), CSS Modules sans Tailwind, la maquette l'emporte sur nos règles (graisse 700, couleurs et tailles en plus). Lecture hors ligne en F14.
 - **Critères** : Next.js App Router + TypeScript strict dans `frontend/` ; tokens de `06-design-frontend.md` §2 dans `globals.css`, aucune couleur en dur ailleurs (vérifié par une règle de lint ou un test) ; Lexend via `next/font` ; manifest et icônes depuis `design/logo/` ; `lib/api.ts` typé ; ESLint, Prettier, Playwright configurés ; CI frontend verte.
 
-### [ ] F13. Page d'accueil et inscription (`Landing.dc.html`)
-- **Critères** : reproduction fidèle de la landing (sections, textes mot pour mot, couleurs, animations avec `prefers-reduced-motion`) ; formulaire « Créer mon alerte » branché sur F09 avec les mêmes messages d'erreur que la maquette ; écarts décidés en F09, à montrer à Idy : mail seul (WhatsApp masqué jusqu'à F17), question « années d'expérience » ajoutée, métier, diplôme et ville en listes ; page `/connexion` qui lit le jeton après `#` et l'envoie par `POST /connexion`, puis montre le profil à vérifier après la première connexion (quelqu'un d'autre a pu remplir le formulaire avec cette adresse) ; case de consentement non cochée par défaut ; liste « Les sites lus » qui reflète les sources réellement actives ; Lighthouse mobile ≥ 90 / 95 / 95 ; capture 390 × 844 comparée à la maquette.
+### [x] F13. Page d'accueil et inscription (`Landing.dc.html`)
+**Reste à mesurer** : Lighthouse mobile (pas encore lancé). L'accessibilité est vérifiée par axe dans les tests Playwright.
 
-### [ ] F14. Mes offres et détail d'une offre (`Main.dc.html`, `AppWeb.dc.html`)
+- **Critères** : reproduction fidèle de la landing (sections, textes mot pour mot, couleurs, animations avec `prefers-reduced-motion`) ; formulaire « Créer mon alerte » branché sur F09 avec les mêmes messages d'erreur que la maquette ; écarts décidés en F09, à montrer à Idy : WhatsApp et mail proposés ensemble, question « années d'expérience » ajoutée, métier, diplôme et ville en listes ; page `/connexion` qui lit le jeton après `#` et l'envoie par `POST /connexion`, puis montre le profil à vérifier après la première connexion (quelqu'un d'autre a pu remplir le formulaire avec cette adresse) ; case de consentement non cochée par défaut ; liste « Les sites lus » qui reflète les sources réellement actives ; Lighthouse mobile ≥ 90 / 95 / 95 ; capture 390 × 844 comparée à la maquette.
+
+### [x] F14. Mes offres et détail d'une offre (`Main.dc.html`, `AppWeb.dc.html`)
 - **Critères** : liste avec score, titre, ligne entreprise/ville, filtres de contrat, état vide (« Aucune offre avec ces critères… ») ; détail avec « Ce que tu as / Ce qui te manque » et une section « À vérifier » à ajouter à la maquette (F10, à montrer à Idy), date limite et jours restants, lien vers l'annonce d'origine ; « Reçois cette offre » par mail (WhatsApp quand F17 est fait) ; **pas** de bouton « Préparer ma candidature » ni d'onglet « Candidatures » ; version bureau d'après `AppWeb` ; dernière liste lisible hors ligne ; tests Playwright mobile.
 
-### [ ] F15. Écran profil
+### [x] F15. Écran profil
 - **Critères** : modifier métier, ville, contrats, diplôme, seuil (« Me biper à partir de … % »), canal ; bouton « Tout supprimer » avec confirmation, branché sur `DELETE /profil` ; textes et style de la maquette.
 
-### [ ] F16. Signaler une offre louche
+### [x] F16. Signaler une offre louche
 - **Critères** : bouton sur le détail d'une offre ; un signalement par utilisateur et par offre ; au-delà de N signalements (configurable), l'offre n'est plus envoyée en attendant une vérification ; aucun texte libre non borné stocké.
 
 ---
 
 ## Phase 6. Après la première mise en ligne
 
-### [ ] F17. Bipeur WhatsApp 🔒 (compte WhatsApp Business et modèles de messages validés par Meta)
+### [x] F17. Bipeur WhatsApp
+Avancée par Idy le 11/12/2026 (« c'est l'innovation »). ADR 0005. Essayé contre un faux serveur Meta. 🔒 Reste à Idy : compte WhatsApp Business, modèle validé et valeurs de `.env` (`docs/whatsapp.md`).
+
 - **Critères** : nouvelle implémentation de `Canal`, sans changer le bipeur (principe ouvert/fermé) ; API officielle WhatsApp Cloud uniquement ; message validé (template) au même contenu que l'exemple de la landing ; webhook avec vérification de signature ; « STOP » arrête les envois ; numéros au format E.164.
 
 ### [ ] F18. Source ReliefWeb 🔒 (`appname` à demander)

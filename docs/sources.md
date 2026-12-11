@@ -3,8 +3,8 @@
 | Site | État | Comment |
 |---|---|---|
 | Senjob | En pause, autorisation à demander | Pas de champ « entreprise » : aucune offre ne serait complète (`EN_PAUSE` dans `collecte/__init__.py`). Page publique https://senjob.com/sn/offres-d-emploi.php : 388 offres annoncées, 40 visibles par page. robots.txt interdit les CV et profils. |
-| Liggeybi | **Seul site actif**, autorisation à demander | https://liggeybi.com/offre-demploi et https://liggeybi.com/stage : environ 24 offres récentes. La fiche donne entreprise, lieu, contrat, date limite. Sans date donnée par le recruteur, le site affiche publication + 30 ou 60 jours : on ne montre que les dates écrites dans l'annonce, sinon « non précisée ». Quelques fiches n'ont pas le bloc JobPosting et ne sont pas lues. |
-| Expat-Dakar | En pause, autorisation à demander | https://www.expat-dakar.com/emploi : 10 annonces par page, une trentaine de pages. La fiche donne titre, ville, date limite et parfois contrat (« Niveau d'emploi ») et entreprise. Beaucoup d'annonces de particuliers : le champ entreprise contient parfois le nom d'une personne. La date limite du site contredit parfois celle de l'annonce (`EN_PAUSE`). |
+| Liggeybi | **Actif**, autorisation à demander | https://liggeybi.com/offre-demploi et https://liggeybi.com/stage : environ 24 offres récentes. La fiche donne entreprise, lieu, contrat, date limite. Sans date donnée par le recruteur, le site affiche publication + 30 ou 60 jours : on ne montre que les dates écrites dans l'annonce, sinon « non précisée ». Quelques fiches n'ont pas le bloc JobPosting et ne sont pas lues. |
+| Expat-Dakar | **Actif** (décision d'Idy, 11/12/2026), autorisation à demander | https://www.expat-dakar.com/emploi : 10 annonces par page, une trentaine de pages. La fiche donne titre, ville, date limite et parfois contrat (« Niveau d'emploi ») et entreprise. Beaucoup d'annonces de particuliers : le champ entreprise contient parfois le nom d'une personne. La date limite du site contredit parfois celle de l'annonce : `controle.py` écarte alors l'offre. Environ une annonce sur trois est retenue. |
 | ReliefWeb (ONG, ONU) | API ouverte | Demander un `appname` : https://apidoc.reliefweb.int |
 | Emploi Dakar | Accès refusé | L'API WordPress refuse la requête et les conditions interdisent d'extraire les données. Ne rien coder avant un accord écrit (F19). |
 | EmploiSenegal.sn | À revoir | Pas de réponse. |
@@ -18,6 +18,10 @@
 | Senjob | 14 | 0 | entreprise jamais donnée |
 
 Pour refaire la mesure : `python -m jobbip.pipeline --sans-collecte`.
+
+## Accord des sites
+
+Le 11 décembre 2026, Idy indique que ces sites ont été développés par des amis et que leurs données peuvent être utilisées. Les conditions publiées disent encore le contraire : garder un accord **écrit** de chaque site (un mail suffit) avant la mise en ligne. Pour Emploi Dakar, l'accès est aussi bloqué techniquement : il faut que le site l'ouvre, on ne contourne pas.
 
 ## Conditions d'utilisation (lues le 10 décembre 2026)
 

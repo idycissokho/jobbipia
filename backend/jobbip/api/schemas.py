@@ -3,11 +3,23 @@
 from collections.abc import Iterable
 from datetime import date, datetime
 from typing import Annotated, Any, Literal, Self
+from urllib.parse import quote
 
-from pydantic import AfterValidator, BaseModel, ConfigDict, EmailStr, Field, GetCoreSchemaHandler, StringConstraints
+from pydantic import (
+    AfterValidator,
+    BaseModel,
+    ConfigDict,
+    EmailStr,
+    Field,
+    GetCoreSchemaHandler,
+    StringConstraints,
+    ValidationInfo,
+    field_validator,
+)
 from pydantic_core import CoreSchema, core_schema
 
 from jobbip.domaine.comptes import CONTRATS, DIPLOMES, Compte, Criteres, Inscription
+from jobbip.domaine.contacts import Canal, Reglages, numero_senegalais
 from jobbip.domaine.villes import VILLES
 from jobbip.matching import METIERS
 from jobbip.recherche import OffreTrouvee, Page
@@ -16,6 +28,7 @@ MESSAGES = {
     "prenom": "Écris ton prénom.",
     "metier": "Choisis un métier dans la liste.",
     "email": "Écris une adresse complète, comme awa@exemple.sn.",
+    "telephone": "Écris un numéro à 9 chiffres, comme 77 000 00 00.",
     "consentement": "Coche cette case pour continuer.",
 }
 MESSAGE_PAR_DEFAUT = "Valeur refusée."
@@ -46,7 +59,28 @@ class Entree(BaseModel):
     model_config = ConfigDict(extra="forbid", str_strip_whitespace=True)
 
 
-class InscriptionEntree(Entree):
+class AvecCanal(Entree):
+    """WhatsApp demande un numéro ; sans lui, le choix n'a pas de sens."""
+
+    canal: Canal = Field(default="email", examples=["whatsapp"])
+    telephone: Annotated[str, Field(max_length=30)] | None = Field(
+        default=None, validate_default=True, examples=["77 000 00 00"], description="Mobile du Sénégal"
+    )
+
+    @field_validator("telephone")
+    @classmethod
+    def _numero(cls, valeur: str | None, info: ValidationInfo) -> str | None:
+        if not valeur:
+            if info.data.get("canal") == "whatsapp":
+                raise ValueError("numéro attendu")
+            return None
+        numero = numero_senegalais(valeur)
+        if numero is None:
+            raise ValueError("numéro refusé")
+        return numero
+
+
+class InscriptionEntree(AvecCanal):
     prenom: Prenom = Field(examples=["Awa"])
     metier: Metier = Field(examples=["comptabilite"])
     email: Email = Field(examples=["awa@exemple.sn"])
@@ -64,6 +98,8 @@ class InscriptionEntree(Entree):
             annees=self.annees_experience,
             diplome=DIPLOMES[self.diplome] if self.diplome else None,
             consentement_le=maintenant,
+            canal=self.canal,
+            telephone=self.telephone,
         )
 
 
@@ -133,6 +169,37 @@ class ProfilSortie(BaseModel):
             annees_experience=c.annees,
             diplome=None if c.diplome is None else NIVEAUX[c.diplome],
             seuil=c.seuil,
+        )
+
+
+class ReglagesEntree(AvecCanal):
+    actifs: bool = Field(default=True, description="Faux : ne plus recevoir de bips")
+
+
+class EnvoiEntree(Entree):
+    canal: Canal
+
+
+class ReglagesSortie(BaseModel):
+    canal: Canal
+    telephone: str | None
+    telephone_confirme: bool
+    actifs: bool
+    lien_confirmation: str | None = Field(
+        description="Ouvre WhatsApp avec le message qui confirme le numéro ; null s'il n'y a rien à confirmer"
+    )
+
+    @classmethod
+    def depuis(cls, r: Reglages, notre_numero: str | None) -> Self:
+        a_confirmer = r.canal == "whatsapp" and r.telephone and not r.telephone_confirme
+        return cls(
+            canal=r.canal,
+            telephone=r.telephone,
+            telephone_confirme=r.telephone_confirme,
+            actifs=r.actifs,
+            lien_confirmation=f"https://wa.me/{notre_numero}?text={quote(f'JobBip {r.code}')}"
+            if a_confirmer and notre_numero
+            else None,
         )
 
 

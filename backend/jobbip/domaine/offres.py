@@ -40,6 +40,15 @@ class OffreActive:
 
 
 @dataclass(frozen=True, slots=True)
+class OffreSignalee:
+    id: int
+    titre: str
+    entreprise: str
+    lien: str
+    nombre: int
+
+
+@dataclass(frozen=True, slots=True)
 class Bilan:
     """Ce qui a changé dans le dépôt."""
 

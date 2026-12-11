@@ -12,15 +12,18 @@ from sqlalchemy import Engine, text
 
 from jobbip.api.dependances import Services
 from jobbip.api.main import creer_application
+from jobbip.bipeur.service import Bipeur
 from jobbip.comptes import Comptes
 from jobbip.config import Configuration
 from jobbip.domaine.offres import OffreVerifiee
 from jobbip.persistance.comptes import DepotComptesSQL
+from jobbip.persistance.contacts import DepotContactsSQL, DepotEnvoisSQL
 from jobbip.persistance.depots import DepotOffresSQL
 from jobbip.persistance.profils import DepotProfilsSQL
+from jobbip.persistance.signalements import DepotSignalementsSQL
 from jobbip.persistance.vitrine import VitrineSQL
 from jobbip.recherche import Recherche
-from tests.faux_comptes import FauxCourrier
+from tests.faux_comptes import FauxCanal, FauxCourrier
 
 SITE = "https://jobbip.example"
 JOUR = datetime.now(UTC).date()
@@ -59,9 +62,19 @@ class Appli:
     def __init__(self, base: Engine) -> None:
         self.base = base
         self.courrier = FauxCourrier()
+        self.whatsapp, self.email = FauxCanal(), FauxCanal()
         profils = DepotProfilsSQL(base)
         services = Services(
-            Comptes(DepotComptesSQL(base), self.courrier, SITE), profils, Recherche(profils, VitrineSQL(base))
+            Comptes(DepotComptesSQL(base), self.courrier, SITE),
+            profils,
+            Recherche(profils, VitrineSQL(base)),
+            DepotContactsSQL(base),
+            DepotSignalementsSQL(base),
+            Bipeur(
+                DepotEnvoisSQL(base),
+                Recherche(profils, VitrineSQL(base)),
+                {"whatsapp": self.whatsapp, "email": self.email},
+            ),
         )
         config = Configuration(_env_file=None, database_url="postgresql://x@localhost/x", url_site=SITE)
         self.application = creer_application(config, services)

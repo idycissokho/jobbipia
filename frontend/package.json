@@ -32,7 +32,7 @@
     "typecheck": "next typegen && tsc --noEmit",
     "test": "node --test \"tests/**/*.test.ts\"",
     "e2e": "playwright test",
-    "types": "openapi-typescript openapi.json -o lib/api-types.ts",
-    "types:verifier": "openapi-typescript openapi.json -o lib/api-types.ts --check"
+    "types": "openapi-typescript openapi.json -o lib/api-types.ts --default-non-nullable false",
+    "types:verifier": "openapi-typescript openapi.json -o lib/api-types.ts --default-non-nullable false --check"
   }
 }

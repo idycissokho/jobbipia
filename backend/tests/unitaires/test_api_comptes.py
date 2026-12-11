@@ -10,11 +10,22 @@ from fastapi.testclient import TestClient
 from jobbip.api.dependances import Services
 from jobbip.api.limites import LimiteDebit
 from jobbip.api.main import creer_application
+from jobbip.bipeur.service import Bipeur
 from jobbip.comptes import Comptes
 from jobbip.config import Configuration
 from jobbip.domaine.ports import DepotIndisponible
 from jobbip.recherche import Recherche
-from tests.faux_comptes import DEBUT, FausseVitrine, FauxCourrier, FauxDepot, FauxProfils, Horloge
+from tests.faux_comptes import (
+    DEBUT,
+    FausseVitrine,
+    FauxContacts,
+    FauxCourrier,
+    FauxDepot,
+    FauxEnvois,
+    FauxProfils,
+    FauxSignalements,
+    Horloge,
+)
 
 SITE = "https://jobbip.example"
 AWA: dict[str, Any] = {
@@ -36,7 +47,16 @@ class Appli:
         limite = LimiteDebit(maximum, 600)
         self.client = TestClient(
             creer_application(
-                config, Services(comptes, FauxProfils(), Recherche(FauxProfils(), FausseVitrine())), limite
+                config,
+                Services(
+                    comptes,
+                    FauxProfils(),
+                    Recherche(FauxProfils(), FausseVitrine()),
+                    FauxContacts(),
+                    FauxSignalements(),
+                    Bipeur(FauxEnvois(), Recherche(FauxProfils(), FausseVitrine()), {}),
+                ),
+                limite,
             ),
             base_url="https://api.jobbip.example",
             raise_server_exceptions=False,
@@ -108,7 +128,8 @@ def test_prenoms_acceptes(appli: Appli, prenom: str) -> None:
         ("annees_experience", -1, None),
         ("annees_experience", 61, None),
         ("annees_experience", None, None),
-        ("telephone", "770000000", None),  # WhatsApp viendra en F17
+        ("telephone", "123", "Écris un numéro à 9 chiffres, comme 77 000 00 00."),
+        ("age", 30, None),  # rien de plus que le nécessaire
     ],
 )
 def test_champ_refuse(appli: Appli, champ: str, valeur: object, message: str | None) -> None:
@@ -232,3 +253,13 @@ def test_aucune_donnee_personnelle_dans_les_logs(appli: Appli, caplog: pytest.Lo
     assert "connexion" in journal
     assert not re.search(r"awa|exemple\.sn|testclient|invente", journal, re.I)
     assert appli.dernier_jeton() not in journal
+
+
+def test_whatsapp_demande_un_numero() -> None:
+    appli = Appli()
+    sans = appli.client.post("/inscription", json={**AWA, "canal": "whatsapp"})
+    assert sans.json() == {"erreurs": {"telephone": "Écris un numéro à 9 chiffres, comme 77 000 00 00."}}
+    corps = {**AWA, "canal": "whatsapp", "telephone": "77 000 00 00"}
+    assert appli.client.post("/inscription", json=corps).status_code == 202
+    (compte,) = appli.depot.comptes.values()
+    assert (compte.canal, compte.telephone) == ("whatsapp", "+221770000000")

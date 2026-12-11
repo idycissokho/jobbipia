@@ -5,11 +5,23 @@ from functools import lru_cache
 from sqlalchemy import Engine
 
 from jobbip.config import ConfigurationInvalide, configuration
-from jobbip.domaine.ports import DepotComptes, DepotExpressions, DepotIndisponible, DepotOffres, DepotProfils, Vitrine
+from jobbip.domaine.ports import (
+    DepotComptes,
+    DepotContacts,
+    DepotEnvois,
+    DepotExpressions,
+    DepotIndisponible,
+    DepotOffres,
+    DepotProfils,
+    DepotSignalements,
+    Vitrine,
+)
 from jobbip.persistance.comptes import DepotComptesSQL
+from jobbip.persistance.contacts import DepotContactsSQL, DepotEnvoisSQL
 from jobbip.persistance.db import creer_moteur
 from jobbip.persistance.depots import DepotExpressionsSQL, DepotOffresSQL
 from jobbip.persistance.profils import DepotProfilsSQL
+from jobbip.persistance.signalements import DepotSignalementsSQL
 from jobbip.persistance.vitrine import VitrineSQL
 
 
@@ -31,6 +43,18 @@ def ouvrir_expressions() -> DepotExpressions:
 
 def ouvrir_comptes() -> DepotComptes:
     return DepotComptesSQL(_moteur())
+
+
+def ouvrir_contacts() -> DepotContacts:
+    return DepotContactsSQL(_moteur())
+
+
+def ouvrir_envois() -> DepotEnvois:
+    return DepotEnvoisSQL(_moteur(), configuration().signalements_max)
+
+
+def ouvrir_signalements() -> DepotSignalements:
+    return DepotSignalementsSQL(_moteur())
 
 
 def ouvrir_profils() -> DepotProfils:

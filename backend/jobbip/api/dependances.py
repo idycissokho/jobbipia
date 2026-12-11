@@ -6,9 +6,10 @@ from typing import Annotated
 from fastapi import Depends, HTTPException, Request, Response
 
 from jobbip.api.limites import LimiteDebit, reseau
+from jobbip.bipeur.service import Bipeur
 from jobbip.comptes import Comptes
 from jobbip.config import Configuration
-from jobbip.domaine.ports import DepotProfils
+from jobbip.domaine.ports import DepotContacts, DepotProfils, DepotSignalements
 from jobbip.recherche import Recherche
 
 
@@ -17,6 +18,9 @@ class Services:
     comptes: Comptes
     profils: DepotProfils
     recherche: Recherche
+    contacts: DepotContacts
+    signalements: DepotSignalements
+    bipeur: Bipeur
 
 
 def _services(requete: Request) -> Services:
@@ -25,6 +29,14 @@ def _services(requete: Request) -> Services:
 
 
 LesServices = Annotated[Services, Depends(_services)]
+
+
+def _config(requete: Request) -> Configuration:
+    config: Configuration = requete.app.state.config
+    return config
+
+
+LaConfig = Annotated[Configuration, Depends(_config)]
 
 
 def _comptes(services: LesServices) -> Comptes:
@@ -76,3 +88,11 @@ def utilisateur_connecte(comptes: ServiceComptes, jeton: JetonDeSession) -> int:
 
 
 UtilisateurConnecte = Annotated[int, Depends(utilisateur_connecte)]
+
+
+def limiter_les_envois(requete: Request, moi: UtilisateurConnecte) -> None:
+    """Chaque WhatsApp est payant : quelques offres par heure suffisent à une personne."""
+    limite: LimiteDebit = requete.app.state.limite_envois
+    attente = limite.attente(str(moi))
+    if attente:
+        raise HTTPException(429, "Trop de demandes. Réessaie plus tard.", {"Retry-After": str(attente)})

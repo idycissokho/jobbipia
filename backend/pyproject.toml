@@ -37,6 +37,7 @@ ignore = ["RUF001", "RUF002", "RUF003", "N818"]
 [tool.ruff.lint.per-file-ignores]
 "jobbip/collecte/__main__.py" = ["T201"] # une commande affiche son résultat
 "jobbip/expressions.py" = ["T201"]
+"jobbip/signalements.py" = ["T201"]
 "tests/**" = ["S101", "S105", "S106"] # assert et faux secrets
 "tests/integration/**" = ["S101", "S608"] # noms de tables écrits dans le test
 

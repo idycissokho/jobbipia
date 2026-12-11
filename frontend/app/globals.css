@@ -27,6 +27,9 @@
   --rayon-champ: 14px;
   --rayon-moyen: 12px;
   --rayon-petit: 8px;
+  /* Animation « L'agent trie » : place de départ, donnée par chaque offre */
+  --x: 0cqw;
+  --dy: 0px;
 }
 
 * {
