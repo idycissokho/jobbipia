@@ -3,6 +3,8 @@
 from dataclasses import dataclass, field
 from datetime import datetime
 
+from jobbip.domaine.contacts import Canal
+
 CONTRATS = ("cdi", "cdd", "stage", "freelance", "interim", "alternance")
 # mêmes niveaux que `matching.diplome()` ; « aucun » est sous le BFEM
 DIPLOMES = {"aucun": -2, "bfem": -1, "bac": 0, "bac+1": 1, "bac+2": 2, "bac+3": 3, "bac+4": 4, "bac+5": 5, "bac+8": 8}
@@ -25,6 +27,8 @@ class Inscription:
     annees: int
     diplome: int | None
     consentement_le: datetime
+    canal: Canal = "email"
+    telephone: str | None = None  # format E.164, à confirmer par la personne
 
     @property
     def partout(self) -> bool:
@@ -78,3 +82,5 @@ class Message:
     destinataire: str
     objet: str
     texte: str = field(repr=False)  # contient le lien de connexion
+    html: str | None = field(default=None, repr=False)
+    arret: str | None = field(default=None, repr=False)  # adresse que la boîte mail appelle pour désinscrire

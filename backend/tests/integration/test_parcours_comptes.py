@@ -10,7 +10,9 @@ from jobbip.api.main import creer_application
 from jobbip.comptes import Comptes
 from jobbip.config import Configuration
 from jobbip.persistance.comptes import DepotComptesSQL
+from jobbip.persistance.contacts import DepotContactsSQL
 from jobbip.persistance.profils import DepotProfilsSQL
+from jobbip.persistance.signalements import DepotSignalementsSQL
 from jobbip.persistance.vitrine import VitrineSQL
 from jobbip.recherche import Recherche
 from tests.faux_comptes import FauxCourrier
@@ -21,7 +23,13 @@ def test_parcours_complet(base: Engine) -> None:
     config = Configuration(_env_file=None, database_url="postgresql://x@localhost/x", url_site=site)
     courrier = FauxCourrier()
     profils = DepotProfilsSQL(base)
-    services = Services(Comptes(DepotComptesSQL(base), courrier, site), profils, Recherche(profils, VitrineSQL(base)))
+    services = Services(
+        Comptes(DepotComptesSQL(base), courrier, site),
+        profils,
+        Recherche(profils, VitrineSQL(base)),
+        DepotContactsSQL(base),
+        DepotSignalementsSQL(base),
+    )
     client = TestClient(creer_application(config, services), base_url="https://api.jobbip.example")
     corps = {
         "prenom": "Awa",

@@ -3,9 +3,12 @@
 from collections.abc import Mapping, Sequence
 from datetime import date, datetime
 from typing import Protocol
+from uuid import UUID
 
+from jobbip.domaine.bips import Bip, Destinataire
 from jobbip.domaine.comptes import Compte, Criteres, Inscription, Message, NouveauLien, NouvelleSession
-from jobbip.domaine.offres import Bilan, OffreActive, OffreVerifiee
+from jobbip.domaine.contacts import Canal, Reglages
+from jobbip.domaine.offres import Bilan, OffreActive, OffreSignalee, OffreVerifiee
 
 
 class DepotIndisponible(Exception):
@@ -14,6 +17,10 @@ class DepotIndisponible(Exception):
 
 class EnvoiImpossible(Exception):
     """Le mail n'est pas parti ; le message ne contient ni adresse ni secret."""
+
+
+class EnvoiIncertain(Exception):
+    """Le message est peut-être parti : le renvoyer risquerait un doublon."""
 
 
 class DepotOffres(Protocol):
@@ -77,6 +84,66 @@ class Vitrine(Protocol):
     def pour_metiers(self, metiers: tuple[str, ...], aujourd_hui: date) -> list[OffreActive]: ...
 
     def lire(self, offre: int, aujourd_hui: date) -> OffreActive | None: ...
+
+
+class DepotContacts(Protocol):
+    """Où joindre une personne, et son droit de ne plus l'être."""
+
+    def lire(self, utilisateur: int) -> Reglages | None: ...
+
+    def modifier(self, utilisateur: int, canal: Canal, telephone: str | None, actifs: bool, jour: datetime) -> None:
+        """Un nouveau numéro devra être confirmé."""
+        ...
+
+    def confirmer(self, telephone: str, code: str, jour: datetime) -> bool:
+        """Le numéro a envoyé le code de son compte : il appartient bien à cette personne."""
+        ...
+
+    def arreter(self, cle: UUID, jour: datetime) -> None:
+        """Lien « ne plus recevoir » d'un mail."""
+        ...
+
+    def arreter_numero(self, telephone: str, jour: datetime) -> None:
+        """« STOP » reçu par WhatsApp."""
+        ...
+
+
+class DepotEnvois(Protocol):
+    def destinataires(self, jour: date) -> list[Destinataire]: ...
+
+    def a_eviter(self, utilisateur: int) -> set[int]:
+        """Les offres déjà reçues, celles que la personne a signalées, et celles que beaucoup ont signalées."""
+        ...
+
+    def reserver(self, utilisateur: int, offre: int, jour: date, canal: Canal, score: int) -> bool:
+        """Prend le seul envoi du jour avant d'envoyer. Faux s'il est déjà pris."""
+        ...
+
+    def confirmer(self, utilisateur: int, jour: date, envoye_le: datetime) -> None: ...
+
+    def annuler(self, utilisateur: int, jour: date) -> None:
+        """L'envoi a échoué : le prochain passage réessaiera."""
+        ...
+
+
+class DepotSignalements(Protocol):
+    def signaler(self, utilisateur: int, offre: int) -> None:
+        """Une seule fois par personne et par offre."""
+        ...
+
+    def lister(self) -> list[OffreSignalee]:
+        """Les offres signalées encore visibles, les plus signalées d'abord."""
+        ...
+
+    def effacer(self, offre: int) -> int:
+        """L'offre a été vérifiée. Renvoie le nombre de signalements effacés."""
+        ...
+
+
+class CanalBip(Protocol):
+    def envoyer(self, bip: Bip) -> None:
+        """Lève `EnvoiImpossible` si rien n'est parti, `EnvoiIncertain` si on ne le sait pas."""
+        ...
 
 
 class Courrier(Protocol):

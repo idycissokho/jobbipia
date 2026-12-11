@@ -3,9 +3,12 @@
 import itertools
 from dataclasses import dataclass, field
 from datetime import date, datetime, timedelta
+from uuid import UUID
 
+from jobbip.domaine.bips import Bip, Destinataire
 from jobbip.domaine.comptes import Compte, Criteres, Inscription, Message, NouveauLien, NouvelleSession
-from jobbip.domaine.offres import OffreActive
+from jobbip.domaine.contacts import Canal, Reglages
+from jobbip.domaine.offres import OffreActive, OffreSignalee
 from jobbip.domaine.ports import EnvoiImpossible
 
 DEBUT = datetime.fromisoformat("2026-12-11T08:00:00+00:00")
@@ -94,3 +97,82 @@ class FausseVitrine:
 
     def lire(self, offre: int, aujourd_hui: date) -> OffreActive | None:
         return next((o for o in self.offres if o.id == offre), None)
+
+
+@dataclass
+class FauxContacts:
+    """Un seul compte, dont le numéro et le code sont connus ; note les appels."""
+
+    reglages: Reglages | None = None
+    appels: list[tuple[str, ...]] = field(default_factory=list)
+
+    def lire(self, utilisateur: int) -> Reglages | None:
+        return self.reglages
+
+    def modifier(self, utilisateur: int, canal: Canal, telephone: str | None, actifs: bool, jour: datetime) -> None:
+        self.reglages = Reglages(canal, telephone, actifs)
+
+    def confirmer(self, telephone: str, code: str, jour: datetime) -> bool:
+        self.appels.append(("confirmer", telephone, code))
+        return bool(self.reglages and (self.reglages.telephone, self.reglages.code) == (telephone, code))
+
+    def arreter(self, cle: UUID, jour: datetime) -> None:
+        self.appels.append(("arreter", str(cle)))
+
+    def arreter_numero(self, telephone: str, jour: datetime) -> None:
+        self.appels.append(("arreter_numero", telephone))
+
+
+@dataclass
+class FauxEnvois:
+    """Comme la base : un envoi par personne et par jour."""
+
+    personnes: list[Destinataire] = field(default_factory=list)
+    lignes: dict[tuple[int, date], tuple[int, Canal, int]] = field(default_factory=dict)
+    confirmes: dict[tuple[int, date], datetime] = field(default_factory=dict)
+
+    def destinataires(self, jour: date) -> list[Destinataire]:
+        return [p for p in self.personnes if (p.id, jour) not in self.lignes]
+
+    def a_eviter(self, utilisateur: int) -> set[int]:
+        return {offre for (qui, _), (offre, _, _) in self.lignes.items() if qui == utilisateur}
+
+    def reserver(self, utilisateur: int, offre: int, jour: date, canal: Canal, score: int) -> bool:
+        if (utilisateur, jour) in self.lignes:
+            return False
+        self.lignes[utilisateur, jour] = (offre, canal, score)
+        return True
+
+    def confirmer(self, utilisateur: int, jour: date, envoye_le: datetime) -> None:
+        self.confirmes[utilisateur, jour] = envoye_le
+
+    def annuler(self, utilisateur: int, jour: date) -> None:
+        self.lignes.pop((utilisateur, jour), None)
+
+
+@dataclass
+class FauxCanal:
+    erreurs: list[Exception | None] = field(default_factory=list)  # une par envoi, dans l'ordre
+    recus: list[Bip] = field(default_factory=list)
+
+    def envoyer(self, bip: Bip) -> None:
+        erreur = self.erreurs.pop(0) if self.erreurs else None
+        if erreur:
+            raise erreur
+        self.recus.append(bip)
+
+
+@dataclass
+class FauxSignalements:
+    offres: list[OffreSignalee] = field(default_factory=list)
+
+    def signaler(self, utilisateur: int, offre: int) -> None:
+        raise NotImplementedError
+
+    def lister(self) -> list[OffreSignalee]:
+        return self.offres
+
+    def effacer(self, offre: int) -> int:
+        avant = len(self.offres)
+        self.offres = [o for o in self.offres if o.id != offre]
+        return avant - len(self.offres)

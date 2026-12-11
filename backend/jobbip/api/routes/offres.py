@@ -25,3 +25,11 @@ def une_offre(identifiant: int, moi: UtilisateurConnecte, services: LesServices)
     if trouvee is None:
         raise HTTPException(404, "Cette offre n'est plus disponible.")
     return OffreSortie.depuis(trouvee, services.recherche.aujourd_hui())
+
+
+@routes.post("/offres/{identifiant}/signalement", status_code=204)
+def signaler(identifiant: int, moi: UtilisateurConnecte, services: LesServices) -> None:
+    """Cette offre semble louche. Signaler deux fois ne compte qu'une fois."""
+    if services.recherche.offre(moi, identifiant) is None:
+        raise HTTPException(404, "Cette offre n'est plus disponible.")
+    services.signalements.signaler(moi, identifiant)

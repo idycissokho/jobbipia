@@ -14,11 +14,10 @@ from jobbip.domaine.comptes import (
     NouveauLien,
     NouvelleSession,
 )
+from jobbip.persistance.contacts import PROFILS, UTILISATEURS, ecrire_numero
 from jobbip.persistance.depots import pannes_traduites
-from jobbip.persistance.tables import LienConnexionTable, ProfilTable, SessionTable, UtilisateurTable
+from jobbip.persistance.tables import LienConnexionTable, SessionTable
 
-UTILISATEURS = cast(Table, UtilisateurTable.__table__)
-PROFILS = cast(Table, ProfilTable.__table__)
 LIENS = cast(Table, LienConnexionTable.__table__)
 SESSIONS = cast(Table, SessionTable.__table__)
 UNE_HEURE = timedelta(hours=1)
@@ -66,10 +65,11 @@ class DepotComptesSQL:
             "contrats": list(inscription.contrats),
             "annees": inscription.annees,
             "diplome": inscription.diplome,
-            "canal": "email",
+            "canal": inscription.canal,
         }
         profil = insert(PROFILS).values(utilisateur_id=identifiant, **valeurs)
         connexion.execute(profil.on_conflict_do_update(index_elements=["utilisateur_id"], set_=valeurs))
+        ecrire_numero(connexion, identifiant, inscription.telephone)
 
     def ajouter_lien(self, email: str, lien: NouveauLien) -> str | None:
         with pannes_traduites(), self._moteur.begin() as connexion:

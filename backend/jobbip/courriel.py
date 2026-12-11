@@ -34,6 +34,11 @@ class CourrierSMTP:
             mail = EmailMessage()
             mail["From"], mail["To"], mail["Subject"] = self._expediteur, message.destinataire, message.objet
             mail.set_content(message.texte)
+            if message.html:
+                mail.add_alternative(message.html, subtype="html")
+            if message.arret:  # bouton « se désabonner » de la boîte mail (RFC 8058)
+                mail["List-Unsubscribe"] = f"<{message.arret}>"
+                mail["List-Unsubscribe-Post"] = "List-Unsubscribe=One-Click"
             with self._connexion() as serveur:
                 if self._utilisateur and self._mot_de_passe:
                     serveur.login(self._utilisateur, self._mot_de_passe.get_secret_value())

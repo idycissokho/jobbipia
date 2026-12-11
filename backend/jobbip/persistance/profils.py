@@ -3,7 +3,7 @@
 from sqlalchemy import Engine, delete, select, update
 
 from jobbip.domaine.comptes import Compte, Criteres
-from jobbip.persistance.comptes import PROFILS, UTILISATEURS
+from jobbip.persistance.contacts import PROFILS, UTILISATEURS
 from jobbip.persistance.depots import pannes_traduites
 
 

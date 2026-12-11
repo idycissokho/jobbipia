@@ -1,5 +1,7 @@
 """Configuration de JobBip IA, lue une seule fois dans `.env` ou dans les variables d'environnement."""
 
+import hmac
+from dataclasses import dataclass
 from functools import lru_cache
 from pathlib import Path
 
@@ -12,6 +14,22 @@ CETTE_MACHINE = {"localhost", "127.0.0.1"}
 
 class ConfigurationInvalide(Exception):
     """Une variable manque ou a une valeur refusée."""
+
+
+@dataclass(frozen=True, slots=True)
+class AccesWhatsApp:
+    """Ce que Meta donne pour un compte WhatsApp Business (docs/whatsapp.md)."""
+
+    jeton: SecretStr
+    secret: SecretStr  # « clé secrète » de l'application, pour reconnaître les messages de Meta
+    verification: SecretStr  # mot choisi par Idy, recopié chez Meta
+    numero_id: str
+    numero: str  # celui auquel les gens écrivent, chiffres seulement
+    modele: str
+    version: str
+
+    def verification_valable(self, recu: str) -> bool:
+        return hmac.compare_digest(recu.encode(), self.verification.get_secret_value().encode())
 
 
 class Configuration(BaseSettings):
@@ -36,6 +54,15 @@ class Configuration(BaseSettings):
     smtp_mot_de_passe: SecretStr | None = None
     smtp_expediteur: str = "JobBip IA <bonjour@jobbip.localhost>"
 
+    signalements_max: int = Field(default=3, ge=1)  # au-delà, une offre louche attend qu'Idy la vérifie
+    whatsapp_jeton: SecretStr | None = None
+    whatsapp_secret: SecretStr | None = None
+    whatsapp_verification: SecretStr | None = None
+    whatsapp_numero_id: str | None = Field(default=None, pattern=r"^\d{5,30}$")
+    whatsapp_numero: str | None = Field(default=None, pattern=r"^\d{8,15}$")  # avec l'indicatif, sans « + »
+    whatsapp_modele: str = "bip_offre"
+    whatsapp_version: str = Field(default="v26.0", pattern=r"^v\d+\.\d+$")
+
     @field_validator("database_url")
     @classmethod
     def _base_postgresql(cls, valeur: SecretStr) -> SecretStr:
@@ -53,6 +80,22 @@ class Configuration(BaseSettings):
         if url.path not in (None, "/") or url.query or url.fragment or url.username:
             raise ValueError("doit s'arrêter au nom du site, comme https://exemple.sn")
         return str(url).rstrip("/")
+
+    @property
+    def whatsapp(self) -> AccesWhatsApp | None:
+        """None tant que les cinq valeurs de Meta ne sont pas toutes là : les bips partent alors par mail."""
+        jeton, secret, verification = self.whatsapp_jeton, self.whatsapp_secret, self.whatsapp_verification
+        if not (jeton and secret and verification and self.whatsapp_numero_id and self.whatsapp_numero):
+            return None
+        return AccesWhatsApp(
+            jeton,
+            secret,
+            verification,
+            self.whatsapp_numero_id,
+            self.whatsapp_numero,
+            self.whatsapp_modele,
+            self.whatsapp_version,
+        )
 
     @property
     def en_local(self) -> bool:

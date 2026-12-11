@@ -497,6 +497,189 @@
           }
         }
       }
+    },
+    "/offres/{identifiant}/signalement": {
+      "post": {
+        "tags": [
+          "offres"
+        ],
+        "summary": "Signaler",
+        "description": "Cette offre semble louche. Signaler deux fois ne compte qu'une fois.",
+        "operationId": "signaler_offres__identifiant__signalement_post",
+        "parameters": [
+          {
+            "name": "identifiant",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "title": "Identifiant"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErreursSortie"
+                }
+              }
+            },
+            "description": "Unprocessable Entity"
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MessageSortie"
+                }
+              }
+            },
+            "description": "Default Response"
+          }
+        }
+      }
+    },
+    "/bips": {
+      "get": {
+        "tags": [
+          "bips"
+        ],
+        "summary": "Voir Mes Reglages",
+        "operationId": "voir_mes_reglages_bips_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ReglagesSortie"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Unprocessable Entity",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErreursSortie"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MessageSortie"
+                }
+              }
+            }
+          }
+        }
+      },
+      "put": {
+        "tags": [
+          "bips"
+        ],
+        "summary": "Modifier Mes Reglages",
+        "operationId": "modifier_mes_reglages_bips_put",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ReglagesEntree"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ReglagesSortie"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Unprocessable Entity",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErreursSortie"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MessageSortie"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/arret/{cle}": {
+      "post": {
+        "tags": [
+          "bips"
+        ],
+        "summary": "Ne Plus Recevoir",
+        "description": "Sans connexion, depuis un mail. La réponse ne dit pas si la clé existe.",
+        "operationId": "ne_plus_recevoir_arret__cle__post",
+        "parameters": [
+          {
+            "name": "cle",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Cle"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErreursSortie"
+                }
+              }
+            },
+            "description": "Unprocessable Entity"
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MessageSortie"
+                }
+              }
+            },
+            "description": "Default Response"
+          }
+        }
+      }
     }
   },
   "components": {
@@ -537,6 +720,34 @@
       },
       "InscriptionEntree": {
         "properties": {
+          "canal": {
+            "type": "string",
+            "enum": [
+              "email",
+              "whatsapp"
+            ],
+            "title": "Canal",
+            "default": "email",
+            "examples": [
+              "whatsapp"
+            ]
+          },
+          "telephone": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 30
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Telephone",
+            "description": "Mobile du Sénégal",
+            "examples": [
+              "77 000 00 00"
+            ]
+          },
           "prenom": {
             "type": "string",
             "maxLength": 40,
@@ -1066,6 +1277,99 @@
           "seuil"
         ],
         "title": "ProfilSortie"
+      },
+      "ReglagesEntree": {
+        "properties": {
+          "canal": {
+            "type": "string",
+            "enum": [
+              "email",
+              "whatsapp"
+            ],
+            "title": "Canal",
+            "default": "email",
+            "examples": [
+              "whatsapp"
+            ]
+          },
+          "telephone": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 30
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Telephone",
+            "description": "Mobile du Sénégal",
+            "examples": [
+              "77 000 00 00"
+            ]
+          },
+          "actifs": {
+            "type": "boolean",
+            "title": "Actifs",
+            "description": "Faux : ne plus recevoir de bips",
+            "default": true
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "title": "ReglagesEntree"
+      },
+      "ReglagesSortie": {
+        "properties": {
+          "canal": {
+            "type": "string",
+            "enum": [
+              "email",
+              "whatsapp"
+            ],
+            "title": "Canal"
+          },
+          "telephone": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Telephone"
+          },
+          "telephone_confirme": {
+            "type": "boolean",
+            "title": "Telephone Confirme"
+          },
+          "actifs": {
+            "type": "boolean",
+            "title": "Actifs"
+          },
+          "lien_confirmation": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Lien Confirmation",
+            "description": "Ouvre WhatsApp avec le message qui confirme le numéro ; null s'il n'y a rien à confirmer"
+          }
+        },
+        "type": "object",
+        "required": [
+          "canal",
+          "telephone",
+          "telephone_confirme",
+          "actifs",
+          "lien_confirmation"
+        ],
+        "title": "ReglagesSortie"
       }
     }
   }

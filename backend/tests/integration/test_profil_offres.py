@@ -16,8 +16,10 @@ from jobbip.comptes import Comptes
 from jobbip.config import Configuration
 from jobbip.domaine.offres import OffreVerifiee
 from jobbip.persistance.comptes import DepotComptesSQL
+from jobbip.persistance.contacts import DepotContactsSQL
 from jobbip.persistance.depots import DepotOffresSQL
 from jobbip.persistance.profils import DepotProfilsSQL
+from jobbip.persistance.signalements import DepotSignalementsSQL
 from jobbip.persistance.vitrine import VitrineSQL
 from jobbip.recherche import Recherche
 from tests.faux_comptes import FauxCourrier
@@ -61,7 +63,11 @@ class Appli:
         self.courrier = FauxCourrier()
         profils = DepotProfilsSQL(base)
         services = Services(
-            Comptes(DepotComptesSQL(base), self.courrier, SITE), profils, Recherche(profils, VitrineSQL(base))
+            Comptes(DepotComptesSQL(base), self.courrier, SITE),
+            profils,
+            Recherche(profils, VitrineSQL(base)),
+            DepotContactsSQL(base),
+            DepotSignalementsSQL(base),
         )
         config = Configuration(_env_file=None, database_url="postgresql://x@localhost/x", url_site=SITE)
         self.application = creer_application(config, services)

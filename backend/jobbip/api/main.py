@@ -11,6 +11,8 @@ from starlette.exceptions import HTTPException
 
 from jobbip.api.dependances import Cookie, Services
 from jobbip.api.limites import LimiteDebit
+from jobbip.api.routes.bips import WEBHOOK
+from jobbip.api.routes.bips import routes as routes_bips
 from jobbip.api.routes.comptes import routes as routes_comptes
 from jobbip.api.routes.offres import routes as routes_offres
 from jobbip.api.routes.profil import routes as routes_profil
@@ -21,6 +23,7 @@ from jobbip.domaine.ports import DepotIndisponible
 Suite = Callable[[Request], Awaitable[Response]]
 
 CORPS_MAX = 16_000  # octets
+CORPS_MAX_WHATSAPP = 3_000_000  # Meta regroupe ses messages
 LECTURES = {"GET", "HEAD", "OPTIONS"}
 DOCUMENTATION = "/docs"
 # Au Sénégal, beaucoup de téléphones partagent la même adresse IP : la limite reste large.
@@ -36,7 +39,8 @@ def _refus(statut: int, message: str, en_tetes: dict[str, str] | None = None) ->
 def _corps_refuse(requete: Request) -> JSONResponse | None:
     if "transfer-encoding" in requete.headers:
         return _refus(411, "Taille du message inconnue.")
-    if int(requete.headers.get("content-length") or 0) > CORPS_MAX:
+    maximum = CORPS_MAX_WHATSAPP if requete.url.path == WEBHOOK else CORPS_MAX
+    if int(requete.headers.get("content-length") or 0) > maximum:
         return _refus(413, "Message trop lourd.")
     return None
 
@@ -95,6 +99,7 @@ def creer_application(config: Configuration, services: Services, limite: LimiteD
         responses={422: {"model": ErreursSortie}, "default": {"model": MessageSortie}},
     )
     application.state.services = services
+    application.state.config = config
     application.state.limite = limite or LimiteDebit(DEMANDES, FENETRE)
     application.state.cookie = Cookie(config)
     _proteger(application, config)
@@ -106,6 +111,6 @@ def creer_application(config: Configuration, services: Services, limite: LimiteD
         allow_headers=["Content-Type"],
     )
     _traduire_les_erreurs(application)
-    for routes in (routes_comptes, routes_profil, routes_offres):
+    for routes in (routes_comptes, routes_profil, routes_offres, routes_bips):
         application.include_router(routes)
     return application

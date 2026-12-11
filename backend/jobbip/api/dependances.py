@@ -8,7 +8,7 @@ from fastapi import Depends, HTTPException, Request, Response
 from jobbip.api.limites import LimiteDebit, reseau
 from jobbip.comptes import Comptes
 from jobbip.config import Configuration
-from jobbip.domaine.ports import DepotProfils
+from jobbip.domaine.ports import DepotContacts, DepotProfils, DepotSignalements
 from jobbip.recherche import Recherche
 
 
@@ -17,6 +17,8 @@ class Services:
     comptes: Comptes
     profils: DepotProfils
     recherche: Recherche
+    contacts: DepotContacts
+    signalements: DepotSignalements
 
 
 def _services(requete: Request) -> Services:
@@ -25,6 +27,14 @@ def _services(requete: Request) -> Services:
 
 
 LesServices = Annotated[Services, Depends(_services)]
+
+
+def _config(requete: Request) -> Configuration:
+    config: Configuration = requete.app.state.config
+    return config
+
+
+LaConfig = Annotated[Configuration, Depends(_config)]
 
 
 def _comptes(services: LesServices) -> Comptes:

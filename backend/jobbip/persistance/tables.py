@@ -2,6 +2,7 @@
 
 from datetime import date, datetime
 from typing import Any
+from uuid import UUID
 
 from sqlalchemy import (
     BigInteger,
@@ -68,15 +69,27 @@ class UtilisateurTable(Base):
         # un compte supprimé est vidé de ses données personnelles
         CheckConstraint("supprime_le IS NOT NULL OR email IS NOT NULL OR telephone IS NOT NULL", name="joignable"),
         Index("uq_utilisateurs_email", text("lower(email)"), unique=True),
+        Index("uq_utilisateurs_cle_arret", "cle_arret", unique=True),
+        # un numéro non confirmé n'est à personne
+        Index(
+            "uq_utilisateurs_telephone",
+            "telephone",
+            unique=True,
+            postgresql_where=text("telephone_confirme_le IS NOT NULL"),
+        ),
     )
 
     id: Mapped[int] = mapped_column(BigInteger, Identity(always=True), primary_key=True)
     prenom: Mapped[str | None]
     email: Mapped[str | None]
-    telephone: Mapped[str | None] = mapped_column(unique=True)
+    telephone: Mapped[str | None]
     consentement_le: Mapped[datetime]
     cree_le: Mapped[datetime] = mapped_column(server_default=func.now())
     confirme_le: Mapped[datetime | None] = mapped_column(comment="Premier lien utilisé ; vide = aucun bip")
+    telephone_confirme_le: Mapped[datetime | None] = mapped_column(comment="Vide = aucun message à ce numéro")
+    code_telephone: Mapped[str | None] = mapped_column(comment="À recevoir de ce numéro")
+    bips_arretes_le: Mapped[datetime | None] = mapped_column(comment="STOP ou lien d'un mail")
+    cle_arret: Mapped[UUID] = mapped_column(server_default=text("gen_random_uuid()"))
     supprime_le: Mapped[datetime | None]
 
 
@@ -141,6 +154,16 @@ class EnvoiTable(Base):
     canal: Mapped[str]
     score: Mapped[int]
     envoye_le: Mapped[datetime | None]
+
+
+class SignalementTable(Base):
+    __tablename__ = "signalements"
+
+    offre_id: Mapped[int] = mapped_column(BigInteger, ForeignKey("offres.id", ondelete="CASCADE"), primary_key=True)
+    utilisateur_id: Mapped[int] = mapped_column(
+        BigInteger, ForeignKey("utilisateurs.id", ondelete="CASCADE"), primary_key=True, index=True
+    )
+    cree_le: Mapped[datetime] = mapped_column(server_default=func.now())
 
 
 class GroqLuTable(Base):

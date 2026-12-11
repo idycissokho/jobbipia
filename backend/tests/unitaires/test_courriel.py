@@ -1,6 +1,7 @@
 """Envoi SMTP : chiffré dès que le serveur n'est pas sur cette machine."""
 
 import smtplib
+from dataclasses import replace
 from email.message import EmailMessage
 from typing import Any
 
@@ -82,3 +83,12 @@ def test_une_panne_ne_montre_pas_l_adresse(panne: Exception) -> None:
         CourrierSMTP("127.0.0.1", 1025, "a@jobbip.example").envoyer(MESSAGE)
     assert "awa" not in str(erreur.value)
     assert erreur.value.__cause__ is None and erreur.value.__suppress_context__
+
+
+def test_un_bip_a_une_version_mise_en_page_et_un_bouton_se_desabonner() -> None:
+    bip = replace(MESSAGE, html="<p>Bonjour</p>", arret="https://jobbip.example/api/arret/1")
+    CourrierSMTP("127.0.0.1", 1025, "a@jobbip.example").envoyer(bip)
+    (recu,) = FauxSMTP.recus
+    assert recu["List-Unsubscribe"] == "<https://jobbip.example/api/arret/1>"
+    assert recu["List-Unsubscribe-Post"] == "List-Unsubscribe=One-Click"
+    assert [p.get_content_type() for p in recu.iter_parts()] == ["text/plain", "text/html"]

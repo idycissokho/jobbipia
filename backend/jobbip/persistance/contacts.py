@@ -1,0 +1,160 @@
+"""Numéros, arrêts et envois de bips dans PostgreSQL."""
+
+import secrets
+from datetime import date, datetime
+from typing import Any, cast
+from uuid import UUID
+
+from sqlalchemy import Connection, Engine, Table, delete, exists, func, or_, select, union, update
+from sqlalchemy.dialects.postgresql import insert
+
+from jobbip.domaine.bips import Destinataire
+from jobbip.domaine.contacts import Canal, Reglages
+from jobbip.persistance.depots import pannes_traduites
+from jobbip.persistance.signalements import SIGNALEMENTS
+from jobbip.persistance.tables import EnvoiTable, ProfilTable, UtilisateurTable
+
+UTILISATEURS = cast(Table, UtilisateurTable.__table__)
+PROFILS = cast(Table, ProfilTable.__table__)
+ENVOIS = cast(Table, EnvoiTable.__table__)
+
+
+def ecrire_numero(connexion: Connection, utilisateur: int, telephone: str | None) -> None:
+    """Un numéro déjà confirmé le reste ; un nouveau reçoit un nouveau code."""
+    u = UTILISATEURS.c
+    connexion.execute(
+        update(UTILISATEURS)
+        .where(u.id == utilisateur, u.telephone.is_distinct_from(telephone))
+        .values(
+            telephone=telephone,
+            telephone_confirme_le=None,
+            code_telephone=secrets.token_hex(4) if telephone else None,
+        )
+    )
+
+
+class DepotContactsSQL:
+    def __init__(self, moteur: Engine) -> None:
+        self._moteur = moteur
+
+    def lire(self, utilisateur: int) -> Reglages | None:
+        u, p = UTILISATEURS.c, PROFILS.c
+        requete = (
+            select(p.canal, u.telephone, u.telephone_confirme_le, u.code_telephone, u.bips_arretes_le)
+            .join_from(UTILISATEURS, PROFILS, p.utilisateur_id == u.id)
+            .where(u.id == utilisateur)
+        )
+        with pannes_traduites(), self._moteur.connect() as connexion:
+            ligne = connexion.execute(requete).first()
+        if ligne is None:
+            return None
+        return Reglages(
+            canal=ligne.canal,
+            telephone=ligne.telephone,
+            actifs=ligne.bips_arretes_le is None,
+            telephone_confirme=ligne.telephone_confirme_le is not None,
+            code=ligne.code_telephone,
+        )
+
+    def modifier(self, utilisateur: int, canal: Canal, telephone: str | None, actifs: bool, jour: datetime) -> None:
+        u = UTILISATEURS.c
+        arret = None if actifs else func.coalesce(u.bips_arretes_le, jour)
+        with pannes_traduites(), self._moteur.begin() as connexion:
+            connexion.execute(update(UTILISATEURS).where(u.id == utilisateur).values(bips_arretes_le=arret))
+            ecrire_numero(connexion, utilisateur, telephone)
+            connexion.execute(update(PROFILS).where(PROFILS.c.utilisateur_id == utilisateur).values(canal=canal))
+
+    def confirmer(self, telephone: str, code: str, jour: datetime) -> bool:
+        u = UTILISATEURS.c
+        with pannes_traduites(), self._moteur.begin() as connexion:
+            # sans cela, deux confirmations simultanées du même numéro se heurteraient à l'index unique
+            connexion.execute(select(func.pg_advisory_xact_lock(func.hashtext(telephone))))
+            moi = connexion.scalar(
+                select(u.id).where(u.telephone == telephone, u.code_telephone == code, u.confirme_le.is_not(None))
+            )
+            if moi is None:
+                return False
+            # le numéro a pu changer de main, ou la personne de compte : le dernier à le prouver le garde
+            connexion.execute(
+                update(UTILISATEURS)
+                .where(u.telephone == telephone, u.id != moi)
+                .values(telephone=None, telephone_confirme_le=None, code_telephone=None)
+            )
+            connexion.execute(
+                update(UTILISATEURS)
+                .where(u.id == moi)
+                .values(telephone_confirme_le=func.coalesce(u.telephone_confirme_le, jour))
+            )
+        return True
+
+    def arreter(self, cle: UUID, jour: datetime) -> None:
+        self._arreter(UTILISATEURS.c.cle_arret == cle, jour)
+
+    def arreter_numero(self, telephone: str, jour: datetime) -> None:
+        self._arreter(UTILISATEURS.c.telephone == telephone, jour)
+
+    def _arreter(self, qui: Any, jour: datetime) -> None:
+        arret = func.coalesce(UTILISATEURS.c.bips_arretes_le, jour)
+        with pannes_traduites(), self._moteur.begin() as connexion:
+            connexion.execute(update(UTILISATEURS).where(qui).values(bips_arretes_le=arret))
+
+
+class DepotEnvoisSQL:
+    def __init__(self, moteur: Engine, signalements_max: int = 3) -> None:
+        self._moteur = moteur
+        self._signalements_max = signalements_max
+
+    def destinataires(self, jour: date) -> list[Destinataire]:
+        u, p, e = UTILISATEURS.c, PROFILS.c, ENVOIS.c
+        deja = exists().where(e.utilisateur_id == u.id, e.jour == jour)
+        requete = (
+            select(u.id, u.prenom, u.email, p.canal, u.telephone, u.telephone_confirme_le, p.seuil, u.cle_arret)
+            .join_from(UTILISATEURS, PROFILS, p.utilisateur_id == u.id)
+            .where(u.confirme_le.is_not(None), u.bips_arretes_le.is_(None), u.email.is_not(None), ~deja)
+            # au hasard : quelques adresses mortes ne doivent pas bloquer toujours les mêmes personnes
+            .order_by(func.random())
+        )
+        with pannes_traduites(), self._moteur.connect() as connexion:
+            return [
+                Destinataire(
+                    id=x.id,
+                    prenom=x.prenom,
+                    email=x.email,
+                    canal=x.canal,
+                    telephone=x.telephone if x.telephone_confirme_le else None,
+                    seuil=x.seuil,
+                    cle_arret=x.cle_arret,
+                )
+                for x in connexion.execute(requete)
+            ]
+
+    def a_eviter(self, utilisateur: int) -> set[int]:
+        e, s = ENVOIS.c, SIGNALEMENTS.c
+        recues = select(e.offre_id).where(e.utilisateur_id == utilisateur)
+        louche = or_(func.count() >= self._signalements_max, func.bool_or(s.utilisateur_id == utilisateur))
+        signalees = select(s.offre_id).group_by(s.offre_id).having(louche)
+        with pannes_traduites(), self._moteur.connect() as connexion:
+            return set(connexion.scalars(union(recues, signalees)))
+
+    def reserver(self, utilisateur: int, offre: int, jour: date, canal: Canal, score: int) -> bool:
+        requete = (
+            insert(ENVOIS)
+            .values(utilisateur_id=utilisateur, offre_id=offre, jour=jour, canal=canal, score=score)
+            .on_conflict_do_nothing(index_elements=["utilisateur_id", "jour"])
+        )
+        with pannes_traduites(), self._moteur.begin() as connexion:
+            return connexion.scalar(requete.returning(ENVOIS.c.id)) is not None
+
+    def confirmer(self, utilisateur: int, jour: date, envoye_le: datetime) -> None:
+        e = ENVOIS.c
+        with pannes_traduites(), self._moteur.begin() as connexion:
+            connexion.execute(
+                update(ENVOIS).where(e.utilisateur_id == utilisateur, e.jour == jour).values(envoye_le=envoye_le)
+            )
+
+    def annuler(self, utilisateur: int, jour: date) -> None:
+        e = ENVOIS.c
+        with pannes_traduites(), self._moteur.begin() as connexion:
+            connexion.execute(
+                delete(ENVOIS).where(e.utilisateur_id == utilisateur, e.jour == jour, e.envoye_le.is_(None))
+            )
