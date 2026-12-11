@@ -1,0 +1,84 @@
+/** Le seul fichier qui parle à l'API. Les types viennent de FastAPI (`npm run types`). */
+import type { components, paths } from "./api-types.ts";
+
+type Schemas = components["schemas"];
+export type Inscription = Schemas["InscriptionEntree"];
+export type Profil = Schemas["ProfilSortie"];
+export type ProfilModifie = Schemas["ProfilEntree"];
+export type Offre = Schemas["OffreSortie"];
+export type Offres = Schemas["OffresSortie"];
+export type FiltresOffres = NonNullable<paths["/offres"]["get"]["parameters"]["query"]>;
+type Message = Schemas["MessageSortie"];
+
+type Methode = "GET" | "POST" | "PUT" | "DELETE";
+
+export class ErreurApi extends Error {
+  /** 0 : le serveur n'a pas répondu. */
+  readonly statut: number;
+  /** Un message par champ refusé du formulaire. */
+  readonly champs: Record<string, string>;
+
+  constructor(statut: number, message: string, champs: Record<string, string> = {}) {
+    super(message);
+    this.name = "ErreurApi";
+    this.statut = statut;
+    this.champs = champs;
+  }
+}
+
+const REESSAYER = "Réessaie dans quelques minutes.";
+
+async function appeler<T>(methode: Methode, chemin: string, corps?: unknown): Promise<T> {
+  let reponse: Response;
+  try {
+    reponse = await fetch(`/api${chemin}`, {
+      method: methode,
+      headers: corps === undefined ? undefined : { "Content-Type": "application/json" },
+      body: corps === undefined ? undefined : JSON.stringify(corps),
+    });
+  } catch {
+    throw new ErreurApi(0, "Pas de connexion. Réessaie.");
+  }
+  if (!reponse.ok) throw await lireErreur(reponse);
+  if (reponse.status === 204) return undefined as T;
+  try {
+    return (await reponse.json()) as T;
+  } catch {
+    throw new ErreurApi(reponse.status, REESSAYER); // réponse coupée en route
+  }
+}
+
+async function lireErreur(reponse: Response): Promise<ErreurApi> {
+  // une panne du serveur peut répondre autre chose que du JSON
+  const corps = (await reponse.json().catch(() => ({}))) as Partial<
+    Message & Schemas["ErreursSortie"]
+  > | null;
+  return new ErreurApi(reponse.status, corps?.message ?? REESSAYER, corps?.erreurs);
+}
+
+function parametres(filtres: FiltresOffres): string {
+  const choisis = Object.entries(filtres).filter(([, valeur]) => valeur !== undefined && valeur !== null);
+  const texte = new URLSearchParams(choisis.map(([nom, valeur]) => [nom, String(valeur)])).toString();
+  return texte && `?${texte}`;
+}
+
+export const api = {
+  inscrire: (corps: Inscription) => appeler<Message>("POST", "/inscription", corps),
+  demanderLien: (email: string) => appeler<Message>("POST", "/connexion/lien", { email }),
+  seConnecter: (jeton: string) => appeler<void>("POST", "/connexion", { jeton }),
+  seDeconnecter: () => appeler<void>("POST", "/deconnexion"),
+  async estConnecte(): Promise<boolean> {
+    try {
+      await appeler<void>("GET", "/connexion");
+      return true;
+    } catch (erreur) {
+      if (erreur instanceof ErreurApi && erreur.statut === 401) return false;
+      throw erreur;
+    }
+  },
+  profil: () => appeler<Profil>("GET", "/profil"),
+  modifierProfil: (corps: ProfilModifie) => appeler<Profil>("PUT", "/profil", corps),
+  toutSupprimer: () => appeler<void>("DELETE", "/profil"),
+  offres: (filtres: FiltresOffres = {}) => appeler<Offres>("GET", `/offres${parametres(filtres)}`),
+  offre: (id: number) => appeler<Offre>("GET", `/offres/${id}`),
+};

@@ -18,4 +18,4 @@ Il faut reconnaître une personne pour lui montrer ses offres et la laisser corr
 ## Conséquences
 - Sans adresse mail, on ne peut pas s'inscrire.
 - La limite par IP suppose un seul processus. Derrière un proxy, il faudra lui indiquer la vraie IP (`forwarded_allow_ips` d'uvicorn), sinon tout le monde partage la même limite.
-- Le site et l'API doivent partager le même domaine (`jobbip.sn` et `api.jobbip.sn`, par exemple), sinon le navigateur n'enverra pas le cookie.
+- *(remplacé par l'ADR 0004)* Le site et l'API doivent partager le même domaine (`jobbip.sn` et `api.jobbip.sn`, par exemple), sinon le navigateur n'enverra pas le cookie.

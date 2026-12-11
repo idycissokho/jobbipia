@@ -14,7 +14,7 @@ from jobbip.api.limites import LimiteDebit
 from jobbip.api.routes.comptes import routes as routes_comptes
 from jobbip.api.routes.offres import routes as routes_offres
 from jobbip.api.routes.profil import routes as routes_profil
-from jobbip.api.schemas import MESSAGE_PAR_DEFAUT, MESSAGES
+from jobbip.api.schemas import MESSAGE_PAR_DEFAUT, MESSAGES, ErreursSortie, MessageSortie
 from jobbip.config import Configuration
 from jobbip.domaine.ports import DepotIndisponible
 
@@ -92,6 +92,7 @@ def creer_application(config: Configuration, services: Services, limite: LimiteD
         docs_url=DOCUMENTATION if config.en_local else None,
         openapi_url="/openapi.json" if config.en_local else None,
         redoc_url=None,
+        responses={422: {"model": ErreursSortie}, "default": {"model": MessageSortie}},
     )
     application.state.services = services
     application.state.limite = limite or LimiteDebit(DEMANDES, FENETRE)

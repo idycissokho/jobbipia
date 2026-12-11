@@ -26,38 +26,17 @@ Si un écran nécessaire n'existe pas dans la maquette (erreur, chargement, e-ma
 
 À définir **une seule fois** dans `frontend/app/globals.css` (variables CSS) et à utiliser partout. Aucune couleur en dur dans un composant.
 
-```css
-:root {
-  /* Marque */
-  --brun: #2E1F14;          /* fond sombre, texte principal */
-  --brun-2: #4A3626;        /* surfaces sur fond brun */
-  --or: #E3AE55;            /* accent : sur fond brun uniquement */
-  --or-clair: #F0C67E;
-  --bronze: #A8732F;        /* décor uniquement */
-  --bronze-texte: #85561C;  /* texte et liens sur fond blanc */
-  /* Neutres */
-  --blanc: #FFFFFF;
-  --creme: #FBF1DE;
-  --sable: #E4DCD3;
-  --sable-clair: #E2D3C2;   /* texte clair sur fond brun */
-  --texte-2: #5C4C40;       /* texte secondaire sur blanc */
-  --texte-3: #66564A;
-  /* États */
-  --succes: #1F6B52;  --succes-fond: #E6F1EC;
-  --erreur: #A33B22;
-  /* Forme */
-  --rayon-carte: 16px; --rayon-moyen: 12px; --rayon-petit: 8px;
-  --police: "Lexend", Verdana, sans-serif;
-}
-```
+La liste à jour est dans [`frontend/app/globals.css`](../frontend/app/globals.css), avec l'usage de chaque couleur. Un test échoue si une couleur est écrite ailleurs, ou si elle n'existe pas dans la maquette.
+
 
 Règles absolues :
 - **Jamais de texte or (#E3AE55, #F0C67E) sur fond blanc** : contraste insuffisant. Sur blanc, le texte d'accent est `--bronze-texte` (#85561C).
-- Police **Lexend** uniquement (400, 500, 600).
+- Police **Lexend** uniquement (400, 500, 600, et 700 pour les grands titres de la landing).
 - Focus visible comme dans la maquette : `outline: 3px solid #2E1F14; outline-offset: 2px; box-shadow: 0 0 0 3px #FFFFFF`.
 - Liens : `#85561C`, survol `#2E1F14`.
 - Animations (`jb-dot`, `jb-ping`, `jb-puls`) reprises telles quelles, désactivées avec `prefers-reduced-motion`.
-- Tailles de texte de la maquette : 13, 14, 15, 16 (corps), 17, 18, 20, 24, 27 px. Ne pas en inventer d'autres.
+- Tailles de texte : celles de la maquette, recopiées telles quelles (13 à 27 px dans l'application ; plus grandes et souvent en `clamp()` sur la landing). Ne pas en inventer d'autres.
+- Les mesures en `cqw` de la landing se calculent sur la largeur de la page (`container-type` sur `body`).
 
 ## 3. Méthode pour chaque écran
 

@@ -61,6 +61,26 @@ python -m jobbip.api
 
 Rien à ajouter dans `.env` en local. En ligne, il faudra `URL_SITE` (en https), `SMTP_HOTE`, `SMTP_PORT`, `SMTP_UTILISATEUR`, `SMTP_MOT_DE_PASSE` et `SMTP_EXPEDITEUR`.
 
+## Site
+
+Il faut Node 24 ou plus récent. L'API doit tourner à côté pour s'inscrire et se connecter.
+
+```bash
+cd frontend
+npm ci
+npm run dev        # http://localhost:3000 (et pas 127.0.0.1 : l'API refuserait les demandes)
+```
+
+Vérifications, refaites par GitHub :
+
+```bash
+npm run lint && npm run typecheck && npm test
+npx playwright install chromium   # une seule fois
+npm run e2e                       # ouvre le site dans un navigateur
+```
+
+Après un changement de l'API : `python -m jobbip.api.schema` dans `backend/`, puis `npm run types` dans `frontend/`.
+
 ## Récupérer et nettoyer les offres (test local)
 
 ```bash
@@ -83,7 +103,7 @@ L'expression est reconnue au prochain `python -m jobbip.pipeline`. La base doit 
 | Dossier | Contenu |
 |---|---|
 | `backend/` | moteur de matching, puis collecte et API |
-| `frontend/` | site web, à venir |
+| `frontend/` | site web (Next.js) |
 | `design/` | logo et maquettes |
 | `docs/` | décisions prises et sources d'offres |
 

@@ -80,7 +80,7 @@ Point resté ouvert dans `CLAUDE.md` : tester `annees()` et `diplome()` sur de v
 
 ### [ ] F08. Pipeline quotidien 🔒 (hébergement et planificateur : confirmer)
 `jobbip/pipeline.py`, lancé par `python -m jobbip.pipeline`.
-- **Critères** : enchaîne collecte → normalisation → enrichissement → matching → bips ; **idempotent** (deux lancements le même jour = mêmes offres, aucun bip en double) ; une source en erreur n'arrête pas les autres ; résumé chiffré dans les logs ; code de sortie non nul si tout a échoué ; le planificateur externe est documenté dans le README ; appelle `DepotComptes.purger()` chaque jour (aujourd'hui, le ménage ne se fait qu'à chaque demande d'inscription ou de lien) ; règle l'IP réelle derrière le proxy (ADR 0003).
+- **Critères** : enchaîne collecte → normalisation → enrichissement → matching → bips ; **idempotent** (deux lancements le même jour = mêmes offres, aucun bip en double) ; une source en erreur n'arrête pas les autres ; résumé chiffré dans les logs ; code de sortie non nul si tout a échoué ; le planificateur externe est documenté dans le README ; appelle `DepotComptes.purger()` chaque jour (aujourd'hui, le ménage ne se fait qu'à chaque demande d'inscription ou de lien) ; règle l'IP réelle derrière le proxy et donne `API_URL` à la construction du site (ADR 0004).
 
 ### [x] F09. API : inscription, consentement, connexion
 Choix d'Idy (ADR 0003) : lien magique, adresse mail obligatoire (WhatsApp en F17), années d'expérience demandées, diplôme et ville dans une liste.
@@ -98,7 +98,8 @@ Choix d'Idy : « il manque » (demandé par l'annonce) séparé de « à vérifi
 
 ## Phase 5. Site web (PWA)
 
-### [ ] F12. Socle frontend
+### [x] F12. Socle frontend
+Choix d'Idy (ADR 0004) : l'API passe par le site (`/api`), CSS Modules sans Tailwind, la maquette l'emporte sur nos règles (graisse 700, couleurs et tailles en plus). Lecture hors ligne en F14.
 - **Critères** : Next.js App Router + TypeScript strict dans `frontend/` ; tokens de `06-design-frontend.md` §2 dans `globals.css`, aucune couleur en dur ailleurs (vérifié par une règle de lint ou un test) ; Lexend via `next/font` ; manifest et icônes depuis `design/logo/` ; `lib/api.ts` typé ; ESLint, Prettier, Playwright configurés ; CI frontend verte.
 
 ### [ ] F13. Page d'accueil et inscription (`Landing.dc.html`)

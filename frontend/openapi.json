@@ -1,0 +1,1072 @@
+{
+  "openapi": "3.1.0",
+  "info": {
+    "title": "JobBip IA",
+    "version": "0.1.0"
+  },
+  "paths": {
+    "/inscription": {
+      "post": {
+        "tags": [
+          "comptes"
+        ],
+        "summary": "S Inscrire",
+        "operationId": "s_inscrire_inscription_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/InscriptionEntree"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "202": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MessageSortie"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Unprocessable Entity",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErreursSortie"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MessageSortie"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/connexion/lien": {
+      "post": {
+        "tags": [
+          "comptes"
+        ],
+        "summary": "Demander Un Lien",
+        "operationId": "demander_un_lien_connexion_lien_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/LienEntree"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "202": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MessageSortie"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Unprocessable Entity",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErreursSortie"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MessageSortie"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/connexion": {
+      "get": {
+        "tags": [
+          "comptes"
+        ],
+        "summary": "Suis Je Connecte",
+        "description": "204 si la personne est connectée, 401 sinon.",
+        "operationId": "suis_je_connecte_connexion_get",
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "description": "Unprocessable Entity",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErreursSortie"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MessageSortie"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "comptes"
+        ],
+        "summary": "Se Connecter",
+        "operationId": "se_connecter_connexion_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ConnexionEntree"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "description": "Unprocessable Entity",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErreursSortie"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MessageSortie"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/deconnexion": {
+      "post": {
+        "tags": [
+          "comptes"
+        ],
+        "summary": "Se Deconnecter",
+        "operationId": "se_deconnecter_deconnexion_post",
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "description": "Unprocessable Entity",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErreursSortie"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MessageSortie"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/profil": {
+      "get": {
+        "tags": [
+          "profil"
+        ],
+        "summary": "Voir Mon Profil",
+        "operationId": "voir_mon_profil_profil_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProfilSortie"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Unprocessable Entity",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErreursSortie"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MessageSortie"
+                }
+              }
+            }
+          }
+        }
+      },
+      "put": {
+        "tags": [
+          "profil"
+        ],
+        "summary": "Modifier Mon Profil",
+        "operationId": "modifier_mon_profil_profil_put",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ProfilEntree"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProfilSortie"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Unprocessable Entity",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErreursSortie"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MessageSortie"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "profil"
+        ],
+        "summary": "Tout Supprimer",
+        "operationId": "tout_supprimer_profil_delete",
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "description": "Unprocessable Entity",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErreursSortie"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MessageSortie"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/offres": {
+      "get": {
+        "tags": [
+          "offres"
+        ],
+        "summary": "Mes Offres",
+        "description": "La meilleure d'abord. Sous 70, l'offre est visible mais ne bipe pas.",
+        "operationId": "mes_offres_offres_get",
+        "parameters": [
+          {
+            "name": "contrat",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "enum": [
+                    "cdi",
+                    "cdd",
+                    "stage",
+                    "freelance",
+                    "interim",
+                    "alternance"
+                  ],
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Contrat"
+            }
+          },
+          {
+            "name": "score_min",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "maximum": 100,
+              "minimum": 0,
+              "default": 0,
+              "title": "Score Min"
+            }
+          },
+          {
+            "name": "debut",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "maximum": 10000,
+              "minimum": 0,
+              "description": "Nombre d'offres à passer",
+              "default": 0,
+              "title": "Debut"
+            },
+            "description": "Nombre d'offres à passer"
+          },
+          {
+            "name": "nombre",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "maximum": 50,
+              "minimum": 1,
+              "default": 20,
+              "title": "Nombre"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OffresSortie"
+                }
+              }
+            }
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErreursSortie"
+                }
+              }
+            },
+            "description": "Unprocessable Entity"
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MessageSortie"
+                }
+              }
+            },
+            "description": "Default Response"
+          }
+        }
+      }
+    },
+    "/offres/{identifiant}": {
+      "get": {
+        "tags": [
+          "offres"
+        ],
+        "summary": "Une Offre",
+        "operationId": "une_offre_offres__identifiant__get",
+        "parameters": [
+          {
+            "name": "identifiant",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "title": "Identifiant"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OffreSortie"
+                }
+              }
+            }
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErreursSortie"
+                }
+              }
+            },
+            "description": "Unprocessable Entity"
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MessageSortie"
+                }
+              }
+            },
+            "description": "Default Response"
+          }
+        }
+      }
+    }
+  },
+  "components": {
+    "schemas": {
+      "ConnexionEntree": {
+        "properties": {
+          "jeton": {
+            "type": "string",
+            "maxLength": 100,
+            "minLength": 1,
+            "title": "Jeton",
+            "description": "Dans le lien reçu par mail, après « jeton= »"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "jeton"
+        ],
+        "title": "ConnexionEntree"
+      },
+      "ErreursSortie": {
+        "properties": {
+          "erreurs": {
+            "additionalProperties": {
+              "type": "string"
+            },
+            "type": "object",
+            "title": "Erreurs"
+          }
+        },
+        "type": "object",
+        "required": [
+          "erreurs"
+        ],
+        "title": "ErreursSortie",
+        "description": "Un message par champ refusé."
+      },
+      "InscriptionEntree": {
+        "properties": {
+          "prenom": {
+            "type": "string",
+            "maxLength": 40,
+            "pattern": "^\\p{L}[\\p{L}\\p{M}'’ \\-]*$",
+            "title": "Prenom",
+            "examples": [
+              "Awa"
+            ]
+          },
+          "metier": {
+            "type": "string",
+            "enum": [
+              "administratif",
+              "agriculture",
+              "batiment",
+              "commercial",
+              "communication",
+              "comptabilite",
+              "economie",
+              "enseignement",
+              "informatique",
+              "juridique",
+              "logistique",
+              "maintenance",
+              "nettoyage",
+              "personnel_maison",
+              "projet_ong",
+              "relation_client",
+              "restauration",
+              "rh",
+              "sante",
+              "securite",
+              "station_service",
+              "transport"
+            ],
+            "title": "Metier",
+            "examples": [
+              "comptabilite"
+            ]
+          },
+          "email": {
+            "type": "string",
+            "format": "email",
+            "title": "Email",
+            "examples": [
+              "awa@exemple.sn"
+            ]
+          },
+          "annees_experience": {
+            "type": "integer",
+            "maximum": 60.0,
+            "minimum": 0.0,
+            "title": "Annees Experience",
+            "examples": [
+              3
+            ]
+          },
+          "diplome": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "aucun",
+                  "bfem",
+                  "bac",
+                  "bac+1",
+                  "bac+2",
+                  "bac+3",
+                  "bac+4",
+                  "bac+5",
+                  "bac+8"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Diplome",
+            "examples": [
+              "bac+3"
+            ]
+          },
+          "ville": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "Bakel",
+                  "Dakar",
+                  "Diamniadio",
+                  "Diourbel",
+                  "Fatick",
+                  "Guédiawaye",
+                  "Kaffrine",
+                  "Kaolack",
+                  "Kolda",
+                  "Kédougou",
+                  "Louga",
+                  "Matam",
+                  "Mbour",
+                  "Pikine",
+                  "Podor",
+                  "Richard-Toll",
+                  "Rufisque",
+                  "Saint-Louis",
+                  "Saly",
+                  "Sédhiou",
+                  "Tambacounda",
+                  "Thiès",
+                  "Tivaouane",
+                  "Touba",
+                  "Ziguinchor"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Ville",
+            "description": "Vide : tout le Sénégal",
+            "examples": [
+              "Dakar"
+            ]
+          },
+          "consentement": {
+            "type": "boolean",
+            "const": true,
+            "title": "Consentement"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "prenom",
+          "metier",
+          "email",
+          "annees_experience",
+          "consentement"
+        ],
+        "title": "InscriptionEntree"
+      },
+      "LienEntree": {
+        "properties": {
+          "email": {
+            "type": "string",
+            "format": "email",
+            "title": "Email",
+            "examples": [
+              "awa@exemple.sn"
+            ]
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "email"
+        ],
+        "title": "LienEntree"
+      },
+      "MessageSortie": {
+        "properties": {
+          "message": {
+            "type": "string",
+            "title": "Message"
+          }
+        },
+        "type": "object",
+        "required": [
+          "message"
+        ],
+        "title": "MessageSortie"
+      },
+      "OffreSortie": {
+        "properties": {
+          "id": {
+            "type": "integer",
+            "title": "Id"
+          },
+          "titre": {
+            "type": "string",
+            "title": "Titre"
+          },
+          "entreprise": {
+            "type": "string",
+            "title": "Entreprise"
+          },
+          "ville": {
+            "type": "string",
+            "title": "Ville"
+          },
+          "contrat": {
+            "type": "string",
+            "title": "Contrat"
+          },
+          "date_limite": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Date Limite",
+            "description": "null : non précisée dans l'annonce"
+          },
+          "jours_restants": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Jours Restants"
+          },
+          "site": {
+            "type": "string",
+            "title": "Site"
+          },
+          "lien": {
+            "type": "string",
+            "title": "Lien",
+            "description": "L'annonce d'origine"
+          },
+          "score": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Score",
+            "description": "null : hors de tes critères"
+          },
+          "tu_as": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Tu As"
+          },
+          "il_manque": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Il Manque",
+            "description": "Demandé par l'annonce"
+          },
+          "a_verifier": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "A Verifier",
+            "description": "Non précisé dans l'annonce ou dans ton profil"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "titre",
+          "entreprise",
+          "ville",
+          "contrat",
+          "date_limite",
+          "jours_restants",
+          "site",
+          "lien",
+          "score",
+          "tu_as",
+          "il_manque",
+          "a_verifier"
+        ],
+        "title": "OffreSortie"
+      },
+      "OffresSortie": {
+        "properties": {
+          "total": {
+            "type": "integer",
+            "title": "Total"
+          },
+          "offres": {
+            "items": {
+              "$ref": "#/components/schemas/OffreSortie"
+            },
+            "type": "array",
+            "title": "Offres"
+          }
+        },
+        "type": "object",
+        "required": [
+          "total",
+          "offres"
+        ],
+        "title": "OffresSortie"
+      },
+      "ProfilEntree": {
+        "properties": {
+          "prenom": {
+            "type": "string",
+            "maxLength": 40,
+            "pattern": "^\\p{L}[\\p{L}\\p{M}'’ \\-]*$",
+            "title": "Prenom",
+            "examples": [
+              "Awa"
+            ]
+          },
+          "metier": {
+            "type": "string",
+            "enum": [
+              "administratif",
+              "agriculture",
+              "batiment",
+              "commercial",
+              "communication",
+              "comptabilite",
+              "economie",
+              "enseignement",
+              "informatique",
+              "juridique",
+              "logistique",
+              "maintenance",
+              "nettoyage",
+              "personnel_maison",
+              "projet_ong",
+              "relation_client",
+              "restauration",
+              "rh",
+              "sante",
+              "securite",
+              "station_service",
+              "transport"
+            ],
+            "title": "Metier",
+            "examples": [
+              "comptabilite"
+            ]
+          },
+          "ville": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "Bakel",
+                  "Dakar",
+                  "Diamniadio",
+                  "Diourbel",
+                  "Fatick",
+                  "Guédiawaye",
+                  "Kaffrine",
+                  "Kaolack",
+                  "Kolda",
+                  "Kédougou",
+                  "Louga",
+                  "Matam",
+                  "Mbour",
+                  "Pikine",
+                  "Podor",
+                  "Richard-Toll",
+                  "Rufisque",
+                  "Saint-Louis",
+                  "Saly",
+                  "Sédhiou",
+                  "Tambacounda",
+                  "Thiès",
+                  "Tivaouane",
+                  "Touba",
+                  "Ziguinchor"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Ville",
+            "description": "null : tout le Sénégal",
+            "examples": [
+              "Dakar"
+            ]
+          },
+          "contrats": {
+            "items": {
+              "type": "string",
+              "enum": [
+                "cdi",
+                "cdd",
+                "stage",
+                "freelance",
+                "interim",
+                "alternance"
+              ]
+            },
+            "type": "array",
+            "maxItems": 20,
+            "minItems": 1,
+            "title": "Contrats",
+            "examples": [
+              [
+                "cdi",
+                "cdd"
+              ]
+            ]
+          },
+          "annees_experience": {
+            "type": "integer",
+            "maximum": 60.0,
+            "minimum": 0.0,
+            "title": "Annees Experience",
+            "examples": [
+              3
+            ]
+          },
+          "diplome": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "aucun",
+                  "bfem",
+                  "bac",
+                  "bac+1",
+                  "bac+2",
+                  "bac+3",
+                  "bac+4",
+                  "bac+5",
+                  "bac+8"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Diplome",
+            "examples": [
+              "bac+3"
+            ]
+          },
+          "seuil": {
+            "type": "integer",
+            "maximum": 100.0,
+            "minimum": 70.0,
+            "title": "Seuil",
+            "description": "Score à partir duquel on te bipe"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "prenom",
+          "metier",
+          "ville",
+          "contrats",
+          "annees_experience",
+          "diplome",
+          "seuil"
+        ],
+        "title": "ProfilEntree",
+        "description": "Tous les champs sont attendus ; `null` pour une ville ou un diplôme non précisé."
+      },
+      "ProfilSortie": {
+        "properties": {
+          "prenom": {
+            "type": "string",
+            "title": "Prenom"
+          },
+          "email": {
+            "type": "string",
+            "title": "Email"
+          },
+          "metier": {
+            "type": "string",
+            "title": "Metier"
+          },
+          "ville": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Ville"
+          },
+          "contrats": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Contrats"
+          },
+          "annees_experience": {
+            "type": "integer",
+            "title": "Annees Experience"
+          },
+          "diplome": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Diplome"
+          },
+          "seuil": {
+            "type": "integer",
+            "title": "Seuil"
+          }
+        },
+        "type": "object",
+        "required": [
+          "prenom",
+          "email",
+          "metier",
+          "ville",
+          "contrats",
+          "annees_experience",
+          "diplome",
+          "seuil"
+        ],
+        "title": "ProfilSortie"
+      }
+    }
+  }
+}

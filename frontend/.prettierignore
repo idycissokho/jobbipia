@@ -1,0 +1,8 @@
+.next
+next-env.d.ts
+openapi.json
+lib/api-types.ts
+package-lock.json
+tsconfig.json
+playwright-report
+test-results
