@@ -37,6 +37,7 @@ Structure de `backend/` selon `01-architecture.md`, outillage.
 
 ### [ ] F04. Normalisation, dédoublonnage, fraude
 `collecte/normalisation.py`, `collecte/fraude.py`.
+- **Déjà fait** : contrôle de vérité (`controle.py`), annonces qui demandent de l'argent (`collecte/fraude.py`), expirées marquées, première version de `pipeline.py` (sites -> JSON -> contrôle -> CSV). **Reste** : garder les deux liens d'un doublon, entrer dans l'architecture cible (`SourceOffres`).
 - **Critères** : réutilise `norm()` et `cle()` ; la même offre vue sur deux sites (même `cle`) n'est gardée qu'une fois, avec les deux liens ; une offre sans entreprise n'est jamais fusionnée ; texte HTML nettoyé (aucune balise, aucun script ne survit) ; les annonces qui demandent de l'argent (frais de dossier, de formation, dépôt…) sont écartées et comptées, testé sur au moins 10 exemples positifs et 10 négatifs ; offres expirées écartées.
 
 ### [ ] F04b. Validation sur de vraies annonces complètes
