@@ -34,7 +34,8 @@ Voir `docs/sources.md`. Respecter robots.txt et les conditions de chaque site, e
 - Fait (F01) : client HTTP poli `jobbip/collecte/http.py` (`ClientPoli`) : robots.txt lu par `protego`, 3 s entre deux requêtes, 3 réessais, arrêt définitif sur 401/403/429, https et site prévu seulement. Toute lecture d'un site passe par lui. `collecte.py` est devenu le paquet `collecte/` ; F02 et F03 en sortiront un fichier par site.
 - **Avant toute mise en ligne** : Idy demande l'autorisation à Senjob, Liggeybi et Expat-Dakar (leurs conditions interdisent la republication, voir `docs/sources.md`). D'ici là, test local seulement. Emploi Dakar : ne rien collecter avant un accord écrit.
 - Fait (F05) : PostgreSQL 17 en local (`compose.yaml`, port 5434, ADR 0002), tables par Alembic (`backend/migrations/`), dépôt `persistance/depots.py`. `python -m jobbip.pipeline` enregistre les offres « prête » ; les autres passent en `active = false`, jamais supprimées. `retrait_prevu_le` (date du site) ne doit **jamais** être montrée. Tests d'intégration : `docker compose -f compose.test.yaml up -d --wait`, puis `pytest`.
-- **Prochaine étape** : F06, dictionnaire de métiers en base.
+- Fait (F06) : dictionnaire complété par la table `expressions`. Ajouter une expression : `python -m jobbip.expressions ajouter "agent de quai" logistique`. Les lignes « code » suivent `METIERS` à chaque lancement, celles d'Idy (« manuel ») ne sont jamais effacées, celles de Groq ne servent qu'une fois validées par Idy. Base en panne : le dictionnaire du code sert pour le CSV et la base n'est pas modifiée. `score()` utilise encore le dictionnaire du code seul : à brancher en F08.
+- **Prochaine étape** : F07, Groq avec quotas (clé Groq à mettre dans `.env` par Idy).
 - À faire ensuite : la partie Groq, API, envoi des mails, site.
 
 ## Règles

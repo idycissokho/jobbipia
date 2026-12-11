@@ -171,7 +171,7 @@ def test_seuls_les_sites_fiables_sont_actifs() -> None:
 def test_la_commande_signale_une_panne(monkeypatch: pytest.MonkeyPatch, pannes: list[str], code: int) -> None:
     recus: list[int] = []
 
-    def faux(maximum: int, aujourd_hui: date) -> list[str]:
+    def faux(maximum: int, aujourd_hui: date, lexique: object) -> list[str]:
         recus.append(maximum)
         return pannes
 
