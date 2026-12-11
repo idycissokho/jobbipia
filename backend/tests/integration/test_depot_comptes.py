@@ -50,7 +50,7 @@ def test_une_inscription_cree_un_compte_a_confirmer(base: Engine, depot: DepotCo
     assert lire(base, "SELECT metiers, ville, partout, annees, diplome, seuil, canal FROM profils") == [
         (["comptabilite"], "Dakar", False, 10, 3, 70, "email")
     ]
-    assert len(lire(base, "SELECT unnest(contrats) FROM profils")) == 6
+    assert lire(base, "SELECT contrats FROM profils") == [(["cdi", "cdd", "freelance", "interim"],)]
 
 
 def test_sans_ville(base: Engine, depot: DepotComptesSQL) -> None:

@@ -1,11 +1,11 @@
 """Interfaces dont les services ont besoin ; les adaptateurs les implémentent."""
 
 from collections.abc import Mapping, Sequence
-from datetime import datetime
+from datetime import date, datetime
 from typing import Protocol
 
-from jobbip.domaine.comptes import Inscription, Message, NouveauLien, NouvelleSession
-from jobbip.domaine.offres import Bilan, OffreVerifiee
+from jobbip.domaine.comptes import Compte, Criteres, Inscription, Message, NouveauLien, NouvelleSession
+from jobbip.domaine.offres import Bilan, OffreActive, OffreVerifiee
 
 
 class DepotIndisponible(Exception):
@@ -57,6 +57,26 @@ class DepotComptes(Protocol):
     def purger(self, maintenant: datetime) -> None:
         """Efface les liens et sessions périmés, et les comptes jamais confirmés."""
         ...
+
+
+class DepotProfils(Protocol):
+    def lire(self, utilisateur: int) -> Compte | None:
+        """None si le compte vient d'être supprimé."""
+        ...
+
+    def modifier(self, utilisateur: int, criteres: Criteres) -> None: ...
+
+    def supprimer(self, utilisateur: int) -> None:
+        """Efface le compte et tout ce qui s'y rattache : profil, sessions, liens, envois."""
+        ...
+
+
+class Vitrine(Protocol):
+    """Les offres à montrer : actives et non expirées."""
+
+    def pour_metiers(self, metiers: tuple[str, ...], aujourd_hui: date) -> list[OffreActive]: ...
+
+    def lire(self, offre: int, aujourd_hui: date) -> OffreActive | None: ...
 
 
 class Courrier(Protocol):

@@ -1,15 +1,16 @@
 """Ce que l'API accepte. Les messages d'erreur sont ceux de la maquette (Landing.dc.html)."""
 
 from collections.abc import Iterable
-from datetime import datetime
-from typing import Annotated, Any, Literal
+from datetime import date, datetime
+from typing import Annotated, Any, Literal, Self
 
 from pydantic import AfterValidator, BaseModel, ConfigDict, EmailStr, Field, GetCoreSchemaHandler, StringConstraints
 from pydantic_core import CoreSchema, core_schema
 
-from jobbip.domaine.comptes import DIPLOMES, Inscription
+from jobbip.domaine.comptes import CONTRATS, DIPLOMES, Compte, Criteres, Inscription
 from jobbip.domaine.villes import VILLES
 from jobbip.matching import METIERS
+from jobbip.recherche import OffreTrouvee, Page
 
 MESSAGES = {
     "prenom": "Écris ton prénom.",
@@ -35,6 +36,9 @@ class Parmi:
 Metier = Annotated[str, Parmi(sorted(METIERS))]
 Ville = Annotated[str, Parmi(sorted(VILLES.values()))]
 Diplome = Annotated[str, Parmi(DIPLOMES)]
+Contrat = Annotated[str, Parmi(CONTRATS)]
+Prenom = Annotated[str, StringConstraints(max_length=40, pattern=PRENOM)]
+Annees = Annotated[int, Field(ge=0, le=60)]
 Email = Annotated[EmailStr, AfterValidator(str.lower)]
 
 
@@ -43,10 +47,10 @@ class Entree(BaseModel):
 
 
 class InscriptionEntree(Entree):
-    prenom: Annotated[str, StringConstraints(max_length=40, pattern=PRENOM)] = Field(examples=["Awa"])
+    prenom: Prenom = Field(examples=["Awa"])
     metier: Metier = Field(examples=["comptabilite"])
     email: Email = Field(examples=["awa@exemple.sn"])
-    annees_experience: int = Field(ge=0, le=60, examples=[3])
+    annees_experience: Annees = Field(examples=[3])
     diplome: Diplome | None = Field(default=None, examples=["bac+3"])
     ville: Ville | None = Field(default=None, examples=["Dakar"], description="Vide : tout le Sénégal")
     consentement: Literal[True]
@@ -73,3 +77,105 @@ class ConnexionEntree(Entree):
 
 class MessageSortie(BaseModel):
     message: str
+
+
+NIVEAUX = {niveau: nom for nom, niveau in DIPLOMES.items()}
+
+
+class ProfilEntree(Entree):
+    """Tous les champs sont attendus ; `null` pour une ville ou un diplôme non précisé."""
+
+    prenom: Prenom = Field(examples=["Awa"])
+    metier: Metier = Field(examples=["comptabilite"])
+    ville: Ville | None = Field(examples=["Dakar"], description="null : tout le Sénégal")
+    contrats: Annotated[list[Contrat], Field(min_length=1, max_length=20)] = Field(examples=[["cdi", "cdd"]])
+    annees_experience: Annees = Field(examples=[3])
+    diplome: Diplome | None = Field(examples=["bac+3"])
+    seuil: int = Field(ge=70, le=100, description="Score à partir duquel on te bipe")
+
+    def criteres(self) -> Criteres:
+        return Criteres(
+            prenom=self.prenom,
+            metiers=(self.metier,),
+            ville=self.ville,
+            contrats=tuple(dict.fromkeys(self.contrats)),
+            annees=self.annees_experience,
+            diplome=DIPLOMES[self.diplome] if self.diplome else None,
+            seuil=self.seuil,
+        )
+
+
+class ProfilSortie(BaseModel):
+    prenom: str
+    email: str
+    metier: str
+    ville: str | None
+    contrats: list[str]
+    annees_experience: int
+    diplome: str | None
+    seuil: int
+
+    @classmethod
+    def depuis(cls, compte: Compte) -> Self:
+        c = compte.criteres
+        return cls(
+            prenom=c.prenom,
+            email=compte.email,
+            metier=c.metiers[0],
+            ville=c.ville,
+            contrats=list(c.contrats),
+            annees_experience=c.annees,
+            diplome=None if c.diplome is None else NIVEAUX[c.diplome],
+            seuil=c.seuil,
+        )
+
+
+class FiltresOffres(Entree):
+    contrat: Contrat | None = None
+    score_min: int = Field(default=0, ge=0, le=100)
+    debut: int = Field(default=0, ge=0, le=10_000, description="Nombre d'offres à passer")
+    nombre: int = Field(default=20, ge=1, le=50)
+
+
+class OffreSortie(BaseModel):
+    id: int
+    titre: str
+    entreprise: str
+    ville: str
+    contrat: str
+    date_limite: date | None = Field(description="null : non précisée dans l'annonce")
+    jours_restants: int | None
+    site: str
+    lien: str = Field(description="L'annonce d'origine")
+    score: int | None = Field(description="null : hors de tes critères")
+    tu_as: list[str]
+    il_manque: list[str] = Field(description="Demandé par l'annonce")
+    a_verifier: list[str] = Field(description="Non précisé dans l'annonce ou dans ton profil")
+
+    @classmethod
+    def depuis(cls, trouvee: OffreTrouvee, aujourd_hui: date) -> Self:
+        o, c = trouvee.offre, trouvee.comparaison
+        return cls(
+            id=o.id,
+            titre=o.titre,
+            entreprise=o.entreprise,
+            ville=o.ville,
+            contrat=o.contrat,
+            date_limite=o.date_limite,
+            jours_restants=(o.date_limite - aujourd_hui).days if o.date_limite else None,
+            site=o.source,
+            lien=o.lien,
+            score=c.score if c else None,
+            tu_as=list(c.tu_as) if c else [],
+            il_manque=list(c.il_manque) if c else [],
+            a_verifier=list(c.a_verifier) if c else [],
+        )
+
+
+class OffresSortie(BaseModel):
+    total: int
+    offres: list[OffreSortie]
+
+    @classmethod
+    def depuis(cls, page: Page) -> Self:
+        return cls(total=page.total, offres=[OffreSortie.depuis(x, page.jour) for x in page.offres])

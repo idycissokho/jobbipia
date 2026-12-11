@@ -129,12 +129,21 @@ def cle(o):
     if not o.entreprise: return None
     return " ".join(sorted(w.rstrip("es") for w in norm(o.titre).split() if len(w) > 2)), norm(o.entreprise), norm(o.ville or "dakar")
 
-def score(p, o, aujourd_hui):
-    """Renvoie (score, raisons, à vérifier) ; score None = éliminée."""
+@dataclass
+class Faits:
+    """Ce que dit une annonce : ne dépend pas du profil, donc lu une seule fois et gardé en base."""
+    metiers: list; contrat: str | None; annees: int | None; niveau: int | None; diplome: int | None
+
+def lire(o, lexique=LEXIQUE):
+    return Faits(metiers(o.titre, lexique), contrat_offre(o), annees(o.texte), niveau(o.titre), diplome(o.texte))
+
+def score(p, o, aujourd_hui, faits=None):
+    """Renvoie (score, raisons, à vérifier) ; score None = éliminée. `faits` évite de relire l'annonce."""
     if o.limite and o.limite < aujourd_hui: return None, ["offre expirée"], []
-    ms = metiers(o.titre); commun = [m for m in ms if m in p.metiers]
+    f = faits or lire(o)
+    ms = f.metiers; commun = [m for m in ms if m in p.metiers]
     if not commun: return None, ["autre métier"], []
-    c = contrat_offre(o)
+    c = f.contrat
     if c == "stage" and "stage" not in p.contrats: return None, ["stage non souhaité"], []
     if c and c not in p.contrats: return None, [f"{c} non souhaité"], []
     if c is None and p.contrats == ["stage"]: return None, ["pas un stage"], []
@@ -145,14 +154,14 @@ def score(p, o, aujourd_hui):
     else: pts += 8; flou.append("ville")
     if c: pts += 10; pour.append("contrat")
     else: pts += 6; flou.append("contrat")
-    a, n = annees(o.texte), niveau(o.titre)
+    a, n = f.annees, f.niveau
     if a is not None:
         if p.annees >= a: pts += 25; pour.append("expérience")
         else: pts += max(-30, 25 - 15 * (a - p.annees)); flou.append(f"{a} ans demandés")
     elif n == 2 and p.annees < 3: pts -= 5; flou.append("poste senior")
     elif n == 0: pts += 25; pour.append("débutant accepté")
     else: pts += 12; flou.append("expérience")
-    d = diplome(o.texte)
+    d = f.diplome
     if d is not None and p.diplome is not None and p.diplome < d: pts -= 20; flou.append("diplôme")
     # trop loin de ce qui est demandé : l'offre reste visible, mais ne bipe pas
     trop_loin = a is not None and a - p.annees >= ECART or d is not None and p.diplome is not None and d - p.diplome >= ECART

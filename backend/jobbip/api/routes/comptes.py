@@ -1,8 +1,8 @@
 """Inscription, connexion par lien magique et déconnexion."""
 
-from fastapi import APIRouter, BackgroundTasks, Depends, HTTPException, Request, Response
+from fastapi import APIRouter, BackgroundTasks, Depends, HTTPException, Response
 
-from jobbip.api.dependances import Cookie, JetonDeSession, ServiceComptes, UtilisateurConnecte, limiter
+from jobbip.api.dependances import JetonDeSession, LeCookie, ServiceComptes, UtilisateurConnecte, limiter
 from jobbip.api.schemas import ConnexionEntree, InscriptionEntree, LienEntree, MessageSortie
 from jobbip.comptes import DUREE_SESSION
 from jobbip.domaine.comptes import LienInvalide
@@ -30,12 +30,11 @@ def demander_un_lien(corps: LienEntree, comptes: ServiceComptes, apres: Backgrou
 
 
 @routes.post("/connexion", status_code=204, dependencies=[Depends(limiter)])
-def se_connecter(corps: ConnexionEntree, comptes: ServiceComptes, requete: Request, reponse: Response) -> None:
+def se_connecter(corps: ConnexionEntree, comptes: ServiceComptes, cookie: LeCookie, reponse: Response) -> None:
     try:
         session = comptes.ouvrir_session(corps.jeton)
     except LienInvalide:
         raise HTTPException(400, "Ce lien ne marche plus. Demandes-en un nouveau.") from None
-    cookie: Cookie = requete.app.state.cookie
     reponse.set_cookie(
         cookie.nom,
         session,
@@ -53,8 +52,7 @@ def suis_je_connecte(_: UtilisateurConnecte) -> None:
 
 
 @routes.post("/deconnexion", status_code=204)
-def se_deconnecter(jeton: JetonDeSession, comptes: ServiceComptes, requete: Request, reponse: Response) -> None:
+def se_deconnecter(jeton: JetonDeSession, comptes: ServiceComptes, cookie: LeCookie, reponse: Response) -> None:
     if jeton:
         comptes.fermer_session(jeton)
-    cookie: Cookie = requete.app.state.cookie
-    reponse.delete_cookie(cookie.nom, path="/", httponly=True, secure=cookie.securise, samesite="lax")
+    cookie.effacer(reponse)

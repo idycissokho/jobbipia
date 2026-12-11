@@ -8,7 +8,6 @@ from sqlalchemy import Connection, Engine, Table, delete, exists, func, or_, sel
 from sqlalchemy.dialects.postgresql import insert
 
 from jobbip.domaine.comptes import (
-    CONTRATS,
     JOURS_POUR_CONFIRMER,
     LIENS_PAR_HEURE,
     Inscription,
@@ -64,7 +63,7 @@ class DepotComptesSQL:
             "metiers": list(inscription.metiers),
             "ville": inscription.ville,
             "partout": inscription.partout,
-            "contrats": list(CONTRATS),
+            "contrats": list(inscription.contrats),
             "annees": inscription.annees,
             "diplome": inscription.diplome,
             "canal": "email",

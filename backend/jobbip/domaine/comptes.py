@@ -6,6 +6,8 @@ from datetime import datetime
 CONTRATS = ("cdi", "cdd", "stage", "freelance", "interim", "alternance")
 # mêmes niveaux que `matching.diplome()` ; « aucun » est sous le BFEM
 DIPLOMES = {"aucun": -2, "bfem": -1, "bac": 0, "bac+1": 1, "bac+2": 2, "bac+3": 3, "bac+4": 4, "bac+5": 5, "bac+8": 8}
+RESERVES_AUX_DEBUTANTS = {"stage", "alternance"}
+ANNEES_EXPERIMENTE = 2
 LIENS_PAR_HEURE = 3  # mails envoyés à une même adresse
 JOURS_POUR_CONFIRMER = 7
 
@@ -27,6 +29,32 @@ class Inscription:
     @property
     def partout(self) -> bool:
         return self.ville is None
+
+    @property
+    def contrats(self) -> tuple[str, ...]:
+        """Acceptés au départ, modifiables dans le profil : un stage n'intéresse pas une personne expérimentée."""
+        if self.annees < ANNEES_EXPERIMENTE:
+            return CONTRATS
+        return tuple(c for c in CONTRATS if c not in RESERVES_AUX_DEBUTANTS)
+
+
+@dataclass(frozen=True)
+class Criteres:
+    """Ce que la personne cherche et peut changer quand elle veut."""
+
+    prenom: str
+    metiers: tuple[str, ...]
+    ville: str | None  # None : tout le Sénégal
+    contrats: tuple[str, ...]
+    annees: int
+    diplome: int | None
+    seuil: int  # score à partir duquel on la bipe
+
+
+@dataclass(frozen=True)
+class Compte:
+    email: str
+    criteres: Criteres
 
 
 @dataclass(frozen=True)
