@@ -34,14 +34,20 @@ METIERS = {
  "agriculture": "agronome|agricole|elevage|veterinaire|agriculture",
  "juridique": "juriste|avocat|juridique|notaire",
 }
-LEX = [(e, m) for m, s in METIERS.items() for e in s.split("|")]
-LEX.sort(key=lambda x: -len(x[0]))
+EXPRESSIONS = {e: m for m, s in METIERS.items() for e in s.split("|")}
 
-def metiers(titre):
+class Lexique:
+    """Dictionnaire prêt à chercher : expressions compilées une seule fois, la plus longue d'abord."""
+    def __init__(self, expressions):
+        self.formes = [(re.compile(rf"(?<= ){re.escape(e)}{'s?' if len(e) > 3 else ''}(?= )"), m)  # « its » n'est pas « it »
+                       for e, m in sorted(expressions.items(), key=lambda x: -len(x[0]))]
+
+LEXIQUE = Lexique(EXPRESSIONS)
+
+def metiers(titre, lexique=LEXIQUE):
     """Tous les métiers lus dans le titre. Une expression déjà utilisée n'est pas recomptée."""
     t, out = f" {norm(titre)} ", []
-    for e, m in LEX:
-        p = re.compile(rf"(?<= ){re.escape(e)}{'s?' if len(e) > 3 else ''}(?= )")  # « its » n'est pas « it »
+    for p, m in lexique.formes:
         if p.search(t):
             t = p.sub("_", t)
             if m not in out: out.append(m)

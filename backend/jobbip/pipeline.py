@@ -16,18 +16,17 @@ from pathlib import Path
 from typing import Any
 
 from jobbip import collecte
-from jobbip.config import ConfigurationInvalide, configuration
 from jobbip.controle import anomalies, limite_confirmee
 from jobbip.domaine.offres import OffreVerifiee
-from jobbip.domaine.ports import DepotIndisponible, DepotOffres
-from jobbip.matching import annees, cle, diplome
-from jobbip.persistance.db import creer_moteur
-from jobbip.persistance.depots import DepotOffresSQL
+from jobbip.domaine.ports import DepotExpressions, DepotIndisponible, DepotOffres
+from jobbip.matching import EXPRESSIONS, LEXIQUE, Lexique, annees, cle, diplome
+from jobbip.persistance.ouverture import ouvrir_expressions, ouvrir_offres
 from jobbip.traitement import OBLIGATOIRES, STATUTS, ecrire, traiter
 
 journal = logging.getLogger(__name__)
 Annonce = dict[str, Any]
 SANS_DATE = "non précisée"
+AIDE_BASE = "À essayer : docker compose up -d, puis alembic upgrade head"
 
 
 def recolter(maximum: int, fichier: Path) -> tuple[Counter[str], list[str]]:
@@ -45,38 +44,42 @@ def recolter(maximum: int, fichier: Path) -> tuple[Counter[str], list[str]]:
     return nouvelles, pannes
 
 
-def raisons(annonce: Annonce, aujourd_hui: date) -> list[str]:
+def raisons(annonce: Annonce, aujourd_hui: date, lexique: Lexique = LEXIQUE) -> list[str]:
     """Pourquoi cette annonce ne peut pas entrer dans le CSV ; liste vide si elle est vraie et complète."""
-    _, ecartees = traiter([annonce], aujourd_hui)
+    _, ecartees = traiter([annonce], aujourd_hui, lexique)
     manques = [f"champ manquant : {m}" if m in OBLIGATOIRES else m for _, motifs in ecartees for m in motifs]
     return manques + anomalies(collecte.vers_offre(annonce))
 
 
-def tableau_fiable(fiables: list[Annonce], aujourd_hui: date) -> list[dict[str, Any]]:
+def tableau_fiable(fiables: list[Annonce], aujourd_hui: date, lexique: Lexique = LEXIQUE) -> list[dict[str, Any]]:
     """Lignes du CSV. Une date limite absente de l'annonce devient « non précisée ».
 
     La date du site n'est alors jamais montrée : elle sert seulement à savoir quand l'annonce est retirée.
     """
     sans_date = {a["lien"] for a in fiables if not limite_confirmee(collecte.vers_offre(a))}
     # les offres datées d'abord : entre deux doublons, on garde la plus précise
-    lignes, _ = traiter(sorted(fiables, key=lambda a: a["lien"] in sans_date), aujourd_hui)
+    lignes, _ = traiter(sorted(fiables, key=lambda a: a["lien"] in sans_date), aujourd_hui, lexique)
     for ligne in lignes:
         if ligne["lien"] in sans_date:
             ligne["date_limite"] = SANS_DATE
     return sorted(lignes, key=lambda x: (STATUTS.index(x["statut"]), x["date_limite"], x["titre"]))
 
 
-def selectionner(annonces: list[Annonce], aujourd_hui: date) -> tuple[list[dict[str, Any]], dict[str, list[str]]]:
+def selectionner(
+    annonces: list[Annonce], aujourd_hui: date, lexique: Lexique = LEXIQUE
+) -> tuple[list[dict[str, Any]], dict[str, list[str]]]:
     """Contrôle les annonces des sites actifs : (lignes du CSV, raisons de rejet par lien)."""
-    motifs = {a["lien"]: raisons(a, aujourd_hui) for a in annonces if a["site"] in collecte.SITES}
-    return tableau_fiable([a for a in annonces if motifs.get(a["lien"]) == []], aujourd_hui), motifs
+    motifs = {a["lien"]: raisons(a, aujourd_hui, lexique) for a in annonces if a["site"] in collecte.SITES}
+    return tableau_fiable([a for a in annonces if motifs.get(a["lien"]) == []], aujourd_hui, lexique), motifs
 
 
-def executer(maximum: int, aujourd_hui: date, fichier: Path = collecte.FICHIER) -> list[str]:
+def executer(
+    maximum: int, aujourd_hui: date, fichier: Path = collecte.FICHIER, lexique: Lexique = LEXIQUE
+) -> list[str]:
     """Déroule la chaîne et renvoie les sites en panne. Avec maximum=0, aucun site n'est contacté."""
     nouvelles, pannes = recolter(maximum, fichier) if maximum else (Counter[str](), [])
     annonces = collecte.charger(fichier)
-    lignes, motifs = selectionner(annonces, aujourd_hui)
+    lignes, motifs = selectionner(annonces, aujourd_hui, lexique)
     tableau = fichier.with_suffix(".csv")
     ecrire(lignes, tableau)
 
@@ -123,34 +126,40 @@ def offre_verifiee(annonce: Annonce, ligne: dict[str, Any]) -> OffreVerifiee:
     )
 
 
-def mettre_en_base(aujourd_hui: date, ouvrir: Callable[[], DepotOffres], fichier: Path = collecte.FICHIER) -> bool:
+def mettre_en_base(
+    aujourd_hui: date, ouvrir: Callable[[], DepotOffres], fichier: Path = collecte.FICHIER, lexique: Lexique = LEXIQUE
+) -> bool:
     """Enregistre les offres prêtes. Faux si rien n'a pu être enregistré ; le JSON et le CSV sont déjà faits."""
     annonces = {a["lien"]: a for a in collecte.charger(fichier)}
     if not annonces:
         journal.error("Base : aucune annonce dans le JSON, rien n'est changé")
         return False
-    lignes, _ = selectionner(list(annonces.values()), aujourd_hui)
+    lignes, _ = selectionner(list(annonces.values()), aujourd_hui, lexique)
     offres = [offre_verifiee(annonces[x["lien"]], x) for x in lignes if x["statut"] == "prête"]
     try:
         bilan = ouvrir().synchroniser(offres)
     except DepotIndisponible as e:
-        journal.error(
-            "Base : rien n'est enregistré. %s\nÀ essayer : docker compose up -d, puis alembic upgrade head", e
-        )
+        journal.error("Base : rien n'est enregistré. %s\n%s", e, AIDE_BASE)
         return False
     journal.info("Base : %d ajoutées, %d modifiées, %d désactivées", bilan.ajoutees, bilan.modifiees, bilan.desactivees)
     return True
 
 
-def ouvrir_depot() -> DepotOffres:
+def charger_lexique(ouvrir: Callable[[], DepotExpressions]) -> Lexique | None:
+    """Dictionnaire du code complété par la base. None si la base ne répond pas."""
     try:
-        return DepotOffresSQL(creer_moteur(configuration().database_url))
-    except ConfigurationInvalide as e:
-        raise DepotIndisponible(str(e)) from None
+        return Lexique(ouvrir().completer(EXPRESSIONS))
+    except DepotIndisponible as e:
+        journal.error("Dictionnaire : celui du code est utilisé, et la base ne sera pas modifiée. %s\n%s", e, AIDE_BASE)
+        return None
 
 
-def main(arguments: Sequence[str] | None = None, ouvrir: Callable[[], DepotOffres] | None = None) -> int:
-    """Sans `ouvrir`, la chaîne s'arrête au CSV."""
+def main(
+    arguments: Sequence[str] | None = None,
+    ouvrir: Callable[[], DepotOffres] | None = None,
+    ouvrir_dictionnaire: Callable[[], DepotExpressions] | None = None,
+) -> int:
+    """Sans `ouvrir`, la chaîne s'arrête au CSV ; sans `ouvrir_dictionnaire`, seul le dictionnaire du code sert."""
     p = argparse.ArgumentParser(prog="python -m jobbip.pipeline", description="Sites, JSON, contrôle, CSV")
     p.add_argument("--max", type=int, default=50, help="nouvelles annonces par site (50 par défaut)")
     p.add_argument("--sans-collecte", action="store_true", help="ne contacte aucun site")
@@ -158,10 +167,12 @@ def main(arguments: Sequence[str] | None = None, ouvrir: Callable[[], DepotOffre
     logging.basicConfig(level=logging.INFO, format="%(message)s")
     logging.getLogger("httpx").setLevel(logging.WARNING)
     aujourd_hui = date.today()
-    pannes = executer(0 if a.sans_collecte else a.max, aujourd_hui)
-    enregistre = ouvrir is None or mettre_en_base(aujourd_hui, ouvrir)
+    lexique = charger_lexique(ouvrir_dictionnaire) if ouvrir_dictionnaire else LEXIQUE
+    pannes = executer(0 if a.sans_collecte else a.max, aujourd_hui, lexique=lexique or LEXIQUE)
+    # sans le dictionnaire complet, des offres valables seraient désactivées à tort
+    enregistre = ouvrir is None or (lexique is not None and mettre_en_base(aujourd_hui, ouvrir, lexique=lexique))
     return 1 if pannes or not enregistre else 0
 
 
 if __name__ == "__main__":
-    raise SystemExit(main(ouvrir=ouvrir_depot))
+    raise SystemExit(main(ouvrir=ouvrir_offres, ouvrir_dictionnaire=ouvrir_expressions))

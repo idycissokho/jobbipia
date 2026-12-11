@@ -100,11 +100,11 @@ def test_une_base_en_panne_est_signalee_sans_mot_de_passe(fichier: Path, caplog:
 def test_la_commande_fait_le_csv_puis_la_base(monkeypatch: pytest.MonkeyPatch, en_base: bool, code: int) -> None:
     etapes: list[str] = []
 
-    def faux_executer(maximum: int, aujourd_hui: date) -> list[str]:
+    def faux_executer(maximum: int, aujourd_hui: date, lexique: object) -> list[str]:
         etapes.append("csv")
         return []
 
-    def faux_base(aujourd_hui: date, ouvrir: object) -> bool:
+    def faux_base(aujourd_hui: date, ouvrir: object, lexique: object) -> bool:
         etapes.append("base")
         return en_base
 

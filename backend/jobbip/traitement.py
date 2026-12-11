@@ -9,7 +9,7 @@ import csv, hashlib, os, re
 from pathlib import Path
 
 from jobbip.collecte import FICHIER, VILLES, vers_offre
-from jobbip.matching import annees, cle, contrat, contrat_declare, contrat_offre, diplome, metiers, norm, phrases
+from jobbip.matching import LEXIQUE, annees, cle, contrat, contrat_declare, contrat_offre, diplome, metiers, norm, phrases
 from jobbip.refus import critere_interdit
 
 TABLEAU = FICHIER.with_suffix(".csv")
@@ -37,9 +37,9 @@ def contrat_contradictoire(o):
                for t in map(norm, phrases(o.texte)))
 
 
-def ligne(d, aujourd_hui):
+def ligne(d, aujourd_hui, lexique=LEXIQUE):
     o = vers_offre(d)
-    ms, c, a, dip = metiers(o.titre), contrat_offre(o), annees(o.texte), diplome(o.texte)
+    ms, c, a, dip = metiers(o.titre, lexique), contrat_offre(o), annees(o.texte), diplome(o.texte)
     ville = VILLES.get(norm(o.ville), propre(o.ville))
     return dict(
         id=hashlib.sha256(o.lien.encode()).hexdigest()[:12],  # stable : même lien, même id
@@ -51,11 +51,11 @@ def ligne(d, aujourd_hui):
         site=d["site"], lien=o.lien, lue_le=d["lue_le"])
 
 
-def traiter(annonces, aujourd_hui):
+def traiter(annonces, aujourd_hui, lexique=LEXIQUE):
     """Renvoie (lignes complètes, offres écartées avec la raison)."""
     lignes, ecartees, cles = [], [], set()
     for d in annonces:
-        l = ligne(d, aujourd_hui)
+        l = ligne(d, aujourd_hui, lexique)
         motif = critere_interdit(d["titre"] + "\n" + d["texte"])
         if motif: ecartees.append((l, [f"critère interdit ({motif})"])); continue
         if contrat_contradictoire(vers_offre(d)): ecartees.append((l, ["contrat contradictoire"])); continue

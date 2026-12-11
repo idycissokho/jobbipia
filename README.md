@@ -55,6 +55,14 @@ python -m jobbip.pipeline --sans-collecte   # refait le CSV et la base avec les 
 
 Une offre incomplète n'entre pas dans le CSV : elle reste dans le JSON et le programme affiche ce qui manque. Le CSV est refait à chaque fois à partir du JSON : ne pas le corriger à la main. Seules les lignes « prête » vont dans la base. Si la base est arrêtée, le JSON et le CSV sont quand même faits et la commande le signale.
 
+## Ajouter un mot au dictionnaire de métiers
+
+```bash
+python -m jobbip.expressions ajouter "agent de quai" logistique
+```
+
+L'expression est reconnue au prochain `python -m jobbip.pipeline`. La base doit être démarrée.
+
 ## Dossiers
 
 | Dossier | Contenu |

@@ -1,19 +1,32 @@
 """Dépôts PostgreSQL : convertissent entre tables et objets du domaine."""
 
-from collections.abc import Sequence
+from collections.abc import Iterator, Mapping, Sequence
+from contextlib import contextmanager
 from dataclasses import asdict, fields
 from typing import Any, cast
 
-from sqlalchemy import Engine, Table, Text, all_, func, literal, or_, select, update
+from sqlalchemy import Engine, Table, Text, all_, delete, func, literal, or_, select, true, update
 from sqlalchemy.dialects.postgresql import ARRAY, insert
 from sqlalchemy.exc import SQLAlchemyError
 
+from jobbip.domaine.expressions import ExpressionRefusee
 from jobbip.domaine.offres import Bilan, OffreVerifiee
 from jobbip.domaine.ports import DepotIndisponible
-from jobbip.persistance.tables import OffreTable
+from jobbip.persistance.tables import ExpressionTable, OffreTable
 
 OFFRES = cast(Table, OffreTable.__table__)
+EXPRESSIONS = cast(Table, ExpressionTable.__table__)
 CHAMPS = [f.name for f in fields(OffreVerifiee)]
+
+
+@contextmanager
+def _pannes_traduites() -> Iterator[None]:
+    """Une erreur de la base devient `DepotIndisponible`, sans les valeurs envoyées."""
+    try:
+        yield
+    except SQLAlchemyError as erreur:
+        cause = str(getattr(erreur, "orig", None) or type(erreur).__name__).splitlines()
+        raise DepotIndisponible(cause[0] if cause else type(erreur).__name__) from None
 
 
 def _ligne(offre: OffreVerifiee) -> dict[str, Any]:
@@ -28,11 +41,8 @@ class DepotOffresSQL:
 
     def synchroniser(self, offres: Sequence[OffreVerifiee]) -> Bilan:
         """Rend ces offres actives et désactive toutes les autres, en une seule transaction."""
-        try:
+        with _pannes_traduites():
             return self._synchroniser([_ligne(o) for o in offres])
-        except SQLAlchemyError as erreur:
-            cause = str(getattr(erreur, "orig", None) or type(erreur).__name__).splitlines()
-            raise DepotIndisponible(cause[0] if cause else type(erreur).__name__) from None
 
     def _synchroniser(self, lignes: list[dict[str, Any]]) -> Bilan:
         ajout = insert(OFFRES)
@@ -61,3 +71,42 @@ class DepotOffresSQL:
         with self._moteur.connect() as connexion:
             lignes = connexion.execute(select(*(OFFRES.c[c] for c in CHAMPS)).where(OFFRES.c.active)).mappings()
             return [OffreVerifiee(**{**ligne, "metiers": tuple(ligne["metiers"])}) for ligne in lignes]
+
+
+class DepotExpressionsSQL:
+    def __init__(self, moteur: Engine) -> None:
+        self._moteur = moteur
+
+    def completer(self, code: Mapping[str, str]) -> dict[str, str]:
+        """Les expressions « code » suivent le code ; celles d'Idy ne sont ni effacées ni remplacées."""
+        e = EXPRESSIONS.c
+        ajout = insert(EXPRESSIONS)
+        ajout = ajout.on_conflict_do_update(
+            index_elements=["expression"],
+            set_={"metier": ajout.excluded.metier, "origine": "code", "validee": True},
+            where=(e.origine != "manuel") & or_(e.metier != ajout.excluded.metier, e.origine != "code"),
+        )
+        retirees = delete(EXPRESSIONS).where(
+            e.origine == "code", e.expression != all_(literal(list(code), ARRAY(Text)))
+        )
+        lignes = [{"expression": x, "metier": m, "origine": "code", "validee": True} for x, m in code.items()]
+        ajoutees = select(e.expression, e.metier).where(e.validee == true(), e.origine != "code").order_by(e.id)
+        with _pannes_traduites(), self._moteur.begin() as connexion:
+            connexion.execute(retirees)
+            if lignes:
+                connexion.execute(ajout, lignes)
+            # l'ordre du code est gardé : il décide du métier principal quand deux expressions ont la même longueur
+            return {**code, **{x.expression: x.metier for x in connexion.execute(ajoutees)}}
+
+    def ajouter(self, expression: str, metier: str) -> None:
+        """Une proposition de Groq peut être validée ainsi ; une expression déjà en service est refusée."""
+        ajout = insert(EXPRESSIONS).values(expression=expression, metier=metier, origine="manuel", validee=True)
+        ajout = ajout.on_conflict_do_update(
+            index_elements=["expression"],
+            set_={"metier": metier, "origine": "manuel", "validee": True},
+            where=EXPRESSIONS.c.validee.is_(False),
+        )
+        with _pannes_traduites(), self._moteur.begin() as connexion:
+            ajoutee = connexion.execute(ajout.returning(EXPRESSIONS.c.id)).first()
+        if ajoutee is None:
+            raise ExpressionRefusee(f"« {expression} » est déjà dans le dictionnaire")

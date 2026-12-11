@@ -52,7 +52,7 @@ Point resté ouvert dans `CLAUDE.md` : tester `annees()` et `diplome()` sur de v
 `persistance/`, `migrations/` (Alembic).
 - **Critères** : tables de `01-architecture.md` §6 créées par migration ; contraintes uniques : `offres.lien`, `envois(utilisateur_id, jour)`, `groq_lus.offre_id`, `expressions.expression` ; index de `04-performance.md` ; dépôts testés sur une vraie base PostgreSQL de test ; les tables ne sortent pas de `persistance/` ; migration descendante (`downgrade`) qui fonctionne.
 
-### [ ] F06. Dictionnaire de métiers en base
+### [x] F06. Dictionnaire de métiers en base
 - **Critères** : `METIERS` est chargé en base au premier démarrage (origine « code ») ; `metiers()` peut recevoir un dictionnaire injecté, le comportement par défaut ne change pas (`test_matching.py` vert, ≤ 5 % d'échec sur `annonces.csv`) ; les regex sont compilées une seule fois par chargement ; une expression ajoutée en base est reconnue au prochain passage.
 
 ---
@@ -68,7 +68,7 @@ Point resté ouvert dans `CLAUDE.md` : tester `annees()` et `diplome()` sur de v
   - une annonce déjà lue (`groq_lus`) n'est **jamais** renvoyée ;
   - **aucune donnée personnelle** dans la requête : test qui intercepte le corps et échoue si un champ de profil, un e-mail ou un téléphone y figure ; le module n'importe pas `Profil` ni le dépôt des utilisateurs ;
   - réponse Groq validée par un schéma Pydantic strict ; réponse invalide = ignorée et loggée ;
-  - les expressions trouvées sont enregistrées dans `expressions` (origine « groq ») ;
+  - les expressions trouvées sont enregistrées dans `expressions` (origine « groq », `validee = false`) : elles ne servent qu'après validation par Idy (décidé en F06) ;
   - Groq indisponible, clé absente ou quota atteint : le pipeline continue sans lui (testé) ;
   - modèle configurable dans `.env`.
 
