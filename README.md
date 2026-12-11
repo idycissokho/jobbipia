@@ -26,14 +26,34 @@ Copier `.env.example` en `.env` à la racine et le remplir. `DATABASE_URL` est o
 
 Il faut Python 3.11 ou plus récent (`python3 --version`).
 
+## Base de données (locale, avec Docker)
+
+Choisir un mot de passe sans caractère spécial (`openssl rand -hex 24`) et ajouter dans `.env`, à la racine :
+
+```
+POSTGRES_PASSWORD=le-mot-de-passe
+DATABASE_URL=postgresql://jobbip:le-mot-de-passe@127.0.0.1:5434/jobbip
+```
+
+Puis, Docker étant ouvert :
+
+```bash
+docker compose up -d --wait                  # démarre PostgreSQL
+cd backend && alembic upgrade head           # crée ou met à jour les tables
+```
+
+`docker compose stop` l'arrête sans rien perdre. `docker compose down -v` **efface toutes les données**.
+
+Les tests de la base utilisent une autre base, vide et jetable : `docker compose -f compose.test.yaml up -d --wait`. Sans elle, ils sont sautés en local, mais jamais dans la CI.
+
 ## Récupérer et nettoyer les offres (test local)
 
 ```bash
-python -m jobbip.pipeline                   # sites -> JSON -> contrôle -> donnees/offres.csv (s'ouvre dans Excel)
-python -m jobbip.pipeline --sans-collecte   # refait le CSV avec les annonces déjà lues
+python -m jobbip.pipeline                   # sites -> JSON -> contrôle -> CSV (s'ouvre dans Excel) et base
+python -m jobbip.pipeline --sans-collecte   # refait le CSV et la base avec les annonces déjà lues
 ```
 
-Une offre incomplète n'entre pas dans le CSV : elle reste dans le JSON et le programme affiche ce qui manque. Le CSV est refait à chaque fois à partir du JSON : ne pas le corriger à la main. Seules les lignes « prête » iront dans la base.
+Une offre incomplète n'entre pas dans le CSV : elle reste dans le JSON et le programme affiche ce qui manque. Le CSV est refait à chaque fois à partir du JSON : ne pas le corriger à la main. Seules les lignes « prête » vont dans la base. Si la base est arrêtée, le JSON et le CSV sont quand même faits et la commande le signale.
 
 ## Dossiers
 

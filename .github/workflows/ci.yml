@@ -23,6 +23,20 @@ jobs:
     defaults:
       run:
         working-directory: backend
+    services:
+      base:
+        image: postgres:17.12-alpine
+        env:
+          POSTGRES_USER: jobbip
+          POSTGRES_DB: jobbip_test
+          POSTGRES_PASSWORD: test # base jetable, pas un secret
+        ports:
+          - 5433:5432
+        options: >-
+          --health-cmd "pg_isready -U jobbip -d jobbip_test"
+          --health-interval 2s
+          --health-timeout 3s
+          --health-retries 15
     steps:
       - uses: actions/checkout@v7
         with:

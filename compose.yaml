@@ -1,0 +1,24 @@
+# Base de données locale : docker compose up -d
+# POSTGRES_PASSWORD est lu dans .env. Le port 5434 évite de gêner un autre PostgreSQL (5432).
+name: jobbip
+
+services:
+  base:
+    image: postgres:17.12-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: jobbip
+      POSTGRES_DB: jobbip
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?à ajouter dans .env}
+    ports:
+      - "127.0.0.1:5434:5432" # visible de cet ordinateur seulement
+    volumes:
+      - donnees:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U jobbip -d jobbip"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+volumes:
+  donnees:

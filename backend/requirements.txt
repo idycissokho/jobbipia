@@ -1,4 +1,7 @@
+alembic==1.20.1
 httpx==0.29.0
 protego==0.7.0
-pydantic==2.14.4
+psycopg[binary]==3.3.10
 pydantic-settings==2.16.4
+pydantic==2.14.4
+sqlalchemy==2.1.10

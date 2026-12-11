@@ -1,21 +1,28 @@
-"""Chaîne de traitement : sites -> JSON -> contrôle -> CSV.
+"""Chaîne de traitement : sites -> JSON -> contrôle -> CSV et base de données.
 
     python -m jobbip.pipeline                  # collecte puis contrôle
     python -m jobbip.pipeline --sans-collecte  # refait le CSV avec les annonces déjà lues
 
-Seules les offres vraies et complètes arrivent dans le CSV. Les autres restent dans le JSON, sans être corrigées.
+Seules les offres vraies et complètes arrivent dans le CSV, et seules les « prête » vont en base.
+Les autres restent dans le JSON, sans être corrigées.
 """
 
 import argparse
 import logging
 from collections import Counter
-from collections.abc import Sequence
+from collections.abc import Callable, Sequence
 from datetime import date
 from pathlib import Path
 from typing import Any
 
 from jobbip import collecte
+from jobbip.config import ConfigurationInvalide, configuration
 from jobbip.controle import anomalies, limite_confirmee
+from jobbip.domaine.offres import OffreVerifiee
+from jobbip.domaine.ports import DepotIndisponible, DepotOffres
+from jobbip.matching import annees, cle, diplome
+from jobbip.persistance.db import creer_moteur
+from jobbip.persistance.depots import DepotOffresSQL
 from jobbip.traitement import OBLIGATOIRES, STATUTS, ecrire, traiter
 
 journal = logging.getLogger(__name__)
@@ -59,12 +66,17 @@ def tableau_fiable(fiables: list[Annonce], aujourd_hui: date) -> list[dict[str, 
     return sorted(lignes, key=lambda x: (STATUTS.index(x["statut"]), x["date_limite"], x["titre"]))
 
 
+def selectionner(annonces: list[Annonce], aujourd_hui: date) -> tuple[list[dict[str, Any]], dict[str, list[str]]]:
+    """Contrôle les annonces des sites actifs : (lignes du CSV, raisons de rejet par lien)."""
+    motifs = {a["lien"]: raisons(a, aujourd_hui) for a in annonces if a["site"] in collecte.SITES}
+    return tableau_fiable([a for a in annonces if motifs.get(a["lien"]) == []], aujourd_hui), motifs
+
+
 def executer(maximum: int, aujourd_hui: date, fichier: Path = collecte.FICHIER) -> list[str]:
     """Déroule la chaîne et renvoie les sites en panne. Avec maximum=0, aucun site n'est contacté."""
     nouvelles, pannes = recolter(maximum, fichier) if maximum else (Counter[str](), [])
     annonces = collecte.charger(fichier)
-    motifs = {a["lien"]: raisons(a, aujourd_hui) for a in annonces if a["site"] in collecte.SITES}
-    lignes = tableau_fiable([a for a in annonces if motifs.get(a["lien"]) == []], aujourd_hui)
+    lignes, motifs = selectionner(annonces, aujourd_hui)
     tableau = fichier.with_suffix(".csv")
     ecrire(lignes, tableau)
 
@@ -90,15 +102,66 @@ def executer(maximum: int, aujourd_hui: date, fichier: Path = collecte.FICHIER) 
     return pannes
 
 
-def main(arguments: Sequence[str] | None = None) -> int:
+def offre_verifiee(annonce: Annonce, ligne: dict[str, Any]) -> OffreVerifiee:
+    """Réunit la ligne contrôlée du CSV et ce qu'il ne contient pas : texte complet, date du site."""
+    offre = collecte.vers_offre(annonce)
+    return OffreVerifiee(
+        lien=offre.lien,
+        source=annonce["site"],
+        titre=ligne["titre"],
+        entreprise=ligne["entreprise"],
+        ville=ligne["ville"],
+        contrat=ligne["contrat"],
+        metiers=tuple(ligne["metiers"].split(",")),
+        annees=annees(offre.texte),
+        diplome=diplome(offre.texte),
+        date_limite=offre.limite if limite_confirmee(offre) else None,
+        retrait_prevu_le=offre.limite,
+        texte=offre.texte,
+        cle_doublon="|".join(cle(offre)),
+        vue_le=date.fromisoformat(annonce["lue_le"]),
+    )
+
+
+def mettre_en_base(aujourd_hui: date, ouvrir: Callable[[], DepotOffres], fichier: Path = collecte.FICHIER) -> bool:
+    """Enregistre les offres prêtes. Faux si rien n'a pu être enregistré ; le JSON et le CSV sont déjà faits."""
+    annonces = {a["lien"]: a for a in collecte.charger(fichier)}
+    if not annonces:
+        journal.error("Base : aucune annonce dans le JSON, rien n'est changé")
+        return False
+    lignes, _ = selectionner(list(annonces.values()), aujourd_hui)
+    offres = [offre_verifiee(annonces[x["lien"]], x) for x in lignes if x["statut"] == "prête"]
+    try:
+        bilan = ouvrir().synchroniser(offres)
+    except DepotIndisponible as e:
+        journal.error(
+            "Base : rien n'est enregistré. %s\nÀ essayer : docker compose up -d, puis alembic upgrade head", e
+        )
+        return False
+    journal.info("Base : %d ajoutées, %d modifiées, %d désactivées", bilan.ajoutees, bilan.modifiees, bilan.desactivees)
+    return True
+
+
+def ouvrir_depot() -> DepotOffres:
+    try:
+        return DepotOffresSQL(creer_moteur(configuration().database_url))
+    except ConfigurationInvalide as e:
+        raise DepotIndisponible(str(e)) from None
+
+
+def main(arguments: Sequence[str] | None = None, ouvrir: Callable[[], DepotOffres] | None = None) -> int:
+    """Sans `ouvrir`, la chaîne s'arrête au CSV."""
     p = argparse.ArgumentParser(prog="python -m jobbip.pipeline", description="Sites, JSON, contrôle, CSV")
     p.add_argument("--max", type=int, default=50, help="nouvelles annonces par site (50 par défaut)")
     p.add_argument("--sans-collecte", action="store_true", help="ne contacte aucun site")
     a = p.parse_args(arguments)
     logging.basicConfig(level=logging.INFO, format="%(message)s")
     logging.getLogger("httpx").setLevel(logging.WARNING)
-    return 1 if executer(0 if a.sans_collecte else a.max, date.today()) else 0
+    aujourd_hui = date.today()
+    pannes = executer(0 if a.sans_collecte else a.max, aujourd_hui)
+    enregistre = ouvrir is None or mettre_en_base(aujourd_hui, ouvrir)
+    return 1 if pannes or not enregistre else 0
 
 
 if __name__ == "__main__":
-    raise SystemExit(main())
+    raise SystemExit(main(ouvrir=ouvrir_depot))
