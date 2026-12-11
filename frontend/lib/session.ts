@@ -15,12 +15,27 @@ function essayer<T>(action: () => T): T | null {
 export const garderLesOffres = (offres: Offres) =>
   essayer(() => localStorage.setItem(OFFRES, JSON.stringify(offres)));
 export const offresGardees = () =>
-  essayer(() => JSON.parse(localStorage.getItem(OFFRES) ?? "null") as Offres | null);
+  essayer(() => {
+    const gardees = JSON.parse(localStorage.getItem(OFFRES) ?? "null") as Offres | null;
+    return gardees && aujourdhui(gardees);
+  });
+
+/** La liste date peut-être de plusieurs jours : on recompte, et on retire ce qui est fermé. */
+export function aujourdhui(gardees: Offres, maintenant = new Date()): Offres {
+  const jour = Date.parse(maintenant.toISOString().slice(0, 10)); // Dakar est à l'heure UTC
+  const offres = gardees.offres
+    .map((o) => ({
+      ...o,
+      jours_restants: o.date_limite === null ? null : (Date.parse(o.date_limite) - jour) / 86_400_000,
+    }))
+    .filter((o) => o.jours_restants === null || o.jours_restants >= 0);
+  return { total: offres.length, offres };
+}
 
 export const profilVerifie = () => essayer(() => localStorage.getItem(VERIFIE)) !== null;
 export const noterProfilVerifie = () => essayer(() => localStorage.setItem(VERIFIE, "oui"));
 
-/** À la déconnexion et à la suppression : le téléphone est peut-être partagé. */
+/** Dès que la session finit ou change : le téléphone est peut-être partagé. */
 export const toutOublier = () =>
   essayer(() => {
     localStorage.removeItem(OFFRES);

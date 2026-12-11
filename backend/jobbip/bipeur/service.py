@@ -8,7 +8,7 @@ from datetime import UTC, datetime
 
 from jobbip.domaine.bips import SEUIL_MINIMUM, Bip, Destinataire, NonEnvoyable
 from jobbip.domaine.contacts import Canal
-from jobbip.domaine.ports import CanalBip, DepotEnvois, EnvoiImpossible, EnvoiIncertain
+from jobbip.domaine.ports import CanalBip, DepotEnvois, DestinataireRefuse, EnvoiImpossible, EnvoiIncertain
 from jobbip.recherche import Recherche
 
 PANNE = 5  # échecs de suite avant de laisser un canal tranquille jusqu'au prochain passage
@@ -48,14 +48,18 @@ class Bipeur:
             bip = self._meilleure_offre(personne)
             if bip is None:
                 sans_offre += 1
-            elif self._envoyer(bip, canal):
+                continue
+            echec = self._envoyer(bip, canal)
+            if echec is None:
                 envoyes += 1
                 de_suite[canal] = 0
-            else:
-                echecs += 1
-                de_suite[canal] += 1
-                if de_suite[canal] == PANNE:
-                    journal.error("%s : %d échecs de suite, on réessaiera au prochain passage", canal, PANNE)
+                continue
+            echecs += 1
+            if isinstance(echec, DestinataireRefuse):
+                continue  # le canal marche, c'est cette adresse ou ce numéro qui ne va pas
+            de_suite[canal] += 1
+            if de_suite[canal] == PANNE:
+                journal.error("%s : %d échecs de suite, on réessaiera au prochain passage", canal, PANNE)
         return BilanBips(envoyes, sans_offre, echecs)
 
     def envoyer_une(self, utilisateur: int, offre: int, canal: Canal) -> None:
@@ -85,18 +89,19 @@ class Bipeur:
                 return Bip(personne, trouvee.offre, trouvee.comparaison)
         return None
 
-    def _envoyer(self, bip: Bip, canal: Canal) -> bool:
+    def _envoyer(self, bip: Bip, canal: Canal) -> Exception | None:
+        """Renvoie l'échec, ou None si c'est parti."""
         qui, jour = bip.destinataire.id, self._horloge().date()
         if not self._envois.reserver(qui, bip.offre.id, jour, canal, bip.comparaison.score):
-            return True  # un autre passage, lancé en même temps, s'en occupe
+            return None  # un autre passage, lancé en même temps, s'en occupe
         try:
             self._canaux[canal].envoyer(bip)
         except EnvoiImpossible as e:
             self._envois.annuler(qui, jour)
             journal.error("%s : bip non envoyé (%s)", canal, e)
-            return False
+            return e
         except EnvoiIncertain as e:  # la réservation reste : mieux vaut un bip perdu que deux
             journal.error("%s : bip peut-être envoyé (%s)", canal, e)
-            return False
+            return e
         self._envois.confirmer(qui, jour, self._horloge())
-        return True
+        return None

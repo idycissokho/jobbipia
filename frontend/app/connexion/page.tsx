@@ -10,7 +10,7 @@ import styles from "@/components/ecran.module.css";
 import { EnTete } from "@/components/EnTete";
 import { api, ErreurApi } from "@/lib/api";
 import { MESSAGES } from "@/lib/inscription";
-import { profilVerifie } from "@/lib/session";
+import { profilVerifie, toutOublier } from "@/lib/session";
 
 /** Ouvre le lien reçu par mail. Sans lien, ou s'il ne marche plus, on en demande un autre. */
 export default function Connexion() {
@@ -26,8 +26,10 @@ export default function Connexion() {
     history.replaceState(null, "", location.pathname); // le jeton ne reste pas dans l'historique
     const entrer = async () => {
       try {
-        if (jeton) await api.seConnecter(jeton);
-        else if (!(await api.estConnecte())) return setEtat("formulaire");
+        if (jeton) {
+          await api.seConnecter(jeton);
+          toutOublier(); // c'est peut-être quelqu'un d'autre qu'avant
+        } else if (!(await api.estConnecte())) return setEtat("formulaire");
         routeur.replace(profilVerifie() ? "/offres" : "/profil?bienvenue");
       } catch (e) {
         setErreur(e instanceof ErreurApi ? e.message : undefined);

@@ -43,7 +43,15 @@ export default function MonProfil() {
     void ouvrir();
     // au retour de WhatsApp, le numéro vient peut-être d'être confirmé
     const revenir = () => {
-      if (document.visibilityState === "visible") void api.reglages().then(setReglages, () => undefined);
+      if (document.visibilityState !== "visible") return;
+      void api.reglages().then(
+        ({ telephone, telephone_confirme, lien_confirmation }) =>
+          // le reste n'est peut-être pas encore enregistré : on n'y touche pas
+          setReglages((r) =>
+            r?.telephone === telephone ? { ...r, telephone_confirme, lien_confirmation } : r,
+          ),
+        () => undefined,
+      );
     };
     document.addEventListener("visibilitychange", revenir);
     return () => document.removeEventListener("visibilitychange", revenir);
@@ -85,7 +93,8 @@ export default function MonProfil() {
       const { prenom, metier, ville, contrats, annees_experience, diplome, seuil } = profil;
       const criteres = { prenom, metier, ville, contrats, annees_experience, diplome, seuil };
       setProfil(await api.modifierProfil(criteres as ProfilModifie));
-      setReglages(await api.modifierReglages({ canal, telephone: telephone || null, actifs }));
+      const garde = telephone && numeroValable(telephone) ? telephone : null; // caché avec le choix « Mail »
+      setReglages(await api.modifierReglages({ canal, telephone: garde, actifs }));
       noterProfilVerifie();
       setBienvenue(false);
       setEnregistre(true);
@@ -205,7 +214,10 @@ export default function MonProfil() {
             autoComplete="tel"
             maxLength={30}
             value={numero(reglages.telephone ?? "")}
-            onChange={(e) => regler({ telephone: e.target.value })}
+            onChange={(e) =>
+              // le code et la confirmation étaient pour l'ancien numéro
+              regler({ telephone: e.target.value, telephone_confirme: false, lien_confirmation: null })
+            }
             aide={reglages.telephone_confirme ? "Numéro confirmé." : undefined}
             erreur={erreurs.telephone}
           />

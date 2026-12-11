@@ -32,7 +32,7 @@ export function MesOffres() {
   const [filtre, setFiltre] = useState<(typeof FILTRES)[number][0]>("");
   const [liste, setListe] = useState<Offres>();
   const [horsLigne, setHorsLigne] = useState(false);
-  const [ouverte, setOuverte] = useState<Offre | "absente">();
+  const [ouverte, setOuverte] = useState<Offre | { message: string }>();
 
   useEffect(() => {
     let actif = true; // un filtre choisi entre-temps rend cette réponse inutile
@@ -66,8 +66,10 @@ export function MesOffres() {
       (o) => actif && setOuverte(o),
       (e: unknown) => {
         if (!actif) return;
-        if (e instanceof ErreurApi && e.statut === 401) attraper(e);
-        else setOuverte("absente");
+        if (e instanceof ErreurApi && e.statut === 401) return attraper(e);
+        const partie = e instanceof ErreurApi && [404, 422].includes(e.statut);
+        const message = e instanceof ErreurApi ? e.message : "Réessaie dans quelques minutes.";
+        setOuverte({ message: partie ? "Cette offre n’est plus disponible." : message });
       },
     );
     return () => {
@@ -87,7 +89,8 @@ export function MesOffres() {
         nombre: PAGE,
         debut: liste.offres.length,
       });
-      setListe({ total: suite.total, offres: [...liste.offres, ...suite.offres] });
+      // si la liste a changé entre-temps (autre filtre), cette suite n'est plus la sienne
+      setListe((l) => (l === liste ? { total: suite.total, offres: [...l.offres, ...suite.offres] } : l));
     } catch (e) {
       attraper(e);
     }
@@ -95,7 +98,8 @@ export function MesOffres() {
 
   const bonnes = liste?.offres.filter((o) => (o.score ?? 0) >= SEUIL) ?? [];
   const autres = liste?.offres.filter((o) => (o.score ?? 0) < SEUIL) ?? [];
-  const demandee = dansLaListe ?? (ouverte !== "absente" && String(ouverte?.id) === id ? ouverte : undefined);
+  const trouvee = ouverte && "id" in ouverte && String(ouverte.id) === id ? ouverte : undefined;
+  const demandee = dansLaListe ?? trouvee;
   const montree = id ? demandee : liste?.offres[0];
   return (
     <>
@@ -159,9 +163,10 @@ export function MesOffres() {
             <Detail key={montree.id} offre={montree} />
           ) : (
             id &&
-            ouverte === "absente" && (
+            ouverte &&
+            "message" in ouverte && (
               <div className={styles.detail} role="status">
-                <h2 className={styles.titre}>Cette offre n’est plus disponible.</h2>
+                <h2 className={styles.titre}>{ouverte.message}</h2>
                 <Link href="/offres" className={communs.bouton}>
                   Voir mes offres
                 </Link>

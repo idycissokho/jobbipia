@@ -40,7 +40,18 @@ def date_limite(bip: Bip) -> str:
 
 
 def manques(bip: Bip) -> str:
-    return une_ligne(", ".join(bip.comparaison.il_manque)) or "rien"
+    """Ce que l'annonce ou le profil ne dit pas est annoncé aussi : « rien » seul serait une promesse."""
+    manque = ", ".join(bip.comparaison.il_manque)
+    doutes = ", ".join(_dans_la_phrase(d) for d in bip.comparaison.a_verifier)
+    if not doutes:
+        return une_ligne(manque or "rien")
+    return une_ligne(f"{manque}. À vérifier : {doutes}" if manque else f"rien, mais à vérifier : {doutes}")
+
+
+def _dans_la_phrase(doute: str) -> str:
+    """« Diplôme : non précisé » -> « diplôme non précisé » ; « Bac+3 demandé » ne change pas."""
+    sujet, deux_points, reste = doute.partition(" : ")
+    return f"{sujet.lower()} {reste}" if deux_points else doute
 
 
 def valeurs_whatsapp(bip: Bip) -> list[str]:

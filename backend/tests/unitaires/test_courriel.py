@@ -10,7 +10,7 @@ from pydantic import SecretStr
 
 from jobbip.courriel import CourrierSMTP
 from jobbip.domaine.comptes import Message
-from jobbip.domaine.ports import EnvoiImpossible
+from jobbip.domaine.ports import DestinataireRefuse, EnvoiImpossible, EnvoiIncertain
 
 MESSAGE = Message("awa@exemple.sn", "Ton lien", "Bonjour Awa,\nà bientôt")
 
@@ -19,6 +19,7 @@ class FauxSMTP:
     appels: list[str] = []  # noqa: RUF012 - remis à zéro par la fixture
     recus: list[EmailMessage] = []  # noqa: RUF012
     panne: Exception | None = None
+    panne_fin: Exception | None = None
 
     def __init__(self, hote: str, port: int, *, timeout: float, context: Any = None) -> None:
         assert timeout <= 15
@@ -28,7 +29,8 @@ class FauxSMTP:
         return self
 
     def __exit__(self, *_: object) -> None:
-        pass
+        if FauxSMTP.panne_fin:
+            raise FauxSMTP.panne_fin
 
     def starttls(self, *, context: Any) -> None:
         assert context.check_hostname
@@ -51,7 +53,7 @@ class FauxSMTPSSL(FauxSMTP):
 def faux_smtp(monkeypatch: pytest.MonkeyPatch) -> None:
     FauxSMTP.appels.clear()
     FauxSMTP.recus.clear()
-    FauxSMTP.panne = None
+    FauxSMTP.panne = FauxSMTP.panne_fin = None
     monkeypatch.setattr(smtplib, "SMTP", FauxSMTP)
     monkeypatch.setattr(smtplib, "SMTP_SSL", FauxSMTPSSL)
 
@@ -83,6 +85,27 @@ def test_une_panne_ne_montre_pas_l_adresse(panne: Exception) -> None:
         CourrierSMTP("127.0.0.1", 1025, "a@jobbip.example").envoyer(MESSAGE)
     assert "awa" not in str(erreur.value)
     assert erreur.value.__cause__ is None and erreur.value.__suppress_context__
+
+
+def test_une_coupure_pendant_l_envoi_est_incertaine() -> None:
+    FauxSMTP.panne = smtplib.SMTPServerDisconnected("awa@exemple.sn")  # réponse finale perdue
+    with pytest.raises(EnvoiIncertain) as erreur:
+        CourrierSMTP("127.0.0.1", 1025, "a@jobbip.example").envoyer(MESSAGE)
+    assert "awa" not in str(erreur.value)
+
+
+def test_une_fois_le_mail_accepte_un_mauvais_au_revoir_ne_compte_pas() -> None:
+    FauxSMTP.panne_fin = smtplib.SMTPResponseException(421, b"")
+    CourrierSMTP("127.0.0.1", 1025, "a@jobbip.example").envoyer(MESSAGE)
+    assert len(FauxSMTP.recus) == 1
+
+
+@pytest.mark.parametrize(("code", "propre"), [(550, True), (451, False)])
+def test_une_adresse_refusee_n_est_pas_une_panne(code: int, propre: bool) -> None:
+    FauxSMTP.panne = smtplib.SMTPRecipientsRefused({"awa@exemple.sn": (code, b"")})
+    with pytest.raises(EnvoiImpossible) as erreur:
+        CourrierSMTP("127.0.0.1", 1025, "a@jobbip.example").envoyer(MESSAGE)
+    assert isinstance(erreur.value, DestinataireRefuse) is propre
 
 
 def test_un_bip_a_une_version_mise_en_page_et_un_bouton_se_desabonner() -> None:

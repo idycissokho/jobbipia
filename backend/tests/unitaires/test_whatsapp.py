@@ -18,7 +18,7 @@ from jobbip.bipeur.service import Bipeur
 from jobbip.comptes import Comptes
 from jobbip.config import AccesWhatsApp, Configuration
 from jobbip.domaine.contacts import Reglages, numero_senegalais
-from jobbip.domaine.ports import EnvoiImpossible, EnvoiIncertain
+from jobbip.domaine.ports import DestinataireRefuse, EnvoiImpossible, EnvoiIncertain
 from jobbip.recherche import Recherche
 from tests.faux_comptes import (
     FausseVitrine,
@@ -75,6 +75,7 @@ def test_le_bip_part_avec_le_modele_valide() -> None:
     [
         (httpx.Response(401, json={"error": {"code": 190, "message": "+221770000000"}}), EnvoiImpossible),
         (httpx.Response(500, json={"error": {"code": 131000}}), EnvoiImpossible),
+        (httpx.Response(400, json={"error": {"code": 131026}}), DestinataireRefuse),
         (httpx.Response(504, text="<html>"), EnvoiIncertain),
         (httpx.ConnectError("x"), EnvoiImpossible),
         (httpx.ReadTimeout("x"), EnvoiIncertain),

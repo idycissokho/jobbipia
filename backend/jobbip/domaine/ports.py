@@ -19,6 +19,10 @@ class EnvoiImpossible(Exception):
     """Le mail n'est pas parti ; le message ne contient ni adresse ni secret."""
 
 
+class DestinataireRefuse(EnvoiImpossible):
+    """Cette adresse ou ce numéro est refusé : le canal, lui, marche pour les autres."""
+
+
 class EnvoiIncertain(Exception):
     """Le message est peut-être parti : le renvoyer risquerait un doublon."""
 
@@ -152,5 +156,5 @@ class CanalBip(Protocol):
 
 class Courrier(Protocol):
     def envoyer(self, message: Message) -> None:
-        """Lève `EnvoiImpossible` si le mail n'est pas parti."""
+        """Lève `EnvoiImpossible` si rien n'est parti, `EnvoiIncertain` si on ne le sait pas."""
         ...

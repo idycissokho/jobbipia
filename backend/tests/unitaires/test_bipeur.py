@@ -13,7 +13,7 @@ from jobbip.domaine.bips import Bip, Destinataire
 from jobbip.domaine.comparaison import Comparaison
 from jobbip.domaine.comptes import Compte, Criteres
 from jobbip.domaine.offres import OffreActive
-from jobbip.domaine.ports import EnvoiImpossible, EnvoiIncertain
+from jobbip.domaine.ports import DestinataireRefuse, EnvoiImpossible, EnvoiIncertain
 from jobbip.recherche import Recherche
 from tests.faux_comptes import FausseVitrine, FauxCanal, FauxCourrier, FauxEnvois, FauxProfils, Horloge
 
@@ -114,6 +114,12 @@ def test_un_canal_en_panne_est_laisse_tranquille() -> None:
     assert (s.whatsapp.recus, len(s.email.recus)) == ([], 1)
 
 
+def test_des_numeros_refuses_n_arretent_pas_le_canal() -> None:
+    s = Scene(*[replace(AWA, id=i) for i in range(1, PANNE + 2)])
+    s.whatsapp.erreurs = [DestinataireRefuse("Meta répond 400, code 131026")] * PANNE
+    assert s.bipeur.biper() == BilanBips(1, 0, PANNE)
+
+
 def test_deux_passages_en_meme_temps_un_seul_envoie() -> None:
     s = Scene(AWA)
     s.envois.reserver(1, 1, s.horloge().date(), "whatsapp", 100)
@@ -163,6 +169,15 @@ def test_les_valeurs_du_modele_whatsapp() -> None:
         "Jusqu’au 20 décembre",
         "rien",
     ]
+
+
+def test_ce_qu_on_ne_sait_pas_est_dit() -> None:
+    def dernier(manque: tuple[str, ...], verifier: tuple[str, ...]) -> str:
+        return valeurs_whatsapp(replace(BIP, comparaison=Comparaison(90, (), manque, verifier)))[-1]
+
+    doutes = ("Expérience : non précisée", "Bac+3 demandé")
+    assert dernier((), doutes) == "rien, mais à vérifier : expérience non précisée, Bac+3 demandé"
+    assert dernier(("Bac+5 demandé",), doutes[:1]) == "Bac+5 demandé. À vérifier : expérience non précisée"
 
 
 def test_le_canal_mail_passe_par_le_courrier() -> None:

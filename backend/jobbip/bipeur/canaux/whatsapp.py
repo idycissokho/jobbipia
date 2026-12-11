@@ -5,10 +5,12 @@ import httpx
 from jobbip.bipeur.messages import valeurs_whatsapp
 from jobbip.config import AccesWhatsApp
 from jobbip.domaine.bips import Bip
-from jobbip.domaine.ports import EnvoiImpossible, EnvoiIncertain
+from jobbip.domaine.ports import DestinataireRefuse, EnvoiImpossible, EnvoiIncertain
 
 API = "https://graph.facebook.com"
 ATTENTE = 15.0  # secondes
+# numéro injoignable, hors de la liste de test, qui a refusé ces messages ou en a trop reçu
+PROPRES_A_LA_PERSONNE = {130472, 131021, 131026, 131030, 131049, 131050, 131056}
 
 
 class CanalWhatsApp:
@@ -55,7 +57,8 @@ class CanalWhatsApp:
         code = _code(reponse)
         if code is None and reponse.status_code >= 500:  # panne en route, pas un refus de Meta
             raise EnvoiIncertain(f"Meta répond {reponse.status_code}")
-        raise EnvoiImpossible(f"Meta répond {reponse.status_code}, code {code}")
+        erreur = DestinataireRefuse if code in PROPRES_A_LA_PERSONNE else EnvoiImpossible
+        raise erreur(f"Meta répond {reponse.status_code}, code {code}")
 
 
 def _code(reponse: httpx.Response) -> int | None:

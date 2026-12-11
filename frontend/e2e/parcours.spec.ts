@@ -99,6 +99,33 @@ test("le lien du mail ouvre le compte et fait vérifier le profil une fois", asy
   await expect(page).toHaveURL(/\/offres$/);
 });
 
+test("changer de numéro ou de canal ne perd rien et ne trompe pas", async ({ page }) => {
+  const demandes = await simuler(page, {
+    ...CONNECTEE,
+    "PUT /profil": { corps: PROFIL },
+    "PUT /bips": { corps: { ...REGLAGES, canal: "email", telephone: null, lien_confirmation: null } },
+  });
+  await page.goto("/profil");
+  const whatsapp = page.getByRole("link", { name: "Ouvrir WhatsApp" });
+  await expect(whatsapp).toBeVisible();
+  await page.getByLabel("Ton numéro WhatsApp").fill("77");
+  await expect(whatsapp).toBeHidden(); // son code était pour l'ancien numéro
+  await page.getByLabel("Recevoir des bips").uncheck();
+  const relu = page.waitForResponse("**/api/bips");
+  await page.evaluate(() => document.dispatchEvent(new Event("visibilitychange")));
+  await relu;
+  await expect(page.getByLabel("Recevoir des bips")).not.toBeChecked();
+  await expect(page.getByLabel("Ton numéro WhatsApp")).toHaveValue("77");
+  await page.getByRole("button", { name: "Mail", exact: true }).click();
+  await page.getByRole("button", { name: "Enregistrer" }).click();
+  await expect(page.getByText("C’est enregistré.")).toBeVisible();
+  expect(demandes.find((d) => d.cle === "PUT /bips")?.corps).toEqual({
+    canal: "email",
+    telephone: null,
+    actifs: false,
+  });
+});
+
 test("un lien usé : on en demande un autre", async ({ page }) => {
   await simuler(page, {
     "POST /connexion": { statut: 400, corps: { message: "Ce lien ne marche plus. Demandes-en un nouveau." } },
@@ -117,8 +144,11 @@ test("sans connexion, les écrans privés renvoient à l'entrée", async ({ page
     "GET /offres": { statut: 401, corps: { message: "Connecte-toi pour continuer." } },
     "GET /connexion": { statut: 401, corps: { message: "Connecte-toi pour continuer." } },
   });
+  await page.goto("/");
+  await page.evaluate(() => localStorage.setItem("jobbip-profil-verifie", "oui"));
   await page.goto("/offres");
   await expect(page.getByRole("heading", { name: "Entre sur JobBip IA" })).toBeVisible();
+  expect(await page.evaluate(() => localStorage.length)).toBe(0); // téléphone peut-être partagé
 });
 
 test("voir ses offres, en ouvrir une et la recevoir", async ({ page }) => {
@@ -157,6 +187,39 @@ test("une offre disparue et une liste vide le disent", async ({ page }) => {
   await expect(page.getByRole("link", { name: "Modifier mes critères" })).toBeVisible();
 });
 
+test("une panne n'est pas une offre disparue", async ({ page }) => {
+  await simuler(page, { ...CONNECTEE, "GET /offres/99": { statut: 503, corps: { message: "Réessaie." } } });
+  await page.goto("/offres/99");
+  await expect(page.getByRole("heading", { name: "Réessaie." })).toBeVisible();
+  await expect(page.getByText("Cette offre n’est plus disponible.")).toBeHidden();
+});
+
+test("un autre filtre choisi pendant « Voir plus » garde sa liste", async ({ page }) => {
+  await simuler(page, CONNECTEE);
+  let liberer = () => {};
+  const attente = new Promise<void>((r) => (liberer = r));
+  await page.route("**/api/offres?**", async (route) => {
+    const url = new URL(route.request().url());
+    const [premiere] = OFFRES.offres;
+    if (url.searchParams.get("debut")) {
+      await attente;
+      return route.fulfill({ json: { total: 60, offres: [{ ...premiere, id: 9, titre: "En retard" }] } });
+    }
+    if (url.searchParams.get("contrat"))
+      return route.fulfill({ json: { total: 1, offres: [{ ...premiere, id: 8, titre: "Contrat CDI" }] } });
+    return route.fulfill({ json: { ...OFFRES, total: 60 } });
+  });
+  await page.goto("/offres");
+  await page.getByRole("button", { name: "Voir plus d’offres" }).click();
+  await page.getByRole("button", { name: "CDI" }).click();
+  await expect(page.getByRole("link", { name: /Contrat CDI/ })).toBeVisible();
+  const tardive = page.waitForResponse(/debut=/);
+  liberer();
+  await tardive;
+  await expect(page.getByRole("link", { name: /En retard/ })).toHaveCount(0);
+  await expect(page.getByRole("link", { name: /Contrat CDI/ })).toBeVisible();
+});
+
 test("tout supprimer demande une confirmation et vide le téléphone", async ({ page }) => {
   const demandes = await simuler(page, { ...CONNECTEE, "DELETE /profil": {} });
   await page.goto("/offres");
@@ -183,6 +246,7 @@ test("ne plus recevoir de bips depuis un mail", async ({ page }) => {
 test.describe("hors ligne", () => {
   test.use({ serviceWorkers: "allow" });
   test("la dernière liste reste lisible", async ({ page, context }) => {
+    await page.clock.setFixedTime("2026-12-10T09:00:00Z");
     await context.route("**/api/**", (route) => route.fulfill({ json: OFFRES }));
     await page.goto("/offres");
     await page.evaluate(() => navigator.serviceWorker.ready);

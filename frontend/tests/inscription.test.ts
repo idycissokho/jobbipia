@@ -2,8 +2,10 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { test } from "node:test";
 
+import type { Offre } from "../lib/api.ts";
 import { SITES_LUS } from "../lib/choix.ts";
 import { MESSAGES, numeroValable, valider } from "../lib/inscription.ts";
+import { aujourdhui } from "../lib/session.ts";
 import { combien, limite, numero, reste } from "../lib/textes.ts";
 
 const AWA = {
@@ -71,6 +73,25 @@ test("les sites annoncés sont ceux qu'on lit vraiment", () => {
   assert.deepEqual(
     [...actifs.matchAll(/^ {4}"([^"]+)":/gm)].map((m) => m[1]),
     SITES_LUS,
+  );
+});
+
+test("la liste gardée est remise à jour, sans les offres fermées", () => {
+  const offres = ["2026-12-13", "2026-12-15", "2026-12-20", null].map((date_limite, id) => ({
+    ...({} as Offre),
+    id,
+    date_limite,
+    jours_restants: 3,
+  }));
+  const { total, offres: restantes } = aujourdhui({ total: 4, offres }, new Date("2026-12-15T09:00:00Z"));
+  assert.equal(total, 3);
+  assert.deepEqual(
+    restantes.map((o) => [o.id, o.jours_restants]),
+    [
+      [1, 0],
+      [2, 5],
+      [3, null],
+    ],
   );
 });
 
