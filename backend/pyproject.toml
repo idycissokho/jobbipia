@@ -37,11 +37,13 @@ ignore = ["RUF001", "RUF002", "RUF003", "N818"]
 [tool.ruff.lint.per-file-ignores]
 "jobbip/collecte/__main__.py" = ["T201"] # une commande affiche son résultat
 "tests/**" = ["S101", "S105", "S106"] # assert et faux secrets
+"tests/integration/**" = ["S101", "S608"] # noms de tables écrits dans le test
 
 [tool.mypy]
 python_version = "3.11"
 strict = true
-files = ["jobbip", "tests/unitaires"]
+explicit_package_bases = true
+files = ["jobbip", "migrations", "tests/unitaires", "tests/integration"]
 plugins = ["pydantic.mypy"]
 # Le code annoté peut appeler l'ancien code, pas encore annoté.
 untyped_calls_exclude = ["jobbip.matching", "jobbip.collecte", "jobbip.traitement"]

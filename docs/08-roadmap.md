@@ -48,7 +48,7 @@ Point resté ouvert dans `CLAUDE.md` : tester `annees()` et `diplome()` sur de v
 
 ## Phase 2. Données
 
-### [ ] F05. Base de données et dépôts 🔒 (Supabase ou PostgreSQL local : confirmer)
+### [x] F05. Base de données et dépôts (PostgreSQL local, ADR 0002)
 `persistance/`, `migrations/` (Alembic).
 - **Critères** : tables de `01-architecture.md` §6 créées par migration ; contraintes uniques : `offres.lien`, `envois(utilisateur_id, jour)`, `groq_lus.offre_id`, `expressions.expression` ; index de `04-performance.md` ; dépôts testés sur une vraie base PostgreSQL de test ; les tables ne sortent pas de `persistance/` ; migration descendante (`downgrade`) qui fonctionne.
 

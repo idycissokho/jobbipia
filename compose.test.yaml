@@ -1,0 +1,20 @@
+# Base des tests, vide et jetable : docker compose -f compose.test.yaml up -d --wait
+# Rien n'est gardé sur le disque. Le mot de passe n'est pas un secret.
+name: jobbip-test
+
+services:
+  base:
+    image: postgres:17.12-alpine
+    environment:
+      POSTGRES_USER: jobbip
+      POSTGRES_DB: jobbip_test
+      POSTGRES_PASSWORD: test
+    ports:
+      - "127.0.0.1:5433:5432"
+    tmpfs:
+      - /var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U jobbip -d jobbip_test"]
+      interval: 2s
+      timeout: 3s
+      retries: 15

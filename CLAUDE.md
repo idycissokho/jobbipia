@@ -10,7 +10,7 @@ Les offres sont dispersées sur beaucoup de sites. Le système les récupère, l
 
 ## Décisions prises
 - **Pas de n8n.** Moteur maison.
-- **Backend** : Python, FastAPI. **Base** : PostgreSQL (Supabase envisagé). **Site** : Next.js. Pas de microservices, Redis ni Kubernetes.
+- **Backend** : Python, FastAPI. **Base** : PostgreSQL, en local avec Docker pour l'instant (Supabase envisagé plus tard). **Site** : Next.js. Pas de microservices, Redis ni Kubernetes.
 - **Coût minimal** : le matching se fait **sans IA**, par dictionnaire de métiers et règles.
 - **Groq gratuit** (pas Grok) seulement pour les annonces que le code ne comprend pas : 5 annonces par requête, 20 requêtes par jour au maximum, arrêt à 80 % du quota lu dans les en-têtes `x-ratelimit-*`, respect de `retry-after` sur un 429. Une annonce déjà lue n'est jamais renvoyée. Si Groq est indisponible, tout continue sans lui. Modèle changeable par configuration.
 - Les expressions trouvées par Groq enrichissent le dictionnaire, pour l'appeler de moins en moins.
@@ -33,7 +33,8 @@ Voir `docs/sources.md`. Respecter robots.txt et les conditions de chaque site, e
 - Fait (F00) : `pyproject.toml` (ruff, mypy strict, couverture ≥ 80 %), `jobbip/config.py` (lit `.env`, `DATABASE_URL` obligatoire), CI GitHub sur Python 3.11 et 3.12. Le code d'avant F00 est exclu de ruff et mypy ; le retirer des listes de `pyproject.toml` quand on le reprend (F01 à F04).
 - Fait (F01) : client HTTP poli `jobbip/collecte/http.py` (`ClientPoli`) : robots.txt lu par `protego`, 3 s entre deux requêtes, 3 réessais, arrêt définitif sur 401/403/429, https et site prévu seulement. Toute lecture d'un site passe par lui. `collecte.py` est devenu le paquet `collecte/` ; F02 et F03 en sortiront un fichier par site.
 - **Avant toute mise en ligne** : Idy demande l'autorisation à Senjob, Liggeybi et Expat-Dakar (leurs conditions interdisent la republication, voir `docs/sources.md`). D'ici là, test local seulement. Emploi Dakar : ne rien collecter avant un accord écrit.
-- **Prochaine étape** : base de données (ajout des lignes « prête » du CSV).
+- Fait (F05) : PostgreSQL 17 en local (`compose.yaml`, port 5434, ADR 0002), tables par Alembic (`backend/migrations/`), dépôt `persistance/depots.py`. `python -m jobbip.pipeline` enregistre les offres « prête » ; les autres passent en `active = false`, jamais supprimées. `retrait_prevu_le` (date du site) ne doit **jamais** être montrée. Tests d'intégration : `docker compose -f compose.test.yaml up -d --wait`, puis `pytest`.
+- **Prochaine étape** : F06, dictionnaire de métiers en base.
 - À faire ensuite : la partie Groq, API, envoi des mails, site.
 
 ## Règles
