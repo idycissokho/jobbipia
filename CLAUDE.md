@@ -16,7 +16,7 @@ Les offres sont dispersées sur beaucoup de sites. Le système les récupère, l
 - Les expressions trouvées par Groq enrichissent le dictionnaire, pour l'appeler de moins en moins.
 - **Jamais de CV ni de donnée personnelle envoyés à Groq.** Annonces publiques uniquement.
 - Les offres sont collectées **une fois pour tous** ; seul le matching dépend du nombre d'utilisateurs.
-- Bip à partir de **70 %**, un message par jour au maximum. Mail d'abord, WhatsApp ensuite (API officielle Meta).
+- Bip à partir de **70 %**, un message par jour au maximum. WhatsApp (API officielle Meta) est **l'innovation du projet, ne jamais le retirer** ; le mail prend le relais (ADR 0005).
 - L'utilisateur choisit son métier dans une liste ; un message doit dire le poste, la ville, la date limite, le score et ce qui manque.
 
 ## Collecte
@@ -38,9 +38,11 @@ Voir `docs/sources.md`. Respecter robots.txt et les conditions de chaque site, e
 - F07 (Groq) est **repoussée** (décision d'Idy) : presque aucune annonce à lui faire lire tant que Liggeybi est le seul site actif.
 - Fait (F09) : API d'inscription et de connexion (`jobbip/api/`, `python -m jobbip.api`, port 8010), lien magique par mail, pas de mot de passe (ADR 0003). Mail obligatoire, WhatsApp en F17. **Aucun bip à un compte dont `confirme_le` est vide.** Une route privée prend `UtilisateurConnecte` (l'identifiant vient de la session). En local, Mailpit reçoit les mails (http://127.0.0.1:8025).
 - Fait (F10) : `GET/PUT/DELETE /profil`, `GET /offres` et `GET /offres/{id}`. Raisons en français dans `domaine/comparaison.py` : « il manque » = demandé par l'annonce, « à vérifier » = non précisé ; ne rien y déduire du titre. Le score se calcule avec les faits gardés en base (`matching.lire()`, `Faits`), donc avec le dictionnaire complété. Ni le texte complet de l'annonce ni `retrait_prevu_le` ne sortent de l'API.
-- Fait (F12) : socle du site dans `frontend/` (Next.js 16, TypeScript 5.9 car eslint-config-next refuse la 7, CSS Modules, ADR 0004). Le navigateur appelle `/api/…`, transmis à FastAPI ; tout passe par `lib/api.ts`. Après un changement de l'API : `python -m jobbip.api.schema`, puis `npm run types`. Vérifications : `npm run lint && npm run typecheck && npm test && npm run e2e`. Page d'accueil provisoire.
-- **Prochaine étape** : F13, page d'accueil et inscription. F11 (bips par mail) attend le choix du fournisseur, F08 l'hébergement.
-- À faire ensuite : envoi des bips par mail, site, puis Groq.
+- Fait (F12) : socle du site dans `frontend/` (Next.js 16, TypeScript 5.9 car eslint-config-next refuse la 7, CSS Modules, ADR 0004). Le navigateur appelle `/api/…`, transmis à FastAPI ; tout passe par `lib/api.ts`. Après un changement de l'API : `python -m jobbip.api.schema`, puis `npm run types`. Vérifications : `npm run lint && npm run typecheck && npm test && npm run e2e`.
+- Fait (F11, F17) : bips automatiques (`jobbip/bipeur/`), lancés par `python -m jobbip.pipeline` (`--sans-bips` pour ne rien envoyer). Réservation en base avant l'envoi ; un échec incertain n'est jamais refait. Numéro confirmé par un code que la personne envoie elle-même. Les six variables de `bipeur/messages.py` suivent le modèle `bip_offre` validé par Meta (`docs/whatsapp.md`). Jamais essayé contre le vrai Meta.
+- Fait (F13 à F16) : accueil, connexion, offres et détail, profil, signalement, dernière liste hors ligne (`public/sw.js`, jamais `/api`). `SITES_LUS` (`lib/choix.ts`) doit suivre `SITES` (un test le vérifie). Le téléphone oublie tout dès que la session finit ou change (`lib/session.ts`).
+- **Attend Idy** : compte Meta et modèle validé, fournisseur de mail, hébergement (F08, `docs/mise-en-ligne.md`), accords écrits des sites.
+- À faire ensuite : mise en ligne (F08), puis autres sources (F18, F19) et Groq (F07).
 
 ## Règles
 - Les clés vont dans `.env`, jamais dans le code ni dans la conversation.

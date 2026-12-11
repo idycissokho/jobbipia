@@ -49,6 +49,7 @@ async function fichier(e) {
 self.addEventListener("fetch", (e) => {
   const url = new URL(e.request.url);
   if (e.request.method !== "GET" || url.origin !== location.origin) return;
+  if (url.pathname.startsWith("/api/")) return;
   if (e.request.mode === "navigate") e.respondWith(page(e));
   else if (url.pathname.startsWith("/_next/static/")) e.respondWith(fichier(e));
 });

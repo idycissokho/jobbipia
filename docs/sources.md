@@ -19,6 +19,10 @@
 
 Pour refaire la mesure : `python -m jobbip.pipeline --sans-collecte`.
 
+## Accord des sites
+
+Le 11 décembre 2026, Idy indique que ces sites ont été développés par des amis et que leurs données peuvent être utilisées. Les conditions publiées disent encore le contraire : garder un accord **écrit** de chaque site (un mail suffit) avant la mise en ligne. Pour Emploi Dakar, l'accès est aussi bloqué techniquement : il faut que le site l'ouvre, on ne contourne pas.
+
 ## Conditions d'utilisation (lues le 10 décembre 2026)
 
 - **Senjob** (https://senjob.com/sn/privacy.php, points 8 et 10) : reproduction des pages interdite « à une autre utilisation que personnelle » ; créer un lien vers le site demande aussi une autorisation « expresse et préalable ». Contact : https://senjob.com/sn/contactus.php

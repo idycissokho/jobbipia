@@ -69,8 +69,11 @@ class DepotContactsSQL:
         with pannes_traduites(), self._moteur.begin() as connexion:
             # sans cela, deux confirmations simultanées du même numéro se heurteraient à l'index unique
             connexion.execute(select(func.pg_advisory_xact_lock(func.hashtext(telephone))))
+            # ligne gardée : changer de numéro au même instant ne doit pas confirmer le nouveau
             moi = connexion.scalar(
-                select(u.id).where(u.telephone == telephone, u.code_telephone == code, u.confirme_le.is_not(None))
+                select(u.id)
+                .where(u.telephone == telephone, u.code_telephone == code, u.confirme_le.is_not(None))
+                .with_for_update()
             )
             if moi is None:
                 return False

@@ -81,6 +81,19 @@ npm run e2e                       # ouvre le site dans un navigateur
 
 Après un changement de l'API : `python -m jobbip.api.schema` dans `backend/`, puis `npm run types` dans `frontend/`.
 
+## Bips par WhatsApp et par mail
+
+`python -m jobbip.pipeline` envoie aussi les bips du jour : la meilleure offre de chaque personne, une seule fois. Avec `--sans-bips`, aucun message ne part. En local, les mails arrivent dans Mailpit.
+
+Pour WhatsApp : `docs/whatsapp.md`. Pour mettre en ligne : `docs/mise-en-ligne.md`.
+
+Vérifier les offres signalées comme louches :
+
+```bash
+python -m jobbip.signalements               # la liste
+python -m jobbip.signalements blanchir 12   # l'offre 12 est bonne, on peut la renvoyer
+```
+
 ## Récupérer et nettoyer les offres (test local)
 
 ```bash
