@@ -1,0 +1,38 @@
+{
+  "name": "jobbip-site",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": ">=24"
+  },
+  "dependencies": {
+    "next": "16.5.1",
+    "react": "19.3.1",
+    "react-dom": "19.3.1"
+  },
+  "devDependencies": {
+    "@axe-core/playwright": "4.14.1",
+    "@playwright/test": "1.66.0",
+    "@types/node": "26.6.12",
+    "@types/react": "19.3.3",
+    "@types/react-dom": "19.3.0",
+    "eslint": "10.16.0",
+    "eslint-config-next": "16.5.1",
+    "openapi-typescript": "7.13.0",
+    "prettier": "3.10.2",
+    "typescript": "5.9.3"
+  },
+  "scripts": {
+    "dev": "next dev",
+    "build": "next build",
+    "start": "next start",
+    "lint": "eslint --max-warnings 0 . && prettier --check .",
+    "format": "prettier --write .",
+    "typecheck": "next typegen && tsc --noEmit",
+    "test": "node --test \"tests/**/*.test.ts\"",
+    "e2e": "playwright test",
+    "types": "openapi-typescript openapi.json -o lib/api-types.ts",
+    "types:verifier": "openapi-typescript openapi.json -o lib/api-types.ts --check"
+  }
+}

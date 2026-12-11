@@ -17,7 +17,7 @@ Le public est au Sénégal, souvent sur mobile, parfois en 3G, avec des forfaits
 
 - Objectifs Lighthouse mobile : Performance ≥ 90, Accessibilité ≥ 95, Bonnes pratiques ≥ 95. LCP < 2,5 s en 4G simulée, CLS < 0,1, INP < 200 ms.
 - JavaScript minimal : Server Components par défaut, pas de grosse bibliothèque d'interface, pas de bibliothèque d'animation (les animations de la maquette sont en CSS). Budget : < 150 Ko de JS compressé sur la première page.
-- Police Lexend via `next/font` (auto-hébergée, `display: swap`, seulement les graisses 400, 500, 600).
+- Police Lexend via `next/font` (auto-hébergée, `display: swap`, graisses 400 à 700).
 - Logos en SVG (déjà dans `design/logo/`), images avec `next/image`.
 - Pages publiques (landing) statiques. Liste des offres mise en cache côté client et service worker : dernière liste lisible hors ligne.
 - Respecter `prefers-reduced-motion` (déjà prévu dans la maquette).

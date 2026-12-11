@@ -38,7 +38,8 @@ Voir `docs/sources.md`. Respecter robots.txt et les conditions de chaque site, e
 - F07 (Groq) est **repoussée** (décision d'Idy) : presque aucune annonce à lui faire lire tant que Liggeybi est le seul site actif.
 - Fait (F09) : API d'inscription et de connexion (`jobbip/api/`, `python -m jobbip.api`, port 8010), lien magique par mail, pas de mot de passe (ADR 0003). Mail obligatoire, WhatsApp en F17. **Aucun bip à un compte dont `confirme_le` est vide.** Une route privée prend `UtilisateurConnecte` (l'identifiant vient de la session). En local, Mailpit reçoit les mails (http://127.0.0.1:8025).
 - Fait (F10) : `GET/PUT/DELETE /profil`, `GET /offres` et `GET /offres/{id}`. Raisons en français dans `domaine/comparaison.py` : « il manque » = demandé par l'annonce, « à vérifier » = non précisé ; ne rien y déduire du titre. Le score se calcule avec les faits gardés en base (`matching.lire()`, `Faits`), donc avec le dictionnaire complété. Ni le texte complet de l'annonce ni `retrait_prevu_le` ne sortent de l'API.
-- **Prochaine étape** : F11, bips par mail (fournisseur à choisir), ou F12, début du site. F08 attend l'hébergement.
+- Fait (F12) : socle du site dans `frontend/` (Next.js 16, TypeScript 5.9 car eslint-config-next refuse la 7, CSS Modules, ADR 0004). Le navigateur appelle `/api/…`, transmis à FastAPI ; tout passe par `lib/api.ts`. Après un changement de l'API : `python -m jobbip.api.schema`, puis `npm run types`. Vérifications : `npm run lint && npm run typecheck && npm test && npm run e2e`. Page d'accueil provisoire.
+- **Prochaine étape** : F13, page d'accueil et inscription. F11 (bips par mail) attend le choix du fournisseur, F08 l'hébergement.
 - À faire ensuite : envoi des bips par mail, site, puis Groq.
 
 ## Règles

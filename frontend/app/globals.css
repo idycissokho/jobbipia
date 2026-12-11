@@ -1,0 +1,67 @@
+/* Seul fichier où une couleur est écrite. Toutes viennent de la maquette (docs/06-design-frontend.md, §2). */
+:root {
+  /* Marque */
+  --brun: #2e1f14; /* fond sombre, texte principal */
+  --brun-2: #4a3626; /* surfaces sur fond brun, bouton brun survolé */
+  --brun-trait: #6b523d; /* traits sur fond brun */
+  --or: #e3ae55; /* accent, fond ; en texte, sur fond brun uniquement */
+  --or-clair: #f0c67e; /* bouton or survolé */
+  --bronze: #a8732f; /* décor uniquement */
+  --bronze-texte: #85561c; /* texte et liens sur fond blanc */
+  /* Neutres */
+  --blanc: #ffffff;
+  --creme: #fbf1de;
+  --sable: #e4dcd3;
+  --sable-clair: #e2d3c2; /* texte clair sur fond brun */
+  --sable-fonce: #c9b6a2; /* texte discret sur fond brun */
+  --bord-champ: #8c7b6c; /* bord des champs et des choix */
+  --bord-sombre: #8c735c; /* bord sur fond brun */
+  --texte-2: #5c4c40; /* texte secondaire sur blanc */
+  --texte-3: #66564a;
+  /* États */
+  --succes: #1f6b52;
+  --succes-fond: #e6f1ec;
+  --erreur: #a33b22;
+  /* Forme */
+  --rayon-carte: 16px;
+  --rayon-champ: 14px;
+  --rayon-moyen: 12px;
+  --rayon-petit: 8px;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  /* les tailles de la maquette (cqw) se mesurent sur la largeur de la page */
+  container-type: inline-size;
+  font-family: var(--police), Verdana, sans-serif;
+  color: var(--brun);
+  background: var(--blanc);
+}
+
+a {
+  color: var(--bronze-texte);
+}
+
+a:hover {
+  color: var(--brun);
+}
+
+:focus-visible {
+  outline: 3px solid var(--brun);
+  outline-offset: 2px;
+  box-shadow: 0 0 0 3px var(--blanc);
+  border-radius: var(--rayon-petit);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation: none !important;
+    transition: none !important;
+  }
+}

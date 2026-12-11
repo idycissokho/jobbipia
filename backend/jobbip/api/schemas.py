@@ -79,6 +79,12 @@ class MessageSortie(BaseModel):
     message: str
 
 
+class ErreursSortie(BaseModel):
+    """Un message par champ refusé."""
+
+    erreurs: dict[str, str]
+
+
 NIVEAUX = {niveau: nom for nom, niveau in DIPLOMES.items()}
 
 
