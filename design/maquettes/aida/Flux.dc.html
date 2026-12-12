@@ -1,0 +1,137 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<title>Le flux d’Aïda</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Lexend:wght@300;400;500;600;700&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+a{color:#85561C}a:hover{color:#2E1F14}
+button:focus-visible,input:focus-visible,a:focus-visible{outline:3px solid #F0C67E;outline-offset:2px}
+.jb-grille{background-color:#2E1F14;background-image:radial-gradient(#4A3727 1.2px,transparent 1.2px);background-size:22px 22px}
+.jb-flux{stroke-dasharray:7 7;animation:jb-flux .55s linear infinite}@keyframes jb-flux{to{stroke-dashoffset:-14}}
+.jb-paquet{offset-rotate:0deg;animation:jb-paquet 1.3s cubic-bezier(.5,0,.5,1) infinite}@keyframes jb-paquet{from{offset-distance:0%}to{offset-distance:100%}}
+.jb-tourne{animation:jb-tourne .9s linear infinite}@keyframes jb-tourne{to{transform:rotate(360deg)}}
+.jb-onde{animation:jb-onde 1.8s ease-out infinite}@keyframes jb-onde{0%{transform:scale(1);opacity:.8}100%{transform:scale(1.5);opacity:0}}
+.jb-pt{animation:jb-pt .9s ease-in-out infinite alternate}@keyframes jb-pt{from{opacity:.25}to{opacity:1}}
+.jb-vient{animation:jb-vient .35s ease-out both}@keyframes jb-vient{from{transform:translateY(10px);opacity:0}to{transform:none;opacity:1}}
+.jb-etoile{transform-box:fill-box;transform-origin:center;animation:jb-etoile 2.4s ease-in-out infinite}@keyframes jb-etoile{0%,100%{transform:rotate(-8deg)}50%{transform:rotate(14deg) scale(1.1)}}
+@media (prefers-reduced-motion:reduce){.jb-paquet,.jb-onde{display:none}.jb-flux,.jb-tourne,.jb-pt,.jb-vient,.jb-etoile{animation:none}}
+</style>
+</helmet>
+<div class="jb-grille" style="width: {{ largeur }}px; box-sizing: border-box; padding: {{ marge }}px; display: flex; flex-direction: column; gap: 14px; font-family: Lexend, Verdana, sans-serif; color: #FFFFFF">
+<div style="display: flex; align-items: center; gap: 10px; min-height: 36px; flex-wrap: wrap">
+<span style="display: flex; align-items: center; gap: 8px; font-size: 14px; font-weight: 600"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#E3AE55" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M13 3L5 14h6l-1 7 8-11h-6z"></path></svg> Recherche du matin</span>
+<span style="font-size: 13px; color: #E2D3C2; flex: 1; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis"><sc-if value="{{ horizontal }}" hint-placeholder-val="{{ true }}">{{ mission }}</sc-if></span>
+<span style="display: flex; align-items: center; gap: 6px; font-size: 12.5px; font-weight: 600; padding: 5px 10px; border-radius: 999px; background: {{ pastille.fond }}; color: {{ pastille.encre }}"><span style="width: 7px; height: 7px; border-radius: 50%; background: {{ pastille.encre }}"></span>{{ pastille.texte }}</span>
+<span style="font-size: 13px; color: #E2D3C2; font-variant-numeric: tabular-nums">{{ heure }}</span>
+</div>
+<div style="position: relative; width: {{ W }}px; height: {{ Hg }}px">
+<sc-for list="{{ aretes }}" as="e" hint-placeholder-count="5">
+<svg width="{{ W }}" height="{{ Hg }}" viewBox="{{ vb }}" aria-hidden="true" style="position: absolute; left: 0; top: 0; overflow: visible"><path d="{{ e.d }}" fill="none" stroke="{{ e.couleur }}" stroke-width="2" class="{{ e.classe }}" stroke-dasharray="{{ e.tirets }}"></path></svg>
+<sc-if value="{{ e.actif }}" hint-placeholder-val="{{ false }}"><span class="jb-paquet" style="position: absolute; left: 0; top: 0; width: 10px; height: 10px; border-radius: 50%; background: #F0C67E; box-shadow: 0 0 10px #E3AE55; offset-path: path('{{ e.d }}')"></span><span class="jb-paquet" style="position: absolute; left: 0; top: 0; width: 8px; height: 8px; border-radius: 50%; background: #E3AE55; offset-path: path('{{ e.d }}'); animation-delay: -.65s"></span></sc-if>
+</sc-for>
+<div style="position: absolute; {{ s1.cadre }}; box-sizing: border-box; border-radius: 14px; display: flex; align-items: center; gap: 10px; padding: 0 12px; transition: border-color .3s, box-shadow .3s, background .3s"><div style="flex: none; width: {{ icone }}px; height: {{ icone }}px; border-radius: 10px; background: #47341F; display: flex; align-items: center; justify-content: center"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#F0C67E" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"></circle><path d="M3 12h18M12 3c3.2 3.6 3.2 14.4 0 18M12 3c-3.2 3.6-3.2 14.4 0 18"></path></svg></div><div style="flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px"><span style="font-size: {{ tTitre }}px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis">Liggeybi</span><span style="font-size: {{ tSous }}px; line-height: 1.35; color: #E2D3C2">{{ s1.sous }}</span></div><sc-if value="{{ s1.actif }}" hint-placeholder-val="{{ false }}"><span style="position: absolute; top: -10px; right: -10px; width: 24px; height: 24px; border-radius: 50%; background: #2E1F14; display: flex; align-items: center; justify-content: center"><svg class="jb-tourne" width="18" height="18" viewBox="0 0 24 24" aria-hidden="true" style="flex: none"><circle cx="12" cy="12" r="9" fill="none" stroke="#5A4532" stroke-width="3"></circle><path d="M12 3a9 9 0 0 1 9 9" fill="none" stroke="#E3AE55" stroke-width="3" stroke-linecap="round"></path></svg></span></sc-if><sc-if value="{{ s1.fait }}" hint-placeholder-val="{{ false }}"><span style="position: absolute; top: -10px; right: -10px; border-radius: 50%; border: 2px solid #2E1F14"><span style="flex: none; width: 20px; height: 20px; border-radius: 50%; background: #E3AE55; display: flex; align-items: center; justify-content: center"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="#2E1F14" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7"></path></svg></span></span></sc-if></div>
+<div style="position: absolute; {{ s2.cadre }}; box-sizing: border-box; border-radius: 14px; display: flex; align-items: center; gap: 10px; padding: 0 12px; transition: border-color .3s, box-shadow .3s, background .3s"><div style="flex: none; width: {{ icone }}px; height: {{ icone }}px; border-radius: 10px; background: #47341F; display: flex; align-items: center; justify-content: center"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#F0C67E" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"></circle><path d="M3 12h18M12 3c3.2 3.6 3.2 14.4 0 18M12 3c-3.2 3.6-3.2 14.4 0 18"></path></svg></div><div style="flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px"><span style="font-size: {{ tTitre }}px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis">Expat-Dakar</span><span style="font-size: {{ tSous }}px; line-height: 1.35; color: #E2D3C2">{{ s2.sous }}</span></div><sc-if value="{{ s2.actif }}" hint-placeholder-val="{{ false }}"><span style="position: absolute; top: -10px; right: -10px; width: 24px; height: 24px; border-radius: 50%; background: #2E1F14; display: flex; align-items: center; justify-content: center"><svg class="jb-tourne" width="18" height="18" viewBox="0 0 24 24" aria-hidden="true" style="flex: none"><circle cx="12" cy="12" r="9" fill="none" stroke="#5A4532" stroke-width="3"></circle><path d="M12 3a9 9 0 0 1 9 9" fill="none" stroke="#E3AE55" stroke-width="3" stroke-linecap="round"></path></svg></span></sc-if><sc-if value="{{ s2.fait }}" hint-placeholder-val="{{ false }}"><span style="position: absolute; top: -10px; right: -10px; border-radius: 50%; border: 2px solid #2E1F14"><span style="flex: none; width: 20px; height: 20px; border-radius: 50%; background: #E3AE55; display: flex; align-items: center; justify-content: center"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="#2E1F14" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7"></path></svg></span></span></sc-if></div>
+<div style="position: absolute; {{ a.cadre }}; box-sizing: border-box; border-radius: 18px; padding: 14px 16px; display: flex; flex-direction: column; justify-content: center; gap: 10px; transition: border-color .3s, box-shadow .3s, background .3s">
+<div style="display: flex; align-items: center; gap: 12px">
+<div style="position: relative; flex: none; width: 48px; height: 48px"><sc-if value="{{ a.actif }}" hint-placeholder-val="{{ true }}"><span class="jb-onde" style="position: absolute; inset: 0; border-radius: 50%; border: 2px solid #E3AE55"></span></sc-if><svg width="48" height="48" viewBox="0 0 64 64" aria-hidden="true" style="display: block; border-radius: 50%"><circle cx="32" cy="32" r="32" fill="#F0C67E"></circle><path d="M10 66c2-13 11-19.5 22-19.5S52 53 54 66z" fill="#2E1F14"></path><path d="M26 47.5l6 7 6-7z" fill="#E3AE55"></path><rect x="27.5" y="38" width="9" height="10" rx="4" fill="#85561C"></rect><ellipse cx="32" cy="31" rx="10.5" ry="12.5" fill="#A8732F"></ellipse><path d="M20.5 30c-1.5-11 4.5-18.5 11.5-18.5S45 19 43.5 30c-2.5-5.5-6.5-8-11.5-8s-9 2.5-11.5 8z" fill="#2E1F14"></path><path d="M24 14.5c5-6.5 15-6.5 19.5-.5-5.5-1.5-13-1.8-19.5.5z" fill="#E3AE55"></path><circle cx="42.5" cy="13.5" r="3.6" fill="#E3AE55"></circle><ellipse cx="28" cy="32" rx="1.3" ry="1.6" fill="#2E1F14"></ellipse><ellipse cx="36" cy="32" rx="1.3" ry="1.6" fill="#2E1F14"></ellipse><path d="M28.6 37.2Q32 40.2 35.4 37.2" fill="none" stroke="#2E1F14" stroke-width="1.4" stroke-linecap="round"></path><circle cx="21.6" cy="35.5" r="1.7" fill="#E3AE55"></circle><circle cx="42.4" cy="35.5" r="1.7" fill="#E3AE55"></circle></svg><span style="position: absolute; right: 0; bottom: 0; width: 12px; height: 12px; border-radius: 50%; background: #F0C67E; border: 2px solid #2E1F14"></span></div>
+<div style="flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 3px">
+<span style="display: flex; align-items: center; gap: 8px"><strong style="font-size: 17px; font-weight: 600">Aïda</strong><span style="font-size: 11px; font-weight: 600; padding: 2px 7px; border-radius: 6px; background: #E3AE55; color: #2E1F14">Agent IA</span></span>
+<span role="status" style="font-size: 13px; line-height: 1.35; color: #E2D3C2">{{ a.sous }}</span>
+</div>
+</div>
+<div style="height: 4px; border-radius: 2px; background: #47341F; overflow: hidden"><div style="height: 4px; border-radius: 2px; background: #E3AE55; width: {{ a.progres }}; transition: width .2s linear"></div></div>
+<sc-if value="{{ vertical }}" hint-placeholder-val="{{ false }}"><div style="display: flex; gap: 6px; flex-wrap: wrap"><sc-for list="{{ outils }}" as="o" hint-placeholder-count="3"><span style="display: flex; align-items: center; gap: 5px; font-size: 11.5px; padding: 4px 8px; border-radius: 999px; border: 1px solid {{ o.bord }}; color: {{ o.encre }}">{{ o.nom }}</span></sc-for></div></sc-if>
+</div>
+<sc-if value="{{ horizontal }}" hint-placeholder-val="{{ true }}">
+<sc-for list="{{ outils }}" as="o" hint-placeholder-count="3"><div style="position: absolute; left: {{ o.x }}px; top: 302px; width: 110px; margin-left: -55px; display: flex; flex-direction: column; align-items: center; gap: 8px"><div style="width: 52px; height: 52px; border-radius: 50%; box-sizing: border-box; border: 1.5px solid {{ o.bord }}; background: {{ o.fond }}; display: flex; align-items: center; justify-content: center; transition: all .3s"><sc-if value="{{ o.profil }}" hint-placeholder-val="{{ true }}"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#F0C67E" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="8" r="4"></circle><path d="M4 21c1-4 4-6 8-6s7 2 8 6"></path></svg></sc-if><sc-if value="{{ o.metiers }}" hint-placeholder-val="{{ false }}"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#F0C67E" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 4h13v15H7a2 2 0 0 0-2 2z"></path><path d="M5 21V4"></path><path d="M9 8h5"></path></svg></sc-if><sc-if value="{{ o.arnaque }}" hint-placeholder-val="{{ false }}"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#F0C67E" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6z"></path><path d="M9 12l2 2 4-4"></path></svg></sc-if></div><span style="font-size: 12.5px; text-align: center; color: {{ o.encre }}">{{ o.nom }}</span></div></sc-for>
+</sc-if>
+<div style="position: absolute; {{ f.cadre }}; box-sizing: border-box; border-radius: 14px; display: flex; align-items: center; gap: 10px; padding: 0 12px; transition: border-color .3s, box-shadow .3s, background .3s"><div style="flex: none; width: {{ icone }}px; height: {{ icone }}px; border-radius: 10px; background: #47341F; display: flex; align-items: center; justify-content: center"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#F0C67E" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 5h16l-6 7.5V19l-4 2v-8.5z"></path></svg></div><div style="flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px"><span style="font-size: {{ tTitre }}px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis">Seuil de 70 %</span><span style="font-size: {{ tSous }}px; line-height: 1.35; color: #E2D3C2">{{ f.sous }}</span></div><sc-if value="{{ f.actif }}" hint-placeholder-val="{{ false }}"><span style="position: absolute; top: -10px; right: -10px; width: 24px; height: 24px; border-radius: 50%; background: #2E1F14; display: flex; align-items: center; justify-content: center"><svg class="jb-tourne" width="18" height="18" viewBox="0 0 24 24" aria-hidden="true" style="flex: none"><circle cx="12" cy="12" r="9" fill="none" stroke="#5A4532" stroke-width="3"></circle><path d="M12 3a9 9 0 0 1 9 9" fill="none" stroke="#E3AE55" stroke-width="3" stroke-linecap="round"></path></svg></span></sc-if><sc-if value="{{ f.fait }}" hint-placeholder-val="{{ false }}"><span style="position: absolute; top: -10px; right: -10px; border-radius: 50%; border: 2px solid #2E1F14"><span style="flex: none; width: 20px; height: 20px; border-radius: 50%; background: #E3AE55; display: flex; align-items: center; justify-content: center"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="#2E1F14" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7"></path></svg></span></span></sc-if></div>
+<div style="position: absolute; {{ w.cadre }}; box-sizing: border-box; border-radius: 14px; display: flex; align-items: center; gap: 10px; padding: 0 12px; transition: border-color .3s, box-shadow .3s, background .3s"><div style="flex: none; width: {{ icone }}px; height: {{ icone }}px; border-radius: 10px; background: #47341F; display: flex; align-items: center; justify-content: center"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#F0C67E" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 19l1.3-3.6A7.5 7.5 0 1 1 9 18.2z"></path><path d="M9 11h6"></path></svg></div><div style="flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px"><span style="font-size: {{ tTitre }}px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis">WhatsApp</span><span style="font-size: {{ tSous }}px; line-height: 1.35; color: #E2D3C2">{{ w.sous }}</span></div><sc-if value="{{ w.actif }}" hint-placeholder-val="{{ false }}"><span style="position: absolute; top: -10px; right: -10px; width: 24px; height: 24px; border-radius: 50%; background: #2E1F14; display: flex; align-items: center; justify-content: center"><svg class="jb-tourne" width="18" height="18" viewBox="0 0 24 24" aria-hidden="true" style="flex: none"><circle cx="12" cy="12" r="9" fill="none" stroke="#5A4532" stroke-width="3"></circle><path d="M12 3a9 9 0 0 1 9 9" fill="none" stroke="#E3AE55" stroke-width="3" stroke-linecap="round"></path></svg></span></sc-if><sc-if value="{{ w.fait }}" hint-placeholder-val="{{ false }}"><span style="position: absolute; top: -10px; right: -10px; border-radius: 50%; border: 2px solid #2E1F14"><span style="flex: none; width: 20px; height: 20px; border-radius: 50%; background: #E3AE55; display: flex; align-items: center; justify-content: center"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="#2E1F14" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7"></path></svg></span></span></sc-if></div>
+<div style="position: absolute; {{ l.cadre }}; box-sizing: border-box; border-radius: 14px; display: flex; align-items: center; gap: 10px; padding: 0 12px; transition: border-color .3s, box-shadow .3s, background .3s"><div style="flex: none; width: {{ icone }}px; height: {{ icone }}px; border-radius: 10px; background: #47341F; display: flex; align-items: center; justify-content: center"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#F0C67E" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6h11M9 12h11M9 18h11"></path><path d="M4.5 6h.01M4.5 12h.01M4.5 18h.01"></path></svg></div><div style="flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px"><span style="font-size: {{ tTitre }}px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis">Ta liste</span><span style="font-size: {{ tSous }}px; line-height: 1.35; color: #E2D3C2">{{ l.sous }}</span></div><sc-if value="{{ l.actif }}" hint-placeholder-val="{{ false }}"><span style="position: absolute; top: -10px; right: -10px; width: 24px; height: 24px; border-radius: 50%; background: #2E1F14; display: flex; align-items: center; justify-content: center"><svg class="jb-tourne" width="18" height="18" viewBox="0 0 24 24" aria-hidden="true" style="flex: none"><circle cx="12" cy="12" r="9" fill="none" stroke="#5A4532" stroke-width="3"></circle><path d="M12 3a9 9 0 0 1 9 9" fill="none" stroke="#E3AE55" stroke-width="3" stroke-linecap="round"></path></svg></span></sc-if><sc-if value="{{ l.fait }}" hint-placeholder-val="{{ false }}"><span style="position: absolute; top: -10px; right: -10px; border-radius: 50%; border: 2px solid #2E1F14"><span style="flex: none; width: 20px; height: 20px; border-radius: 50%; background: #E3AE55; display: flex; align-items: center; justify-content: center"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="#2E1F14" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7"></path></svg></span></span></sc-if></div>
+</div>
+<ol style="list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 6px; min-height: {{ hJournal }}px; justify-content: flex-end">
+<sc-for list="{{ journal }}" as="j" hint-placeholder-count="3"><li style="display: flex; gap: 12px; font-size: 13px; line-height: 1.4"><span style="flex: none; color: #F0C67E; font-variant-numeric: tabular-nums">{{ j.h }}</span><span style="color: {{ j.encre }}">{{ j.texte }}</span></li></sc-for>
+</ol>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"sens":{"editor":"enum","options":["horizontal","vertical"],"default":"horizontal"},"metier":{"editor":"enum","options":["Comptabilité","Commerce","Transport","Informatique"],"default":"Commerce"},"prenom":{"editor":null},"ville":{"editor":null},"surFin":{"editor":null},"$preview":{"width":1128,"height":640}}'>
+const bas = x => /^(Excel|JavaScript|Permis)/.test(x) ? x : x.charAt(0).toLowerCase() + x.slice(1);
+const METIERS = {
+  'Comptabilité': { hors: 'Chauffeur livreur', chef: 'Directeur financier', bon: 'Assistant comptable', second: 'Aide-comptable', louche: 'Comptable, dossier à 15 000 F', ok: ['Licence en comptabilité', 'Excel'], ko: 'Logiciel Sage', nom: 'en comptabilité' },
+  'Commerce': { hors: 'Aide-soignant', chef: 'Directeur commercial', bon: 'Commercial terrain', second: 'Vendeur en boutique', louche: 'Vendeur, dossier à 15 000 F', ok: ['Niveau Bac', 'Bon contact client'], ko: 'Permis B', nom: 'dans le commerce' },
+  'Transport': { hors: 'Aide-comptable', chef: 'Responsable de flotte', bon: 'Chauffeur livreur', second: 'Chauffeur de bus', louche: 'Chauffeur, dossier à 15 000 F', ok: ['Permis B', 'Bonne connaissance des routes'], ko: 'Permis C', nom: 'dans le transport' },
+  'Informatique': { hors: 'Serveur en salle', chef: 'Directeur informatique', bon: 'Développeur web', second: 'Technicien support', louche: 'Webmaster, dossier à 15 000 F', ok: ['Licence en informatique', 'JavaScript'], ko: 'Anglais courant', nom: 'en informatique' }
+};
+var LAY = {
+  H: { lw: 1080, lh: 420, s1: [0, 50, 220, 78], s2: [0, 190, 220, 78], a: [280, 92, 260, 140], f: [610, 122, 190, 80], w: [870, 40, 210, 78], l: [870, 210, 210, 78],
+    e: { s1: 'M220 89 C250 89 250 145 280 145', s2: 'M220 229 C250 229 250 179 280 179', af: 'M540 162 L610 162', w: 'M800 150 C835 150 835 79 870 79', l: 'M800 174 C835 174 835 249 870 249', t1: 'M320 232 L320 302', t2: 'M410 232 L410 302', t3: 'M500 232 L500 302' } },
+  V: { lw: 358, lh: 508, s1: [0, 0, 170, 70], s2: [188, 0, 170, 70], a: [14, 112, 330, 150], f: [94, 300, 170, 70], w: [0, 430, 170, 78], l: [188, 430, 170, 78],
+    e: { s1: 'M85 70 C85 91 150 91 150 112', s2: 'M273 70 C273 91 208 91 208 112', af: 'M179 262 L179 300', w: 'M150 370 C150 400 85 400 85 430', l: 'M208 370 C208 400 273 400 273 430' } }
+};
+var FIN = 11.2, BOUCLE = 14;
+class Component extends DCLogic {
+  constructor(p) { super(p); this.state = { t: 0 }; this.timer = null; this.fini = false; }
+  componentDidMount() {
+    var calme = false;
+    try { calme = window.matchMedia('(prefers-reduced-motion: reduce)').matches; } catch (e) {}
+    if (calme) { this.setState({ t: FIN }); this.finir(); return; }
+    this.timer = setInterval(() => {
+      var n = this.state.t + 0.1;
+      if (n >= FIN && this.props.surFin) { clearInterval(this.timer); this.setState({ t: FIN }); this.finir(); return; }
+      this.setState({ t: n >= BOUCLE ? 0 : n });
+    }, 100);
+  }
+  componentWillUnmount() { clearInterval(this.timer); }
+  finir() { if (!this.fini && this.props.surFin) { this.fini = true; this.props.surFin(); } }
+  renderVals() {
+    var t = this.state.t, V = this.props.sens === 'vertical', L = V ? LAY.V : LAY.H;
+    var prenom = this.props.prenom || 'Awa', metier = this.props.metier || 'Commerce', ville = this.props.ville || 'Dakar';
+    var m = METIERS[metier] || METIERS['Commerce'];
+    var etat = (d, f) => t < d ? 'attend' : t < f ? 'actif' : 'fait';
+    var clamp = x => Math.max(0, Math.min(1, x));
+    var style = (r, e) => 'left: ' + r[0] + 'px; top: ' + r[1] + 'px; width: ' + r[2] + 'px; height: ' + r[3] + 'px; '
+      + (e === 'actif' ? 'background: rgba(227,174,85,.12); border: 1.5px solid #E3AE55; box-shadow: 0 0 0 5px rgba(227,174,85,.16), 0 12px 30px rgba(0,0,0,.35)'
+      : e === 'fait' ? 'background: #3A2A1D; border: 1.5px solid #A8732F; box-shadow: 0 8px 24px rgba(0,0,0,.3)'
+      : 'background: #33251A; border: 1.5px solid #5A4532; box-shadow: none');
+    var noeud = (k, d, f, sous) => { var e = etat(d, f); return { cadre: style(L[k], e), actif: e === 'actif', fait: e === 'fait', sous: sous[e] }; };
+    var n1 = Math.round(36 * clamp((t - 0.2) / 3)), n2 = Math.round(92 * clamp((t - 0.6) / 3)), ecartees = Math.round(125 * clamp((t - 3.4) / 3.2));
+    var ea = etat(2.2, 6.6);
+    var phraseA = ea === 'attend' ? 'Prête pour la recherche de 7 h.' : ea === 'fait' ? '128 lues, 125 écartées, 3 pour toi.'
+      : t < 3.4 ? 'Je reçois les annonces des deux sites…' : t < 5.2 ? 'J’écarte les mauvais métiers et les fausses offres. ' + ecartees + ' écartées.' : 'Je compare avec ton profil, point par point.';
+    var eo = etat(3.4, 6.6);
+    var outils = [{ nom: 'Ton profil', x: 320, profil: true }, { nom: 'Métiers', x: 410, metiers: true }, { nom: 'Anti-arnaque', x: 500, arnaque: true }].map(o => Object.assign(o, {
+      bord: eo === 'actif' ? '#E3AE55' : eo === 'fait' ? '#A8732F' : '#5A4532', fond: eo === 'actif' ? 'rgba(227,174,85,.14)' : '#33251A', encre: eo === 'attend' ? '#A8977F' : '#E2D3C2' }));
+    var arete = (k, d, f) => { var e = etat(d, f); return { d: L.e[k], actif: e === 'actif', couleur: e === 'actif' ? '#E3AE55' : e === 'fait' ? '#A8732F' : '#5A4532', classe: e === 'actif' ? 'jb-flux' : '', tirets: e === 'actif' ? '7 7' : 'none' }; };
+    var aretes = [arete('s1', 0.2, 3.2), arete('s2', 0.6, 3.6), arete('af', 6.2, 8.2), arete('w', 8.2, 10.2), arete('l', 8.2, 9.6)];
+    if (!V) aretes = aretes.concat(['t1', 't2', 't3'].map(k => { var e = etat(3.4, 6.6); return { d: L.e[k], actif: false, couleur: e === 'actif' ? '#E3AE55' : e === 'fait' ? '#A8732F' : '#5A4532', classe: e === 'actif' ? 'jb-flux' : '', tirets: '4 5' }; }));
+    var J = [[0.2, '07:00', 'J’ouvre liggeybi.com'], [0.6, '07:00', 'J’ouvre expat-dakar.com'], [3.6, '07:02', '128 annonces lues sur les 2 sites'], [4.6, '07:03', '3 annonces louches écartées : on y demande de l’argent'], [5.6, '07:04', 'Je compare le reste avec ton profil'], [7.4, '07:05', '3 offres te correspondent à 70 % ou plus'], [9.6, '07:06', 'Bip WhatsApp envoyé à ' + prenom]];
+    var vus = J.filter(j => j[0] <= t), nJ = V ? 2 : 3;
+    var fini = t >= 10.2;
+    return {
+      vertical: V, horizontal: !V, largeur: L.lw + (V ? 32 : 48), marge: V ? 16 : 24, W: L.lw, Hg: L.lh, vb: '0 0 ' + L.lw + ' ' + L.lh,
+      icone: V ? 32 : 40, tTitre: V ? 14 : 15, tSous: V ? 12 : 12.5, hJournal: nJ * 24,
+      mission: (metier === 'Commerce' ? 'Commerce' : metier) + ' · ' + ville + ' · pour ' + prenom,
+      pastille: fini ? { texte: 'Terminé', fond: '#E3AE55', encre: '#2E1F14' } : t < 0.2 ? { texte: 'Prête', fond: '#47341F', encre: '#E2D3C2' } : { texte: 'En cours', fond: '#47341F', encre: '#F0C67E' },
+      heure: vus.length ? vus[vus.length - 1][1] : '06:59',
+      aretes: aretes,
+      s1: noeud('s1', 0.2, 3.2, { attend: 'En attente', actif: 'Je lis… ' + n1 + ' annonces', fait: '36 annonces lues' }),
+      s2: noeud('s2', 0.6, 3.6, { attend: 'En attente', actif: 'Je lis… ' + n2 + ' annonces', fait: '92 annonces lues' }),
+      a: { cadre: style(L.a, ea), actif: ea === 'actif', sous: phraseA, progres: Math.round(100 * clamp((t - 2.2) / 4.4)) + '%' },
+      outils: outils,
+      f: noeud('f', 6.2, 8.2, { attend: 'Garde le meilleur', actif: 'Je trie les offres…', fait: '3 offres au-dessus' }),
+      w: noeud('w', 8.2, 10.2, { attend: 'Un message par jour', actif: 'J’écris à ' + prenom + '…', fait: 'Bip envoyé à ' + prenom }),
+      l: noeud('l', 8.2, 9.6, { attend: 'Sous 70 % : sans bip', actif: 'Je range les autres…', fait: 'Les autres, sans bip' }),
+      journal: vus.slice(-nJ).map((j, i, a) => ({ h: j[1], texte: j[2], encre: i === a.length - 1 ? '#FFFFFF' : '#A8977F' }))
+    };
+  }
+}
+</script>
+</body>
+</html>

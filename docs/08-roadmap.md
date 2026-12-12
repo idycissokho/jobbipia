@@ -5,7 +5,7 @@ Règles :
 - Chaque critère d'acceptation devient au moins un test, écrit **avant** le code (`05-tests.md`).
 - Cocher la case quand c'est fini et mettre à jour « État actuel » dans `CLAUDE.md`.
 - Une fonctionnalité marquée 🔒 attend une décision ou un accès d'Idy : demander avant de commencer.
-- Périmètre v1 : s'inscrire, voir les offres, recevoir une offre par mail ou WhatsApp. Rien d'autre.
+- Périmètre v1 : parler à Aïda, voir les offres (sans compte), recevoir une offre par WhatsApp ou mail. Rien d'autre.
 
 ---
 
@@ -134,6 +134,29 @@ Avancée par Idy le 11/12/2026 (« c'est l'innovation »). ADR 0005. Essayé con
 
 ### [ ] F19. Sources bloquées
 Emploi Dakar (accès refusé), EmploiSenegal.sn (pas de réponse) : **ne rien coder** tant que l'accès n'est pas accordé par écrit. Mettre à jour `docs/sources.md`.
+
+---
+
+## Phase 7. Aïda (ADR 0006, maquette `design/maquettes/aida/`)
+Avancée par Idy le 12/12/2026, avant F08 : c'est ce site-là qui sera mis en ligne.
+
+### [x] F20. Décisions et documents
+- **Critères** : ADR 0006 ; ADR 0003 et 0005 marquées en partie remplacées ; maquette copiée dans `design/maquettes/aida/` ; liens de la maquette à jour dans `CLAUDE.md`, `06-design-frontend.md` et `design/maquettes/README.md` ; F21 à F25 dans cette roadmap. Aucun code.
+
+### [ ] F21. API : recherche sans compte
+- **Critères** : `POST /recherche` avec métier (dans la liste), ville et années d'expérience, validation Pydantic stricte ; renvoie les 3 meilleures offres avec score, raisons, « à vérifier » et lien d'origine, calculés comme `GET /offres` (`recherche.py`, `comparaison.py`), sans texte complet ni `retrait_prevu_le` ; **aucune ligne créée en base, aucun cookie, rien de la demande dans les journaux** (tests) ; limite par IP (429 au-delà, test) ; schéma OpenAPI et types du site régénérés.
+
+### [ ] F22. API : le vrai flux du matin
+- **Critères** : table `passages` (migration Alembic) remplie à chaque `python -m jobbip.pipeline` : début, fin, annonces lues par site, écartées par raison, gardées ; `GET /activite` renvoie le dernier passage, sans donnée personnelle ; chiffres égaux à ceux du CSV du même lancement (test) ; un passage sans collecte (`--sans-collecte`) est noté comme tel ; sans passage, réponse vide et pas de chiffres inventés.
+
+### [ ] F23. API : compte créé avec le numéro WhatsApp
+- **Critères** : `POST /mission` avec prénom, profil, numéro (E.164) et accord horodaté, mail facultatif ; crée un compte **non confirmé** et une session, renvoie le code à envoyer sur WhatsApp ; le webhook existant pose `confirme_le` à la réception du code ; « LIEN » envoyé depuis un numéro confirmé renvoie un lien de connexion (15 min, usage unique, empreinte seule en base) et ne fait rien depuis un autre numéro ; **un numéro déjà confirmé ne change jamais de compte**, réponse identique qu'il existe ou non ; aucun bip à un compte non confirmé ; non confirmé effacé après 7 jours ; limites de débit ; `/security-review`.
+
+### [ ] F24. Site : page d'accueil et flux (`Accueil.dc.html`, `Flux.dc.html`)
+- **Critères** : composants `Aida` (portrait, « Agent IA », « en ligne », « écrit… »), `Bulle` et `Flux` (nœuds, liens animés, journal ; en largeur sur ordinateur, en hauteur sur téléphone ; sans animation avec `prefers-reduced-motion`) ; la nouvelle page d'accueil remplace l'ancienne et son formulaire ; le flux lit `/api/activite` ; nouvelles couleurs dans `globals.css` et test des couleurs étendu à `design/maquettes/aida/` ; textes mot pour mot ; capture 390 × 844 et 1280 de large comparées à la maquette ; axe sans erreur.
+
+### [ ] F25. Site : la discussion avec Aïda (`Main.dc.html`)
+- **Critères** : page `/aida` : questions avec boutons de réponse, recherche en direct (flux), 3 offres dans la discussion via `POST /recherche`, accord puis numéro WhatsApp via `POST /mission`, code à envoyer avec « Ouvrir WhatsApp » ; micro affiché avec « Bientôt », sans rien enregistrer ; ensuite menu du bas « Mes offres » et « Ma mission » ; détail d'une offre au style de la maquette avec « Postuler sur le site » (lien d'origine) ; tests e2e du parcours réécrits avec l'accord d'Idy ; tout reste utilisable au clavier et au lecteur d'écran (`aria-live` pour les messages d'Aïda).
 
 ---
 

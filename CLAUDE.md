@@ -6,7 +6,9 @@ Ce dossier est la racine du projet. Parler **français**, simplement et court, e
 Application web (PWA) pour **tous les chercheurs d'emploi du Sénégal, tous métiers**. Idy n'est pas l'utilisateur type.
 Les offres sont dispersées sur beaucoup de sites. Le système les récupère, les compare au profil de chaque utilisateur et le « bipe ».
 
-**Première version, rien de plus** : s'inscrire, voir les offres, recevoir une offre par mail ou WhatsApp. Pas de candidature à la place de l'utilisateur, pas de suivi de candidatures.
+**Première version, rien de plus** : parler à Aïda, voir les offres sans compte, recevoir une offre par WhatsApp ou mail. Pas de candidature à la place de l'utilisateur, pas de CV (« après », dit Idy), pas de suivi de candidatures.
+
+**Aïda** (ADR 0006) : l'agente du site, avec un visage et un prénom ; la personne doit sentir que quelqu'un cherche pour elle. L'étiquette « Agent IA » reste toujours visible : ne jamais faire croire que c'est une vraie personne. Ses réponses sont écrites d'avance (boutons), sans IA générative.
 
 ## Décisions prises
 - **Pas de n8n.** Moteur maison.
@@ -18,6 +20,7 @@ Les offres sont dispersées sur beaucoup de sites. Le système les récupère, l
 - Les offres sont collectées **une fois pour tous** ; seul le matching dépend du nombre d'utilisateurs.
 - Bip à partir de **70 %**, un message par jour au maximum. WhatsApp (API officielle Meta) est **l'innovation du projet, ne jamais le retirer** ; le mail prend le relais (ADR 0005).
 - L'utilisateur choisit son métier dans une liste ; un message doit dire le poste, la ville, la date limite, le score et ce qui manque.
+- **Pas d'inscription pour voir des offres** : rien n'est enregistré avant que la personne donne son accord et son numéro WhatsApp. Le compte se crée avec ce numéro ; **le mail est facultatif** ; on revient sur un autre téléphone en écrivant « LIEN » sur WhatsApp (ADR 0006).
 
 ## Collecte
 Voir `docs/sources.md`. Respecter robots.txt et les conditions de chaque site, espacer les requêtes, garder le lien vers l'annonce d'origine. Ne pas contourner un refus d'accès : demander l'autorisation.
@@ -36,19 +39,20 @@ Voir `docs/sources.md`. Respecter robots.txt et les conditions de chaque site, e
 - Fait (F05) : PostgreSQL 17 en local (`compose.yaml`, port 5434, ADR 0002), tables par Alembic (`backend/migrations/`), dépôt `persistance/depots.py`. `python -m jobbip.pipeline` enregistre les offres « prête » ; les autres passent en `active = false`, jamais supprimées. `retrait_prevu_le` (date du site) ne doit **jamais** être montrée. Tests d'intégration : `docker compose -f compose.test.yaml up -d --wait`, puis `pytest`.
 - Fait (F06) : dictionnaire complété par la table `expressions`. Ajouter une expression : `python -m jobbip.expressions ajouter "agent de quai" logistique`. Les lignes « code » suivent `METIERS` à chaque lancement, celles d'Idy (« manuel ») ne sont jamais effacées, celles de Groq ne servent qu'une fois validées par Idy. Base en panne : le dictionnaire du code sert pour le CSV et la base n'est pas modifiée.
 - F07 (Groq) est **repoussée** (décision d'Idy) : presque aucune annonce à lui faire lire pour l’instant.
-- Fait (F09) : API d'inscription et de connexion (`jobbip/api/`, `python -m jobbip.api`, port 8010), lien magique par mail, pas de mot de passe (ADR 0003). Mail obligatoire, WhatsApp en F17. **Aucun bip à un compte dont `confirme_le` est vide.** Une route privée prend `UtilisateurConnecte` (l'identifiant vient de la session). En local, Mailpit reçoit les mails (http://127.0.0.1:8025).
+- Fait (F09) : API d'inscription et de connexion (`jobbip/api/`, `python -m jobbip.api`, port 8010), lien magique par mail, pas de mot de passe (ADR 0003). Mail obligatoire à l'époque ; facultatif depuis l'ADR 0006 (F23). **Aucun bip à un compte dont `confirme_le` est vide.** Une route privée prend `UtilisateurConnecte` (l'identifiant vient de la session). En local, Mailpit reçoit les mails (http://127.0.0.1:8025).
 - Fait (F10) : `GET/PUT/DELETE /profil`, `GET /offres` et `GET /offres/{id}`. Raisons en français dans `domaine/comparaison.py` : « il manque » = demandé par l'annonce, « à vérifier » = non précisé ; ne rien y déduire du titre. Le score se calcule avec les faits gardés en base (`matching.lire()`, `Faits`), donc avec le dictionnaire complété. Ni le texte complet de l'annonce ni `retrait_prevu_le` ne sortent de l'API.
 - Fait (F12) : socle du site dans `frontend/` (Next.js 16, TypeScript 5.9 car eslint-config-next refuse la 7, CSS Modules, ADR 0004). Le navigateur appelle `/api/…`, transmis à FastAPI ; tout passe par `lib/api.ts`. Après un changement de l'API : `python -m jobbip.api.schema`, puis `npm run types`. Vérifications : `npm run lint && npm run typecheck && npm test && npm run e2e`.
 - Fait (F11, F17) : bips automatiques (`jobbip/bipeur/`), lancés par `python -m jobbip.pipeline` (`--sans-bips` pour ne rien envoyer). Réservation en base avant l'envoi ; un échec incertain n'est jamais refait. Numéro confirmé par un code que la personne envoie elle-même. Les six variables de `bipeur/messages.py` suivent le modèle `bip_offre` validé par Meta (`docs/whatsapp.md`). Jamais essayé contre le vrai Meta.
 - Fait (F13 à F16) : accueil, connexion, offres et détail, profil, signalement, dernière liste hors ligne (`public/sw.js`, jamais `/api`). `SITES_LUS` (`lib/choix.ts`) doit suivre `SITES` (un test le vérifie). Le téléphone oublie tout dès que la session finit ou change (`lib/session.ts`).
 - **Attend Idy** : compte Meta et modèle validé, fournisseur de mail, hébergement (F08, `docs/mise-en-ligne.md`), accords écrits des sites.
-- À faire ensuite : mise en ligne (F08), puis autres sources (F18, F19) et Groq (F07).
+- Fait (F20) : maquette Aïda validée et copiée dans `design/maquettes/aida/`, ADR 0006, F21 à F25 dans la roadmap.
+- À faire ensuite : Aïda (F21 à F25), puis mise en ligne (F08), autres sources (F18, F19) et Groq (F07).
 
 ## Règles
 - Les clés vont dans `.env`, jamais dans le code ni dans la conversation.
 - Lancer `pytest` dans `backend/` après chaque changement du moteur.
 - Design : couleurs brun #2E1F14, or #E3AE55, bronze #A8732F (texte sur blanc : #85561C), or clair #F0C67E ; police Lexend ; jamais de texte or sur blanc. Idy est très exigeant sur le design et aime la version mobile telle quelle.
-- Maquette en ligne : https://claude.ai/artifact/AYRiZrEr4xsvaEVWHjF93Z
+- Maquette en ligne : https://claude.ai/artifact/P4wVnJ5Rk7kdbUwFQzw1Fe (Aïda, sources dans `design/maquettes/aida/`). L'ancienne, celle du site actuel : https://claude.ai/artifact/AYRiZrEr4xsvaEVWHjF93Z
 
 ## Comment travailler (Claude Code)
 Tu te comportes en **architecte logiciel** : tu réfléchis avant de coder, tu respectes l'architecture décidée, tu écris les tests d'abord, tu livres du code propre, sûr et rapide. Le projet se construit **une fonctionnalité à la fois**, dans l'ordre de la roadmap.

@@ -1,0 +1,119 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<title>JobBip IA, page d’accueil</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Lexend:wght@300;400;500;600;700&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+a{color:#85561C}a:hover{color:#2E1F14}
+button:focus-visible,input:focus-visible,a:focus-visible{outline:3px solid #F0C67E;outline-offset:2px}
+.jb-grille{background-color:#2E1F14;background-image:radial-gradient(#4A3727 1.2px,transparent 1.2px);background-size:22px 22px}
+.jb-flux{stroke-dasharray:7 7;animation:jb-flux .55s linear infinite}@keyframes jb-flux{to{stroke-dashoffset:-14}}
+.jb-paquet{offset-rotate:0deg;animation:jb-paquet 1.3s cubic-bezier(.5,0,.5,1) infinite}@keyframes jb-paquet{from{offset-distance:0%}to{offset-distance:100%}}
+.jb-tourne{animation:jb-tourne .9s linear infinite}@keyframes jb-tourne{to{transform:rotate(360deg)}}
+.jb-onde{animation:jb-onde 1.8s ease-out infinite}@keyframes jb-onde{0%{transform:scale(1);opacity:.8}100%{transform:scale(1.5);opacity:0}}
+.jb-pt{animation:jb-pt .9s ease-in-out infinite alternate}@keyframes jb-pt{from{opacity:.25}to{opacity:1}}
+.jb-vient{animation:jb-vient .35s ease-out both}@keyframes jb-vient{from{transform:translateY(10px);opacity:0}to{transform:none;opacity:1}}
+.jb-etoile{transform-box:fill-box;transform-origin:center;animation:jb-etoile 2.4s ease-in-out infinite}@keyframes jb-etoile{0%,100%{transform:rotate(-8deg)}50%{transform:rotate(14deg) scale(1.1)}}
+@media (prefers-reduced-motion:reduce){.jb-paquet,.jb-onde{display:none}.jb-flux,.jb-tourne,.jb-pt,.jb-vient,.jb-etoile{animation:none}}
+</style>
+
+<style>
+.jb-large{display:flex}.jb-etroit{display:none}
+@media (max-width:1200px){.jb-large{display:none}.jb-etroit{display:flex}}
+@media (max-width:700px){.jb-nav{display:none!important}.jb-etroit{margin:0 -24px;border-radius:0!important;border:0!important}}
+</style>
+</helmet>
+<div style="width: 100%; font-family: Lexend, Verdana, sans-serif; color: #2E1F14; background: #FFFFFF">
+
+<div class="jb-grille" style="color: #FFFFFF">
+<header style="max-width: 1200px; margin: 0 auto; padding: 20px 24px; display: flex; align-items: center; gap: 24px">
+<a href="#haut" style="flex: none; white-space: nowrap; display: flex; align-items: center; gap: 10px; color: #FFFFFF; text-decoration: none"><svg width="34" height="34" viewBox="0 0 256 256" aria-hidden="true"><path d="M139 133A25 25 0 0 1 189 133V171A71 71 0 0 1 47 171A25 25 0 0 1 97 171A21 21 0 0 0 139 171Z" fill="#E3AE55"></path><path class="jb-etoile" d="M159.02 11.14Q164 2 168.98 11.14L177.33 26.45Q179.58 30.56 184.18 31.42L201.32 34.63Q211.55 36.55 204.4 44.11L192.42 56.78Q189.2 60.19 189.81 64.83L192.05 82.13Q193.39 92.45 183.98 87.99L168.23 80.51Q164 78.5 159.77 80.51L144.02 87.99Q134.61 92.45 135.95 82.13L138.19 64.83Q138.8 60.19 135.58 56.78L123.6 44.11Q116.45 36.55 126.68 34.63L143.82 31.42Q148.42 30.56 150.67 26.45Z" fill="#FFFFFF"></path></svg><strong style="font-size: 19px; font-weight: 600">JobBip IA</strong></a>
+<nav class="jb-nav" aria-label="Sections" style="flex: 1; display: flex; gap: 22px; font-size: 15px; flex-wrap: wrap"><a href="#flux" style="color: #E2D3C2; text-decoration: none">Comment elle travaille</a><a href="#regles" style="color: #E2D3C2; text-decoration: none">Ses règles</a></nav>
+<a href="Main.dc.html" style="flex: none; white-space: nowrap; margin-left: auto; height: 46px; padding: 0 20px; border-radius: 12px; background: #E3AE55; color: #2E1F14; font-size: 15px; font-weight: 600; text-decoration: none; display: flex; align-items: center">Chercher avec Aïda</a>
+</header>
+
+<section id="haut" style="max-width: 1200px; margin: 0 auto; padding: 48px 24px 40px; display: flex; flex-wrap: wrap; align-items: center; gap: 48px">
+<div style="flex: 999 1 520px; min-width: 0; display: flex; flex-direction: column; gap: 22px">
+<span style="align-self: flex-start; display: flex; align-items: center; gap: 8px; font-size: 13px; font-weight: 600; padding: 6px 12px; border-radius: 999px; background: #47341F; color: #F0C67E"><span style="width: 8px; height: 8px; border-radius: 50%; background: #F0C67E"></span>Agent IA · gratuit · sans inscription</span>
+<h1 style="margin: 0; font-size: clamp(38px, 5.4vw, 64px); line-height: 1.05; font-weight: 600; letter-spacing: -0.03em">Ne cherche plus seul.<br>Aïda cherche un emploi pour toi.</h1>
+<p style="margin: 0; max-width: 560px; font-size: 19px; line-height: 1.55; color: #E2D3C2">Chaque matin, Aïda lit les offres des sites d’emploi du Sénégal, écarte les fausses, compare les autres à ton profil et t’écrit sur WhatsApp quand une offre te va. Tu n’as qu’à lui parler.</p>
+<div style="display: flex; flex-wrap: wrap; gap: 12px">
+<a href="Main.dc.html" style="height: 58px; padding: 0 26px; border-radius: 16px; background: #E3AE55; color: #2E1F14; font-size: 17px; font-weight: 600; text-decoration: none; display: flex; align-items: center; gap: 10px">Chercher un emploi avec Aïda <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#2E1F14" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"></path></svg></a>
+<a href="#flux" style="height: 58px; padding: 0 24px; border-radius: 16px; border: 1.5px solid #5A4532; color: #FFFFFF; font-size: 16px; font-weight: 500; text-decoration: none; display: flex; align-items: center">La regarder travailler</a>
+</div>
+</div>
+<div style="flex: 1 1 340px; max-width: 420px; display: flex; flex-direction: column; gap: 10px; padding: 22px; border-radius: 24px; background: #F3ECE4; color: #2E1F14; box-shadow: 0 30px 60px rgba(0,0,0,.35)">
+<div style="display: flex; align-items: center; gap: 12px; padding-bottom: 12px; border-bottom: 1px solid #E4DCD3"><div style="position: relative; width: 48px; height: 48px"><svg width="48" height="48" viewBox="0 0 64 64" aria-hidden="true" style="display: block; border-radius: 50%"><circle cx="32" cy="32" r="32" fill="#F0C67E"></circle><path d="M10 66c2-13 11-19.5 22-19.5S52 53 54 66z" fill="#2E1F14"></path><path d="M26 47.5l6 7 6-7z" fill="#E3AE55"></path><rect x="27.5" y="38" width="9" height="10" rx="4" fill="#85561C"></rect><ellipse cx="32" cy="31" rx="10.5" ry="12.5" fill="#A8732F"></ellipse><path d="M20.5 30c-1.5-11 4.5-18.5 11.5-18.5S45 19 43.5 30c-2.5-5.5-6.5-8-11.5-8s-9 2.5-11.5 8z" fill="#2E1F14"></path><path d="M24 14.5c5-6.5 15-6.5 19.5-.5-5.5-1.5-13-1.8-19.5.5z" fill="#E3AE55"></path><circle cx="42.5" cy="13.5" r="3.6" fill="#E3AE55"></circle><ellipse cx="28" cy="32" rx="1.3" ry="1.6" fill="#2E1F14"></ellipse><ellipse cx="36" cy="32" rx="1.3" ry="1.6" fill="#2E1F14"></ellipse><path d="M28.6 37.2Q32 40.2 35.4 37.2" fill="none" stroke="#2E1F14" stroke-width="1.4" stroke-linecap="round"></path><circle cx="21.6" cy="35.5" r="1.7" fill="#E3AE55"></circle><circle cx="42.4" cy="35.5" r="1.7" fill="#E3AE55"></circle></svg><span style="position: absolute; right: 0; bottom: 0; width: 12px; height: 12px; border-radius: 50%; background: #E3AE55; border: 2px solid #F3ECE4"></span></div><div style="display: flex; flex-direction: column; gap: 2px"><strong style="font-size: 16px; font-weight: 600">Aïda</strong><span style="font-size: 13px; color: #66564A">Agent IA · en ligne</span></div></div>
+<p style="margin: 0; align-self: flex-start; max-width: 85%; background: #FFFFFF; padding: 11px 14px; border-radius: 18px 18px 18px 6px; font-size: 15px; line-height: 1.45">Salut ! Moi c’est Aïda. Tu cherches quel travail ?</p>
+<p style="margin: 0; align-self: flex-end; background: #2E1F14; color: #FFFFFF; padding: 11px 14px; border-radius: 18px 18px 6px 18px; font-size: 15px">Commercial, à Dakar</p>
+<p style="margin: 0; align-self: flex-start; max-width: 85%; background: #FFFFFF; padding: 11px 14px; border-radius: 18px 18px 18px 6px; font-size: 15px; line-height: 1.45">C’est noté. Je lis les sites demain à 7 h et je t’écris dès qu’une offre te va.</p>
+<p style="margin: 0; align-self: flex-start; background: #FFFFFF; padding: 13px 16px; border-radius: 18px 18px 18px 6px; display: flex; gap: 5px" aria-label="Aïda écrit"><span class="jb-pt" style="width: 8px; height: 8px; border-radius: 50%; background: #85561C"></span><span class="jb-pt" style="width: 8px; height: 8px; border-radius: 50%; background: #85561C; animation-delay: .3s"></span><span class="jb-pt" style="width: 8px; height: 8px; border-radius: 50%; background: #85561C; animation-delay: .6s"></span></p>
+</div>
+</section>
+
+<section id="flux" style="max-width: 1200px; margin: 0 auto; padding: 24px 24px 72px; display: flex; flex-direction: column; gap: 20px">
+<div style="display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 16px"><div style="display: flex; flex-direction: column; gap: 8px"><span style="font-size: 14px; font-weight: 600; color: #F0C67E">En direct, chaque matin à 7 h</span><h2 style="margin: 0; font-size: clamp(28px, 3.4vw, 40px); line-height: 1.15; font-weight: 600; letter-spacing: -0.02em">Regarde-la travailler.</h2></div><p style="margin: 0; max-width: 460px; font-size: 16px; line-height: 1.5; color: #E2D3C2">Chaque annonce passe par les mêmes étapes. Rien n’est caché : tu vois d’où vient l’offre et pourquoi Aïda la garde.</p></div>
+<div class="jb-large" style="border-radius: 24px; border: 1px solid #47341F; overflow: hidden; justify-content: center"><dc-import name="Flux" sens="horizontal" metier="Commerce" prenom="Awa" ville="Dakar" hint-size="1128px,640px"></dc-import></div>
+<div class="jb-etroit" style="border-radius: 24px; border: 1px solid #47341F; overflow: hidden; justify-content: center"><dc-import name="Flux" sens="vertical" metier="Commerce" prenom="Awa" ville="Dakar" hint-size="390px,660px"></dc-import></div>
+</section>
+</div>
+
+<section style="max-width: 1200px; margin: 0 auto; padding: 80px 24px; display: flex; flex-direction: column; gap: 32px">
+<h2 style="margin: 0; max-width: 720px; font-size: clamp(28px, 3.4vw, 40px); line-height: 1.15; font-weight: 600; letter-spacing: -0.02em">Le travail que tu faisais seul, Aïda le fait pour toi.</h2>
+<div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 16px">
+<article style="padding: 26px; border-radius: 20px; background: #F3ECE4; display: flex; flex-direction: column; gap: 12px"><span style="width: 48px; height: 48px; border-radius: 14px; background: #2E1F14; display: flex; align-items: center; justify-content: center"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#F0C67E" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"></circle><path d="M3 12h18M12 3c3.2 3.6 3.2 14.4 0 18M12 3c-3.2 3.6-3.2 14.4 0 18"></path></svg></span><h3 style="margin: 0; font-size: 20px; font-weight: 600">Elle lit les sites</h3><p style="margin: 0; font-size: 16px; line-height: 1.5; color: #66564A">Liggeybi et Expat-Dakar, chaque matin. Toi, tu n’ouvres plus dix onglets.</p></article>
+<article style="padding: 26px; border-radius: 20px; background: #F3ECE4; display: flex; flex-direction: column; gap: 12px"><span style="width: 48px; height: 48px; border-radius: 14px; background: #2E1F14; display: flex; align-items: center; justify-content: center"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#F0C67E" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6z"></path><path d="M9 12l2 2 4-4"></path></svg></span><h3 style="margin: 0; font-size: 20px; font-weight: 600">Elle trie pour toi</h3><p style="margin: 0; font-size: 16px; line-height: 1.5; color: #66564A">Mauvais métier, trop loin, argent demandé : écarté. Il ne reste que ce qui te ressemble.</p></article>
+<article style="padding: 26px; border-radius: 20px; background: #F3ECE4; display: flex; flex-direction: column; gap: 12px"><span style="width: 48px; height: 48px; border-radius: 14px; background: #2E1F14; display: flex; align-items: center; justify-content: center"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#F0C67E" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 19l1.3-3.6A7.5 7.5 0 1 1 9 18.2z"></path><path d="M9 11h6"></path></svg></span><h3 style="margin: 0; font-size: 20px; font-weight: 600">Elle t’écrit sur WhatsApp</h3><p style="margin: 0; font-size: 16px; line-height: 1.5; color: #66564A">Le poste, la ville, la date limite, ton score et ce qui manque. Tu décides en un regard.</p></article>
+</div>
+</section>
+
+<section style="background: #F3ECE4">
+<div style="max-width: 1200px; margin: 0 auto; padding: 80px 24px; display: flex; flex-wrap: wrap; align-items: center; gap: 48px">
+<div style="flex: 999 1 420px; display: flex; flex-direction: column; gap: 16px"><span style="font-size: 14px; font-weight: 600; color: #85561C">Son message, le matin</span><h2 style="margin: 0; font-size: clamp(28px, 3.4vw, 40px); line-height: 1.15; font-weight: 600; letter-spacing: -0.02em">Elle t’écrit comme une amie qui t’a trouvé une piste.</h2><p style="margin: 0; max-width: 520px; font-size: 17px; line-height: 1.55; color: #66564A">Un seul message par jour au plus, avec tout ce qu’il faut pour décider. Tu réponds « Pas pour moi », elle comprend et cherche mieux demain.</p></div>
+<div style="flex: 1 1 320px; max-width: 380px; background: #FFFFFF; border-radius: 20px; overflow: hidden; box-shadow: 0 20px 50px rgba(46,31,20,.15)">
+<div style="padding: 18px; display: flex; flex-direction: column; gap: 8px; font-size: 15px; line-height: 1.45"><span style="display: flex; align-items: center; gap: 10px; padding-bottom: 10px; border-bottom: 1px solid #E4DCD3"><svg width="32" height="32" viewBox="0 0 64 64" aria-hidden="true" style="display: block; border-radius: 50%"><circle cx="32" cy="32" r="32" fill="#F0C67E"></circle><path d="M10 66c2-13 11-19.5 22-19.5S52 53 54 66z" fill="#2E1F14"></path><path d="M26 47.5l6 7 6-7z" fill="#E3AE55"></path><rect x="27.5" y="38" width="9" height="10" rx="4" fill="#85561C"></rect><ellipse cx="32" cy="31" rx="10.5" ry="12.5" fill="#A8732F"></ellipse><path d="M20.5 30c-1.5-11 4.5-18.5 11.5-18.5S45 19 43.5 30c-2.5-5.5-6.5-8-11.5-8s-9 2.5-11.5 8z" fill="#2E1F14"></path><path d="M24 14.5c5-6.5 15-6.5 19.5-.5-5.5-1.5-13-1.8-19.5.5z" fill="#E3AE55"></path><circle cx="42.5" cy="13.5" r="3.6" fill="#E3AE55"></circle><ellipse cx="28" cy="32" rx="1.3" ry="1.6" fill="#2E1F14"></ellipse><ellipse cx="36" cy="32" rx="1.3" ry="1.6" fill="#2E1F14"></ellipse><path d="M28.6 37.2Q32 40.2 35.4 37.2" fill="none" stroke="#2E1F14" stroke-width="1.4" stroke-linecap="round"></path><circle cx="21.6" cy="35.5" r="1.7" fill="#E3AE55"></circle><circle cx="42.4" cy="35.5" r="1.7" fill="#E3AE55"></circle></svg><strong style="font-weight: 600">JobBip IA · Aïda</strong></span><span style="font-weight: 600">Bip ! Une offre pour toi, Awa.</span><strong style="font-size: 19px; font-weight: 600; line-height: 1.3">Commercial terrain</strong><span>Exemple SARL, Dakar<br>Date limite : 20 décembre</span><span>Elle te correspond à <strong>82 %</strong>.<br>Il te manque : permis B.</span></div>
+<div style="display: flex; border-top: 1px solid #E4DCD3"><a href="Main.dc.html" style="flex: 1; height: 50px; display: flex; align-items: center; justify-content: center; color: #85561C; font-weight: 600; text-decoration: none; border-right: 1px solid #E4DCD3">Voir l’offre</a><a href="Main.dc.html" style="flex: 1; height: 50px; display: flex; align-items: center; justify-content: center; color: #85561C; font-weight: 600; text-decoration: none">Pas pour moi</a></div>
+</div>
+</div>
+</section>
+
+<section id="regles" style="max-width: 1200px; margin: 0 auto; padding: 80px 24px; display: flex; flex-direction: column; gap: 32px">
+<h2 style="margin: 0; font-size: clamp(28px, 3.4vw, 40px); line-height: 1.15; font-weight: 600; letter-spacing: -0.02em">Ses règles. Elle ne les casse jamais.</h2>
+<div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 16px">
+<div style="padding: 22px; border-radius: 18px; border: 1.5px solid #E4DCD3; display: flex; flex-direction: column; gap: 10px"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#85561C" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"></circle><path d="M3 12h18M12 3c3.2 3.6 3.2 14.4 0 18M12 3c-3.2 3.6-3.2 14.4 0 18"></path></svg><strong style="font-size: 17px; font-weight: 600">Annonces publiques</strong><span style="font-size: 15px; line-height: 1.5; color: #66564A">Elle ne lit que ce que les sites publient, et garde le lien vers l’annonce.</span></div>
+<div style="padding: 22px; border-radius: 18px; border: 1.5px solid #E4DCD3; display: flex; flex-direction: column; gap: 10px"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#85561C" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6z"></path><path d="M9 12l2 2 4-4"></path></svg><strong style="font-size: 17px; font-weight: 600">Jamais d’argent</strong><span style="font-size: 15px; line-height: 1.5; color: #66564A">Une offre qui demande de payer un dossier ne t’arrive jamais.</span></div>
+<div style="padding: 22px; border-radius: 18px; border: 1.5px solid #E4DCD3; display: flex; flex-direction: column; gap: 10px"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#85561C" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"></circle><path d="M12 7v5l3 2"></path></svg><strong style="font-size: 17px; font-weight: 600">Une fois par jour</strong><span style="font-size: 15px; line-height: 1.5; color: #66564A">Au plus un message par jour. Réponds STOP et elle arrête.</span></div>
+<div style="padding: 22px; border-radius: 18px; border: 1.5px solid #E4DCD3; display: flex; flex-direction: column; gap: 10px"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#85561C" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="8" r="4"></circle><path d="M4 21c1-4 4-6 8-6s7 2 8 6"></path></svg><strong style="font-size: 17px; font-weight: 600">C’est toi qui décides</strong><span style="font-size: 15px; line-height: 1.5; color: #66564A">Elle ne postule jamais à ta place. Elle te montre, tu choisis.</span></div>
+</div>
+</section>
+
+<section style="max-width: 1200px; margin: 0 auto; padding: 0 24px 80px">
+<div style="padding: 26px 28px; border-radius: 20px; background: #2E1F14; color: #FFFFFF; display: flex; flex-wrap: wrap; align-items: center; gap: 18px"><span style="flex: none; width: 56px; height: 56px; border-radius: 50%; background: #47341F; display: flex; align-items: center; justify-content: center"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="#F0C67E" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3"></rect><path d="M5.5 11a6.5 6.5 0 0 0 13 0M12 17.5V21"></path></svg></span><div style="flex: 1 1 300px; display: flex; flex-direction: column; gap: 4px"><strong style="font-size: 19px; font-weight: 600">Bientôt : parle-lui à voix haute</strong><span style="font-size: 15px; line-height: 1.5; color: #E2D3C2">Pas besoin d’écrire. Tu dis ce que tu cherches, en français ou en wolof, et Aïda s’en occupe.</span></div><span style="font-size: 13px; font-weight: 600; padding: 6px 12px; border-radius: 999px; background: #47341F; color: #F0C67E">Bientôt</span></div>
+</section>
+
+<section style="background: #E3AE55">
+<div style="max-width: 1200px; margin: 0 auto; padding: 64px 24px; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 24px">
+<div style="display: flex; align-items: center; gap: 18px"><svg width="72" height="72" viewBox="0 0 64 64" aria-hidden="true" style="display: block; border-radius: 50%"><circle cx="32" cy="32" r="32" fill="#F0C67E"></circle><path d="M10 66c2-13 11-19.5 22-19.5S52 53 54 66z" fill="#2E1F14"></path><path d="M26 47.5l6 7 6-7z" fill="#E3AE55"></path><rect x="27.5" y="38" width="9" height="10" rx="4" fill="#85561C"></rect><ellipse cx="32" cy="31" rx="10.5" ry="12.5" fill="#A8732F"></ellipse><path d="M20.5 30c-1.5-11 4.5-18.5 11.5-18.5S45 19 43.5 30c-2.5-5.5-6.5-8-11.5-8s-9 2.5-11.5 8z" fill="#2E1F14"></path><path d="M24 14.5c5-6.5 15-6.5 19.5-.5-5.5-1.5-13-1.8-19.5.5z" fill="#E3AE55"></path><circle cx="42.5" cy="13.5" r="3.6" fill="#E3AE55"></circle><ellipse cx="28" cy="32" rx="1.3" ry="1.6" fill="#2E1F14"></ellipse><ellipse cx="36" cy="32" rx="1.3" ry="1.6" fill="#2E1F14"></ellipse><path d="M28.6 37.2Q32 40.2 35.4 37.2" fill="none" stroke="#2E1F14" stroke-width="1.4" stroke-linecap="round"></path><circle cx="21.6" cy="35.5" r="1.7" fill="#E3AE55"></circle><circle cx="42.4" cy="35.5" r="1.7" fill="#E3AE55"></circle></svg><h2 style="margin: 0; font-size: clamp(26px, 3vw, 36px); line-height: 1.2; font-weight: 600; letter-spacing: -0.02em">Aïda commence demain à 7 h.<br>Tu lui donnes ta mission ?</h2></div>
+<a href="Main.dc.html" style="height: 58px; padding: 0 26px; border-radius: 16px; background: #2E1F14; color: #FFFFFF; font-size: 17px; font-weight: 600; text-decoration: none; display: flex; align-items: center; gap: 10px">Chercher un emploi avec Aïda <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#FFFFFF" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"></path></svg></a>
+</div>
+</section>
+
+<footer style="background: #2E1F14; color: #E2D3C2">
+<div style="max-width: 1200px; margin: 0 auto; padding: 32px 24px; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 16px; font-size: 14px"><span style="display: flex; align-items: center; gap: 10px; color: #FFFFFF"><svg width="28" height="28" viewBox="0 0 256 256" aria-hidden="true"><path d="M139 133A25 25 0 0 1 189 133V171A71 71 0 0 1 47 171A25 25 0 0 1 97 171A21 21 0 0 0 139 171Z" fill="#E3AE55"></path><path class="jb-etoile" d="M159.02 11.14Q164 2 168.98 11.14L177.33 26.45Q179.58 30.56 184.18 31.42L201.32 34.63Q211.55 36.55 204.4 44.11L192.42 56.78Q189.2 60.19 189.81 64.83L192.05 82.13Q193.39 92.45 183.98 87.99L168.23 80.51Q164 78.5 159.77 80.51L144.02 87.99Q134.61 92.45 135.95 82.13L138.19 64.83Q138.8 60.19 135.58 56.78L123.6 44.11Q116.45 36.55 126.68 34.63L143.82 31.42Q148.42 30.56 150.67 26.45Z" fill="#FFFFFF"></path></svg><strong style="font-weight: 600">JobBip IA</strong></span><span>Les offres viennent de Liggeybi et Expat-Dakar. Chaque offre garde le lien vers son annonce.</span></div>
+</footer>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1280,"height":3300}}'>
+class Component extends DCLogic {
+  renderVals() { return {}; }
+}
+</script>
+</body>
+</html>
