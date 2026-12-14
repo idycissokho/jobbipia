@@ -1,0 +1,15 @@
+<link href="https://fonts.googleapis.com/css2?family=Lexend:wght@300;400;500;600;700&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+a{color:#85561C}a:hover{color:#2E1F14}
+button:focus-visible,input:focus-visible,a:focus-visible{outline:3px solid #F0C67E;outline-offset:2px}
+.jb-grille{background-color:#2E1F14;background-image:radial-gradient(#4A3727 1.2px,transparent 1.2px);background-size:22px 22px}
+.jb-flux{stroke-dasharray:7 7;animation:jb-flux .55s linear infinite}@keyframes jb-flux{to{stroke-dashoffset:-14}}
+.jb-paquet{offset-rotate:0deg;animation:jb-paquet 1.3s cubic-bezier(.5,0,.5,1) infinite}@keyframes jb-paquet{from{offset-distance:0%}to{offset-distance:100%}}
+.jb-tourne{animation:jb-tourne .9s linear infinite}@keyframes jb-tourne{to{transform:rotate(360deg)}}
+.jb-onde{animation:jb-onde 1.8s ease-out infinite}@keyframes jb-onde{0%{transform:scale(1);opacity:.8}100%{transform:scale(1.5);opacity:0}}
+.jb-pt{animation:jb-pt .9s ease-in-out infinite alternate}@keyframes jb-pt{from{opacity:.25}to{opacity:1}}
+.jb-vient{animation:jb-vient .35s ease-out both}@keyframes jb-vient{from{transform:translateY(10px);opacity:0}to{transform:none;opacity:1}}
+.jb-etoile{transform-box:fill-box;transform-origin:center;animation:jb-etoile 2.4s ease-in-out infinite}@keyframes jb-etoile{0%,100%{transform:rotate(-8deg)}50%{transform:rotate(14deg) scale(1.1)}}
+@media (prefers-reduced-motion:reduce){.jb-paquet,.jb-onde{display:none}.jb-flux,.jb-tourne,.jb-pt,.jb-vient,.jb-etoile{animation:none}}
+</style>

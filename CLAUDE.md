@@ -2,6 +2,8 @@
 
 Ce dossier est la racine du projet. Parler **français**, simplement et court, en tutoyant Idy (Dakar, développeur backend : Spring Boot, FastAPI, PostgreSQL, React).
 
+**Pour reprendre le travail** (autre machine, nouvelle session) : lire d'abord `docs/contexte.md`, l'histoire des discussions avec Claude et la prochaine étape.
+
 ## Le produit
 Application web (PWA) pour **tous les chercheurs d'emploi du Sénégal, tous métiers**. Idy n'est pas l'utilisateur type.
 Les offres sont dispersées sur beaucoup de sites. Le système les récupère, les compare au profil de chaque utilisateur et le « bipe ».
@@ -79,6 +81,7 @@ Pour chaque fonctionnalité, la commande `/feature F0X` déroule la méthode :
 | `docs/architecture.drawio` | schéma C4 de l'architecture |
 | `docs/sources.md` | état des sites d'offres |
 | `docs/decisions/` | décisions d'architecture (ADR) |
+| `docs/contexte.md` | toujours en début de session : où on en est, ce qui s'est dit avec Claude |
 
 ### Interdits
 - Coder hors du périmètre v1 (CV, candidatures, suivi) même si la maquette les montre.
