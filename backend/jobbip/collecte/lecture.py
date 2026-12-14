@@ -7,6 +7,8 @@ from datetime import date
 from typing import Any
 from urllib.parse import urljoin, urlsplit
 
+from jobbip.matching import norm
+
 MOIS = [
     "janvier", "février", "mars", "avril", "mai", "juin",
     "juillet", "août", "septembre", "octobre", "novembre", "décembre",
@@ -22,13 +24,20 @@ def texte(h: str) -> str:
     return "\n".join(ligne for ligne in lignes if ligne)
 
 
+NUMERO_MOIS = {norm(m): n for n, m in enumerate(MOIS, 1)}
+
+
 def date_fr(t: str) -> str | None:
-    """« 10 décembre 2026 » -> « 2026-12-10 » ; None si la date est illisible ou impossible."""
-    m = re.search(r"(\d{1,2})\s+(\w+)\s+(\d{4})", t)
-    if not m or m[2].lower() not in MOIS:
+    """« 1er décembre 2026 », « 1 decembre 2026 », « 01/12/2026 » -> « 2026-12-01 ».
+
+    None si la date est illisible ou impossible.
+    """
+    m = re.search(r"\b(\d{1,2})(?:er)? ([a-z]+|\d{1,2}) (\d{4})\b", norm(t))
+    if not m:
         return None
+    mois = int(m[2]) if m[2].isdigit() else NUMERO_MOIS.get(m[2])
     try:
-        return date(int(m[3]), MOIS.index(m[2].lower()) + 1, int(m[1])).isoformat()
+        return date(int(m[3]), mois, int(m[1])).isoformat() if mois else None
     except ValueError:
         return None
 

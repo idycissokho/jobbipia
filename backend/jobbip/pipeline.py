@@ -51,7 +51,8 @@ def raisons(annonce: Annonce, aujourd_hui: date, lexique: Lexique = LEXIQUE) -> 
     """Pourquoi cette annonce ne peut pas entrer dans le CSV ; liste vide si elle est vraie et complète."""
     _, ecartees = traiter([annonce], aujourd_hui, lexique)
     manques = [f"champ manquant : {m}" if m in OBLIGATOIRES else m for _, motifs in ecartees for m in motifs]
-    return manques + anomalies(collecte.vers_offre(annonce))
+    # `anomalies` : ce que la collecte a vu (date illisible, contrats différents entre liste et fiche)
+    return manques + anomalies(collecte.vers_offre(annonce)) + list(annonce.get("anomalies", []))
 
 
 def tableau_fiable(fiables: list[Annonce], aujourd_hui: date, lexique: Lexique = LEXIQUE) -> list[dict[str, Any]]:

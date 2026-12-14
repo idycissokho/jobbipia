@@ -24,3 +24,4 @@ class Fiche(TypedDict, total=False):
     limite: str | None  # AAAA-MM-JJ
     type: str | None
     texte: Required[str]
+    anomalies: list[str]  # ce qui empêche de croire l'offre, vu à la lecture ; le contrôle l'écarte du CSV

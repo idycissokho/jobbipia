@@ -1,6 +1,7 @@
 """Collecteur Liggeybi, sur des copies réduites de ses pages (tests/fixtures/liggeybi)."""
 
 import re
+from collections.abc import Callable
 from pathlib import Path
 
 import pytest
@@ -113,10 +114,49 @@ def test_ville_avant_la_virgule_et_valeurs_absentes_laissees_vides(liggeybi: Lig
     }
 
 
-@pytest.mark.parametrize("limite", ["bientôt", "31 février 2027", "10 brumaire 2026", ""])
-def test_date_limite_illisible_reste_vide(liggeybi: Liggeybi, limite: str) -> None:
+@pytest.mark.parametrize(
+    ("limite", "attendue"),
+    [("1er janvier 2027", "2027-01-01"), ("15 fevrier 2027", "2027-02-15"), ("31/12/2026", "2026-12-31"),
+     ("Lundi 10 Décembre 2026", "2026-12-10")],
+)  # fmt: skip
+def test_formats_de_date_limite(liggeybi: Liggeybi, limite: str, attendue: str) -> None:
+    fiche = liggeybi.fiche(champs(limite=limite))
+    assert fiche is not None and fiche["limite"] == attendue and "anomalies" not in fiche
+
+
+@pytest.mark.parametrize("limite", ["bientôt", "31 février 2027", "10 brumaire 2026", "le 10/12"])
+def test_date_limite_illisible_est_notee(liggeybi: Liggeybi, limite: str) -> None:
+    # Une date écrite mais illisible ne devient pas « non précisée » : le contrôle écartera l'offre.
     fiche = liggeybi.fiche(champs(limite=limite))
     assert fiche is not None and fiche["limite"] is None
+    assert fiche["anomalies"] == ["date limite illisible"]
+
+
+@pytest.mark.parametrize("sans_date", [lambda h: re.sub(r"<li><strong>Date limite.*?</li>", "", h), lambda h: h])
+def test_sans_date_limite_ecrite_la_date_est_vide_sans_anomalie(
+    liggeybi: Liggeybi, sans_date: Callable[[str], str]
+) -> None:
+    fiche = liggeybi.fiche(sans_date(champs(limite="")))
+    assert fiche is not None and fiche["limite"] is None and "anomalies" not in fiche
+
+
+@pytest.mark.parametrize(
+    ("lieu", "ville"),
+    [("Sacré-Cœur 3, Dakar", "Dakar"), ("Kahone, Kaolack, Sénégal", "Kaolack"), ("Thiès, Sénégal", "Thiès"),
+     ("Village inconnu", "Village inconnu"), ("", "")],
+)  # fmt: skip
+def test_la_ville_est_celle_que_l_on_connait_dans_le_lieu(liggeybi: Liggeybi, lieu: str, ville: str) -> None:
+    fiche = liggeybi.fiche(champs(lieu=lieu))
+    assert fiche is not None and fiche["ville"] == ville
+
+
+def test_entreprise_vide_dans_le_json_ld(liggeybi: Liggeybi) -> None:
+    for organisation in ('{"name": null}', "null", '"UNOPS"'):
+        h = re.sub(
+            r'"hiringOrganization": \{[^}]*\}', f'"hiringOrganization": {organisation}', page("fiche_jsonld.html")
+        )
+        fiche = liggeybi.fiche(h)
+        assert fiche is not None and fiche["entreprise"] == ""
 
 
 @pytest.mark.parametrize(

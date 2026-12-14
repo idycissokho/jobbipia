@@ -10,6 +10,8 @@ from typing import Any
 
 from jobbip.collecte.lecture import blocs_json_ld, date_fr, lien_du_site, texte
 from jobbip.domaine.annonces import Annonce, Fiche
+from jobbip.domaine.villes import VILLES
+from jobbip.matching import norm
 
 STAGE = "/stage"
 
@@ -48,9 +50,10 @@ def _depuis_json_ld(d: dict[str, Any], html: str) -> Fiche:
     lieu = d.get("jobLocation") or {}
     if isinstance(lieu, list):
         lieu = lieu[0] if lieu else {}
+    organisation = d.get("hiringOrganization")
     return {
         "titre": d["title"],
-        "entreprise": (d.get("hiringOrganization") or {}).get("name", ""),
+        "entreprise": (organisation.get("name") or "") if isinstance(organisation, dict) else "",
         "ville": (lieu.get("address") or {}).get("addressLocality") or "",
         "limite": (d.get("validThrough") or "")[:10] or None,
         "type": _champ(html, "Type de contrat") or None,
@@ -64,12 +67,21 @@ def _depuis_la_page(html: str) -> Fiche | None:
     article = re.search(r"(?s)<article[^>]*>(.*?)</article>", html)
     if not titre or not article or not texte(titre[1]) or not texte(article[1]):
         return None
-    lieu = _champ(html, "Lieu") or ""
-    return {
+    ecrite = _champ(html, "Date limite") or ""
+    fiche: Fiche = {
         "titre": texte(titre[1]).replace("\n", " "),
         "entreprise": _champ(html, "Entreprise") or "",
-        "ville": lieu.split(",")[0].strip(),
-        "limite": date_fr(_champ(html, "Date limite") or ""),
+        "ville": _ville(_champ(html, "Lieu") or ""),
+        "limite": date_fr(ecrite),
         "type": _champ(html, "Type de contrat") or None,
         "texte": texte(article[1]),
     }
+    if ecrite and not fiche["limite"]:  # écrite mais illisible : ne pas la faire passer pour « non précisée »
+        fiche["anomalies"] = ["date limite illisible"]
+    return fiche
+
+
+def _ville(lieu: str) -> str:
+    """Lieu écrit « quartier, ville, pays » : la ville connue (« Sacré-Cœur 3, Dakar » -> Dakar), sinon le lieu."""
+    parties = [x.strip() for x in lieu.split(",")]
+    return next((VILLES[norm(x)] for x in parties if norm(x) in VILLES), parties[0])

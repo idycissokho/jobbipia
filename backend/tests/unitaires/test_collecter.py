@@ -163,17 +163,21 @@ def collecter_une(
         ("Stage", None, "Stage"),  # la page de stage dit le contrat quand la fiche ne le dit pas
         ("Stage", "Stage de fin d'études", "Stage de fin d'études"),  # même contrat : la fiche, plus précise
         (None, "CDD", "CDD"),
+        ("Stage", "Temps plein", "Temps plein"),  # un contrat que l'on ne reconnaît pas n'est pas une contradiction
     ],
 )
 def test_le_contrat_vient_de_la_fiche_sinon_de_la_liste(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch, liste_type: str | None, fiche_type: str | None, attendu: str
 ) -> None:
-    assert [o["type"] for o in collecter_une(tmp_path, monkeypatch, liste_type, fiche_type)] == [attendu]
+    [offre] = collecter_une(tmp_path, monkeypatch, liste_type, fiche_type)
+    assert offre["type"] == attendu and "anomalies" not in offre
 
 
-def test_une_offre_de_stage_dont_la_fiche_dit_cdd_est_ecartee(
-    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, caplog: pytest.LogCaptureFixture
+def test_une_offre_de_stage_dont_la_fiche_dit_cdd_est_gardee_avec_son_anomalie(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    with caplog.at_level(logging.INFO, logger="jobbip"):
-        assert collecter_une(tmp_path, monkeypatch, "Stage", "CDD") == []
-    assert "contrats différents" in caplog.text
+    # Gardée dans le JSON pour ne pas être relue chaque jour ; le contrôle l'écarte du CSV.
+    [offre] = collecter_une(tmp_path, monkeypatch, "Stage", "CDD")
+    assert offre["type"] == "CDD"
+    assert offre["anomalies"] == ["contrats différents : « Stage » dans la liste, « CDD » dans la fiche"]
+    assert collecte.collecter(5, tmp_path / "offres.json") == [offre]  # pas redemandée

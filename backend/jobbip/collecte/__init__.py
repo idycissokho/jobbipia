@@ -53,16 +53,20 @@ def vers_offre(d: dict[str, Any]) -> Offre:
                  d["type"], d["lien"], d["texte"])  # fmt: skip
 
 
-def fusionner(annonce: Annonce, fiche: Fiche) -> dict[str, Any] | None:
-    """La fiche complète la liste ; une valeur vide de la fiche n'efface pas celle de la liste.
+def fusionner(annonce: Annonce, fiche: Fiche) -> dict[str, Any]:
+    """La fiche complète la liste ; une valeur None de la fiche n'efface pas celle de la liste.
 
-    None si la liste et la fiche annoncent deux contrats différents (ex. rangée en stage, fiche en CDD).
+    Si la liste et la fiche annoncent deux contrats différents (ex. rangée en stage, fiche en CDD), l'offre
+    le note dans ses anomalies : gardée dans le JSON pour ne pas être relue, mais écartée du CSV.
     """
-    de_la_liste, de_la_fiche = contrat(annonce.get("type") or ""), contrat(fiche.get("type") or "")
-    if de_la_liste and de_la_fiche and de_la_liste != de_la_fiche:
-        return None
     complements = {k: v for k, v in fiche.items() if v is not None or k not in annonce}
-    return {**annonce, **complements}
+    offre: dict[str, Any] = {**annonce, **complements}
+    de_la_liste, de_la_fiche = annonce.get("type") or "", fiche.get("type") or ""
+    lus = contrat(de_la_liste), contrat(de_la_fiche)  # None : contrat non reconnu, pas une contradiction
+    if None not in lus and lus[0] != lus[1]:
+        anomalie = f"contrats différents : « {de_la_liste} » dans la liste, « {de_la_fiche} » dans la fiche"
+        offre["anomalies"] = [*fiche.get("anomalies", []), anomalie]
+    return offre
 
 
 def _lire_listes(nom: str, source: SourceOffres, site: Site, connues: set[str], maximum: int) -> list[Annonce]:
@@ -122,9 +126,8 @@ def collecter(maximum: int, fichier: Path = FICHIER, seulement: str | None = Non
                     journal.warning("%s : fiche illisible : %s", nom, a["lien"])
                     continue
                 offre = fusionner(a, detail)
-                if offre is None:
-                    journal.warning("%s : contrats différents entre la liste et la fiche : %s", nom, a["lien"])
-                    continue
+                for anomalie in offre.get("anomalies", []):
+                    journal.warning("%s : %s : %s", nom, anomalie, a["lien"])
                 offres.append({**offre, "lue_le": date.today().isoformat()})
                 n += 1
                 enregistrer(offres, fichier)

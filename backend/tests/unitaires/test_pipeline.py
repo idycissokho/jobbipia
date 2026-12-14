@@ -179,3 +179,10 @@ def test_la_commande_signale_une_panne(monkeypatch: pytest.MonkeyPatch, pannes: 
     monkeypatch.setattr(pipeline, "executer", faux)
     assert pipeline.main(["--sans-collecte"]) == code
     assert recus == [0]
+
+
+def test_une_anomalie_vue_a_la_collecte_ecarte_l_annonce() -> None:
+    bonne = annonce(1)
+    assert "date limite illisible" not in pipeline.raisons(bonne, date(2026, 12, 10))
+    avec = {**bonne, "anomalies": ["date limite illisible"]}
+    assert "date limite illisible" in pipeline.raisons(avec, date(2026, 12, 10))
