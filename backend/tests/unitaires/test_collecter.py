@@ -1,11 +1,35 @@
 """La collecte continue quand une page ou un site tombe."""
 
+import logging
+from collections.abc import Callable
 from pathlib import Path
+from typing import Any
 
 import pytest
 
 from jobbip import collecte
 from jobbip.collecte.http import AccesRefuse, PageIndisponible, SourceIndisponible
+from jobbip.domaine.annonces import Annonce, Fiche
+
+
+class FausseSource:
+    """Une source dont la liste et la fiche sont données par le test."""
+
+    def __init__(
+        self,
+        nom: str,
+        pages: tuple[str, ...],
+        liste: Callable[[str], list[Annonce]],
+        fiche: Callable[[str], Fiche | None],
+    ) -> None:
+        self.nom, self.racine, self.pages = nom, nom, pages
+        self._liste, self._fiche = liste, fiche
+
+    def liste(self, chemin: str, html: str) -> list[Annonce]:
+        return self._liste(html)
+
+    def fiche(self, html: str) -> Fiche | None:
+        return self._fiche(html)
 
 
 def lancer(
@@ -26,16 +50,16 @@ def lancer(
                 raise erreurs[url]
             return url
 
-    def liste(page: str) -> list[dict[str, str]]:
+    def liste(page: str) -> list[Annonce]:
         return [{"site": "x", "titre": "Chauffeur", "ville": "", "lien": f"{page}/{i}"} for i in range(4)]
 
-    def fiche(page: str) -> dict[str, str | None]:
+    def fiche(page: str) -> Fiche | None:
         if page in illisibles:
             raise KeyError("title")
         return {"entreprise": "", "limite": None, "type": None, "texte": "texte"}
 
     monkeypatch.setattr(collecte, "Site", FauxSite)
-    monkeypatch.setattr(collecte, "SITES", {n: (n, list(listes), liste, fiche) for n in ("x", "y")})
+    monkeypatch.setattr(collecte, "SITES", {n: FausseSource(n, listes, liste, fiche) for n in ("x", "y")})
     offres = collecte.collecter(len(listes) * 4, dossier / "d" / "offres.json")
     return [o["lien"] for o in offres], demandees
 
@@ -99,3 +123,57 @@ def test_une_ecriture_interrompue_ne_detruit_pas_le_fichier(tmp_path: Path, monk
     with pytest.raises(KeyboardInterrupt):
         collecte.enregistrer([{"lien": "b"}], fichier)
     assert collecte.charger(fichier) == [{"lien": "a"}]
+
+
+def test_une_fiche_mal_formee_est_notee_dans_le_journal(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, caplog: pytest.LogCaptureFixture
+) -> None:
+    with caplog.at_level(logging.INFO, logger="jobbip"):
+        lancer(tmp_path, monkeypatch, {}, illisibles=("x/l/1",))
+    assert "fiche mal formée : x/l/1" in caplog.text
+    assert "x : 3 nouvelle(s) annonce(s)" in caplog.text
+
+
+def collecter_une(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, liste_type: str | None, fiche_type: str | None
+) -> list[dict[str, Any]]:
+    class FauxSite:
+        def __init__(self, racine: str) -> None: ...
+
+        def page(self, url: str) -> str:
+            return url
+
+    def liste(page: str) -> list[Annonce]:
+        annonce: Annonce = {"site": "x", "lien": f"{page}/0"}
+        if liste_type:
+            annonce["type"] = liste_type
+        return [annonce]
+
+    def fiche(page: str) -> Fiche | None:
+        return {"titre": "Comptable", "type": fiche_type, "texte": "texte"}
+
+    monkeypatch.setattr(collecte, "Site", FauxSite)
+    monkeypatch.setattr(collecte, "SITES", {"x": FausseSource("x", ("/stage",), liste, fiche)})
+    return collecte.collecter(5, tmp_path / "offres.json")
+
+
+@pytest.mark.parametrize(
+    ("liste_type", "fiche_type", "attendu"),
+    [
+        ("Stage", None, "Stage"),  # la page de stage dit le contrat quand la fiche ne le dit pas
+        ("Stage", "Stage de fin d'études", "Stage de fin d'études"),  # même contrat : la fiche, plus précise
+        (None, "CDD", "CDD"),
+    ],
+)
+def test_le_contrat_vient_de_la_fiche_sinon_de_la_liste(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, liste_type: str | None, fiche_type: str | None, attendu: str
+) -> None:
+    assert [o["type"] for o in collecter_une(tmp_path, monkeypatch, liste_type, fiche_type)] == [attendu]
+
+
+def test_une_offre_de_stage_dont_la_fiche_dit_cdd_est_ecartee(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, caplog: pytest.LogCaptureFixture
+) -> None:
+    with caplog.at_level(logging.INFO, logger="jobbip"):
+        assert collecter_une(tmp_path, monkeypatch, "Stage", "CDD") == []
+    assert "contrats différents" in caplog.text

@@ -31,7 +31,9 @@ Structure de `backend/` selon `01-architecture.md`, outillage.
 - Liste publique `https://senjob.com/sn/offres-d-emploi.php` (40 offres par page), puis la fiche complète de chaque offre nouvelle.
 - **Critères** : sur une fixture HTML enregistrée, extrait titre, entreprise, ville, date limite, type de contrat, lien absolu, texte complet ; pagination gérée avec un plafond ; une offre déjà connue (même lien) n'est pas rechargée ; jamais d'URL de CV ou de profil ; une fiche mal formée est ignorée et loggée sans arrêter la source ; test de contrat `SourceOffres` vert.
 
-### [ ] F03. Collecteur Liggeybi
+### [x] F03. Collecteur Liggeybi
+Fait : port `SourceOffres` (`domaine/ports.py`), une classe par site (`liggeybi.py`, `expat_dakar.py`, `senjob.py`), copies réduites des pages dans `tests/fixtures/liggeybi/`. Choix d'Idy : le site n'a pas de pages suivantes, on lit seulement les deux listes (pas le sitemap) ; une fiche sans bloc JobPosting est lue dans les champs affichés. Une offre rangée en stage dont la fiche annonce un autre contrat est écartée.
+
 `collecte/liggeybi.py`, pages `https://liggeybi.com/offre-demploi` et `https://liggeybi.com/stage`.
 - **Critères** : mêmes critères que F02 ; les offres de la page stage ont le contrat « stage ».
 
