@@ -27,6 +27,8 @@ Structure de `backend/` selon `01-architecture.md`, outillage.
 - **Critères** : lit et respecte `robots.txt` (une URL interdite n'est jamais demandée, testé) ; délai minimum configurable entre deux requêtes au même site (défaut 3 s) ; User-Agent identifiant JobBip IA ; timeouts ; 3 retries max avec backoff sur erreurs réseau et 5xx ; sur 403/429 : arrêt de la source, log clair, **aucun contournement** ; tests avec `httpx.MockTransport`, aucun appel réel.
 
 ### [ ] F02. Collecteur Senjob
+**En pause** : Senjob ne donne pas l'entreprise dans ses champs, donc aucune offre ne serait complète (`EN_PAUSE` dans `collecte/__init__.py`). `collecte/senjob.py` existe depuis F03, mais les critères ci-dessous ne sont pas remplis (pas de fixture Senjob, pagination non testée).
+
 `collecte/senjob.py` implémente `SourceOffres`.
 - Liste publique `https://senjob.com/sn/offres-d-emploi.php` (40 offres par page), puis la fiche complète de chaque offre nouvelle.
 - **Critères** : sur une fixture HTML enregistrée, extrait titre, entreprise, ville, date limite, type de contrat, lien absolu, texte complet ; pagination gérée avec un plafond ; une offre déjà connue (même lien) n'est pas rechargée ; jamais d'URL de CV ou de profil ; une fiche mal formée est ignorée et loggée sans arrêter la source ; test de contrat `SourceOffres` vert.
