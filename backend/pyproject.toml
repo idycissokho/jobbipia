@@ -19,11 +19,10 @@ skip_covered = true
 [tool.ruff]
 line-length = 120
 target-version = "py311"
-# Code d'avant F00, à retirer d'ici quand il est repris : collecte (F02 et F03), traitement et refus (F04).
+# Code d'avant F00, à retirer d'ici quand il est repris : traitement et refus (F04).
 # matching.py garde son style compact (docs/02-principes-code.md).
 extend-exclude = [
     "jobbip/matching.py",
-    "jobbip/collecte/__init__.py",
     "jobbip/traitement.py",
     "jobbip/refus.py",
     "tests/test_*.py",
@@ -48,9 +47,9 @@ explicit_package_bases = true
 files = ["jobbip", "migrations", "tests/unitaires", "tests/integration"]
 plugins = ["pydantic.mypy"]
 # Le code annoté peut appeler l'ancien code, pas encore annoté.
-untyped_calls_exclude = ["jobbip.matching", "jobbip.collecte", "jobbip.traitement"]
+untyped_calls_exclude = ["jobbip.matching", "jobbip.traitement"]
 
 # Même liste que ruff : ce code n'est pas encore annoté.
 [[tool.mypy.overrides]]
-module = ["jobbip.matching", "jobbip.collecte", "jobbip.traitement", "jobbip.refus"]
+module = ["jobbip.matching", "jobbip.traitement", "jobbip.refus"]
 ignore_errors = true

@@ -52,6 +52,8 @@ backend/
       http.py              # client HTTP poli : robots.txt, délai, User-Agent, timeouts, retries
       senjob.py            # une classe par source, implémente SourceOffres
       liggeybi.py
+      expat_dakar.py
+      lecture.py           # texte d'une page, dates en français, JSON-LD, liens sûrs
       normalisation.py     # nettoyage, dédoublonnage (réutilise norm() et cle())
       fraude.py            # écarte les annonces qui demandent de l'argent
     enrichissement/

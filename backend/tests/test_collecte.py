@@ -2,7 +2,8 @@ import json
 
 from jobbip import collecte
 from jobbip.collecte import (
-    EN_PAUSE, SITES, fiche_expat, fiche_liggeybi, fiche_senjob, liste_expat, liste_liggeybi, liste_senjob, texte, vers_offre)
+    EN_PAUSE, SITES, fiche_expat, fiche_senjob, liste_expat, liste_senjob, texte, vers_offre)
+from jobbip.collecte.liggeybi import Liggeybi
 
 LIGNE = '''<tr><td><a href="https://senjob.com/sn/jobseekers/aide-comptable_e_1.html" style="x">
  Aide comptable <!-- ico --><img src="b.gif"></a></td>
@@ -32,9 +33,9 @@ def test_liggeybi_et_conversion_en_offre():
          "validThrough": "2026-12-15T23:59:59.000Z", "hiringOrganization": {"name": "Exemple"},
          "jobLocation": {"address": {"addressLocality": "Dakar"}}}
     h = f'<script type="application/ld+json">{json.dumps(d)}</script><li><strong>Type de contrat :</strong> CDD</li>'
-    a = liste_liggeybi('<a href="/offre/logisticien">x</a><a href="/offre/logisticien">y</a><a href="/stage">z</a>')
+    a = Liggeybi().liste("/offre-demploi", '<a href="/offre/logisticien">x</a><a href="/offre/logisticien">y</a><a href="/stage">z</a>')
     assert [x["lien"] for x in a] == ["https://liggeybi.com/offre/logisticien"]
-    o = vers_offre({**a[0], **fiche_liggeybi(h)})
+    o = vers_offre({**a[0], **Liggeybi().fiche(h)})
     assert (o.titre, o.entreprise, o.ville, str(o.limite), o.type, o.texte) == (
         "Logisticien", "Exemple", "Dakar", "2026-12-15", "CDD", "Bac+3\nExcel")
 
@@ -78,7 +79,7 @@ def test_senjob_est_en_pause():
 
 
 def test_emploi_dakar_n_est_pas_collecte_sans_autorisation():
-    assert not any("emploidakar" in racine for racine, *_ in SITES.values())
+    assert not any("emploidakar" in s.racine for s in SITES.values())
 
 
 def test_collecte_s_arrete_des_qu_il_y_a_assez_d_annonces(tmp_path, monkeypatch):
@@ -91,7 +92,12 @@ def test_collecte_s_arrete_des_qu_il_y_a_assez_d_annonces(tmp_path, monkeypatch)
     liste = lambda h: [dict(site="X", titre="Chauffeur", ville="", lien=f"{h}/{i}") for i in range(2)]
     fiche = lambda h: dict(entreprise="", limite=None, type=None, texte="texte")
     monkeypatch.setattr(collecte, "Site", FauxSite)
-    monkeypatch.setattr(collecte, "SITES", {"X": ("x", ["/1", "/2", "/3"], liste, fiche), "Y": ("y", ["/1"], liste, fiche)})
+    class Source:
+        def __init__(self, racine, pages): self.nom, self.racine, self.pages = racine, racine, pages
+        def liste(self, chemin, h): return liste(h)
+        def fiche(self, h): return fiche(h)
+
+    monkeypatch.setattr(collecte, "SITES", {"X": Source("x", ["/1", "/2", "/3"]), "Y": Source("y", ["/1"])})
     f = tmp_path / "d" / "offres.json"
     assert len(collecte.collecter(3, f, seulement="X")) == 3
     assert demandees == ["x/1", "x/2", "x/1/0", "x/1/1", "x/2/0"]

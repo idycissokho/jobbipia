@@ -2,9 +2,10 @@
 
 from collections.abc import Mapping, Sequence
 from datetime import date, datetime
-from typing import Protocol
+from typing import Protocol, runtime_checkable
 from uuid import UUID
 
+from jobbip.domaine.annonces import Annonce, Fiche
 from jobbip.domaine.bips import Bip, Destinataire
 from jobbip.domaine.comptes import Compte, Criteres, Inscription, Message, NouveauLien, NouvelleSession
 from jobbip.domaine.contacts import Canal, Reglages
@@ -25,6 +26,32 @@ class DestinataireRefuse(EnvoiImpossible):
 
 class EnvoiIncertain(Exception):
     """Le message est peut-être parti : le renvoyer risquerait un doublon."""
+
+
+@runtime_checkable
+class SourceOffres(Protocol):
+    """Un site d'offres. Elle ne fait que lire du HTML : c'est la collecte qui demande les pages."""
+
+    @property
+    def nom(self) -> str: ...
+
+    @property
+    def racine(self) -> str:
+        """https://site, sans barre finale."""
+        ...
+
+    @property
+    def pages(self) -> Sequence[str]:
+        """Chemins des pages de liste, en nombre borné."""
+        ...
+
+    def liste(self, chemin: str, html: str) -> list[Annonce]:
+        """Les annonces d'une page de liste, avec des liens absolus vers ce site seulement."""
+        ...
+
+    def fiche(self, html: str) -> Fiche | None:
+        """None si la page n'a plus la forme attendue."""
+        ...
 
 
 class DepotOffres(Protocol):
