@@ -49,7 +49,8 @@ Voir `docs/sources.md`. Respecter robots.txt et les conditions de chaque site, e
 - Fait (F13 à F16) : accueil, connexion, offres et détail, profil, signalement, dernière liste hors ligne (`public/sw.js`, jamais `/api`). `SITES_LUS` (`lib/choix.ts`) doit suivre `SITES` (un test le vérifie). Le téléphone oublie tout dès que la session finit ou change (`lib/session.ts`).
 - **Attend Idy** : compte Meta et modèle validé, fournisseur de mail, hébergement (F08, `docs/mise-en-ligne.md`), accords écrits des sites.
 - Fait (F20) : maquette Aïda validée et copiée dans `design/maquettes/aida/`, ADR 0006, F21 à F25 dans la roadmap.
-- À faire ensuite : Aïda (F21 à F25), puis mise en ligne (F08), autres sources (F18, F19) et Groq (F07).
+- Fait (F21) : `POST /recherche`, sans compte : métier, ville, années d'expérience ; renvoie le total et les 3 meilleures offres, calculées comme `GET /offres` (`Recherche._classer`, `contrats_au_depart()`). Rien n'est gardé (ni base, ni cookie, ni journal) ; limite à part de 20 par 10 minutes et par adresse, qui ne touche pas l'inscription.
+- À faire ensuite : Aïda (F22 à F25), puis mise en ligne (F08), autres sources (F18, F19) et Groq (F07).
 
 ## Règles
 - Les clés vont dans `.env`, jamais dans le code ni dans la conversation.

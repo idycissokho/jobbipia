@@ -18,7 +18,7 @@ from pydantic import (
 )
 from pydantic_core import CoreSchema, core_schema
 
-from jobbip.domaine.comptes import CONTRATS, DIPLOMES, Compte, Criteres, Inscription
+from jobbip.domaine.comptes import CONTRATS, DIPLOMES, Compte, Criteres, Inscription, contrats_au_depart
 from jobbip.domaine.contacts import Canal, Reglages, numero_senegalais
 from jobbip.domaine.villes import VILLES
 from jobbip.matching import METIERS
@@ -200,6 +200,28 @@ class ReglagesSortie(BaseModel):
             lien_confirmation=f"https://wa.me/{notre_numero}?text={quote(f'JobBip {r.code}')}"
             if a_confirmer and notre_numero
             else None,
+        )
+
+
+class RechercheEntree(Entree):
+    """Ce qu'Aïda demande avant toute inscription. Ni prénom ni contact : ils ne servent pas au calcul."""
+
+    model_config = ConfigDict(extra="forbid", str_strip_whitespace=True, strict=True)
+
+    metier: Metier = Field(examples=["comptabilite"])
+    ville: Ville | None = Field(examples=["Dakar"], description="null : tout le Sénégal")
+    annees_experience: Annees = Field(examples=[3])
+
+    def criteres(self) -> Criteres:
+        """Les contrats d'un nouveau compte, et un diplôme non précisé : il reste « à vérifier »."""
+        return Criteres(
+            prenom="",
+            metiers=(self.metier,),
+            ville=self.ville,
+            contrats=contrats_au_depart(self.annees_experience),
+            annees=self.annees_experience,
+            diplome=None,
+            seuil=70,
         )
 
 

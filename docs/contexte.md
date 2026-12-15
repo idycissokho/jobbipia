@@ -4,11 +4,11 @@ Ce fichier garde ce qui s'est dit avec Claude et n'est écrit nulle part ailleur
 
 À mettre à jour à la fin de chaque séance importante.
 
-## Où on en est (14/12/2026)
+## Où on en est (15/12/2026)
 
-- **F20 fait** : décisions et documents d'Aïda (ADR 0006, roadmap F20 à F25). Sur la branche `feat/F20-aida-decisions`, pas encore fusionnée dans `main`.
-- **Prochaine étape : F21**, la recherche sans compte (`POST /recherche`). Idy a dit « lance F21 ». Il faut suivre la méthode de `CLAUDE.md` : plan court, accord d'Idy, branche `feat/F21-…` partie de F20, tests d'abord.
-- Ensuite : F22 (vrais chiffres du flux), F23 (compte avec le numéro WhatsApp, `/security-review` obligatoire), F24 (accueil et flux), F25 (discussion avec Aïda). Puis la mise en ligne (F08).
+- **F20 et F03 fusionnées dans `main`** et poussées le 15/12.
+- **F21 fait** : `POST /recherche`, sur la branche `feat/F21-recherche-sans-compte` (pas encore fusionnée). Choix d'Idy : limite de 20 recherches par 10 minutes et par adresse. La relecture a fait aligner les contrats sur ceux d'un nouveau compte (pas de stage montré à une personne expérimentée).
+- **Prochaine étape : F22** (vrais chiffres du flux). Ensuite : F23 (compte avec le numéro WhatsApp, `/security-review` obligatoire), F24 (accueil et flux), F25 (discussion avec Aïda). Puis la mise en ligne (F08).
 
 ## Comment on est arrivés à Aïda
 
@@ -50,6 +50,8 @@ Ce fichier garde ce qui s'est dit avec Claude et n'est écrit nulle part ailleur
 ## Faire tourner le projet sur une nouvelle machine
 
 Le README explique tout. Points qui ont bloqué la dernière fois :
+
+- Windows (15/12/2026) : Git pour Windows met les fichiers en CRLF, ce qui casse Prettier et un test du site. Dans le dépôt : `git config core.autocrlf input` et `git config core.eol lf`, puis ressortir les fichiers.
 
 - `.env` n'est pas dans git. Le recréer à partir de `.env.example` ; Claude ne doit jamais le lire.
 - `backend/.venv` peut exister sans ses paquets : `pip install -r requirements-dev.txt` dans `backend/`.

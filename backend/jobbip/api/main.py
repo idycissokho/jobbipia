@@ -16,6 +16,7 @@ from jobbip.api.routes.bips import routes as routes_bips
 from jobbip.api.routes.comptes import routes as routes_comptes
 from jobbip.api.routes.offres import routes as routes_offres
 from jobbip.api.routes.profil import routes as routes_profil
+from jobbip.api.routes.recherche import routes as routes_recherche
 from jobbip.api.schemas import MESSAGE_PAR_DEFAUT, MESSAGES, ErreursSortie, MessageSortie
 from jobbip.config import Configuration
 from jobbip.domaine.ports import DepotIndisponible
@@ -29,6 +30,7 @@ DOCUMENTATION = "/docs"
 # Au Sénégal, beaucoup de téléphones partagent la même adresse IP : la limite reste large.
 DEMANDES, FENETRE = 30, 600  # par adresse, en secondes
 ENVOIS = 5  # offres qu'une personne peut se faire envoyer par heure
+RECHERCHES = 20  # par adresse et par FENETRE : Aïda, sans compte
 
 journal = logging.getLogger(__name__)
 
@@ -91,7 +93,12 @@ def _traduire_les_erreurs(application: FastAPI) -> None:
         return _refus(503, "Service indisponible. Réessaie dans quelques minutes.")
 
 
-def creer_application(config: Configuration, services: Services, limite: LimiteDebit | None = None) -> FastAPI:
+def creer_application(
+    config: Configuration,
+    services: Services,
+    limite: LimiteDebit | None = None,
+    limite_recherche: LimiteDebit | None = None,
+) -> FastAPI:
     application = FastAPI(
         title="JobBip IA",
         docs_url=DOCUMENTATION if config.en_local else None,
@@ -103,6 +110,7 @@ def creer_application(config: Configuration, services: Services, limite: LimiteD
     application.state.config = config
     application.state.limite = limite or LimiteDebit(DEMANDES, FENETRE)
     application.state.limite_envois = LimiteDebit(ENVOIS, 3600)
+    application.state.limite_recherche = limite_recherche or LimiteDebit(RECHERCHES, FENETRE)
     application.state.cookie = Cookie(config)
     _proteger(application, config)
     application.add_middleware(
@@ -113,6 +121,6 @@ def creer_application(config: Configuration, services: Services, limite: LimiteD
         allow_headers=["Content-Type"],
     )
     _traduire_les_erreurs(application)
-    for routes in (routes_comptes, routes_profil, routes_offres, routes_bips):
+    for routes in (routes_comptes, routes_profil, routes_offres, routes_recherche, routes_bips):
         application.include_router(routes)
     return application
