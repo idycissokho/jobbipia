@@ -69,9 +69,10 @@ test("les messages sont ceux de l'API", () => {
 
 test("les sites annoncés sont ceux qu'on lit vraiment", () => {
   const collecte = readFileSync("../backend/jobbip/collecte/__init__.py", "utf8");
-  const actifs = /^SITES = \{\n([\s\S]*?)^\}/m.exec(collecte)?.[1] ?? "";
+  // Le dictionnaire SITES, avec ou sans type, sur une ou plusieurs lignes.
+  const actifs = /^SITES(?::[^=\n]*)? = \{([\s\S]*?)\}/m.exec(collecte)?.[1] ?? "";
   assert.deepEqual(
-    [...actifs.matchAll(/^ {4}"([^"]+)":/gm)].map((m) => m[1]),
+    [...actifs.matchAll(/"([^"]+)"\s*:/g)].map((m) => m[1]),
     SITES_LUS,
   );
 });
