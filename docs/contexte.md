@@ -1,0 +1,64 @@
+# Contexte des discussions avec Claude
+
+Ce fichier garde ce qui s'est dit avec Claude et n'est écrit nulle part ailleurs. Il permet de reprendre le travail sur une autre machine. Les décisions elles-mêmes sont dans `CLAUDE.md`, `docs/decisions/` et `docs/08-roadmap.md` : ce fichier raconte comment on y est arrivé et où on en est.
+
+À mettre à jour à la fin de chaque séance importante.
+
+## Où on en est (14/12/2026)
+
+- **F20 fait** : décisions et documents d'Aïda (ADR 0006, roadmap F20 à F25). Sur la branche `feat/F20-aida-decisions`, pas encore fusionnée dans `main`.
+- **Prochaine étape : F21**, la recherche sans compte (`POST /recherche`). Idy a dit « lance F21 ». Il faut suivre la méthode de `CLAUDE.md` : plan court, accord d'Idy, branche `feat/F21-…` partie de F20, tests d'abord.
+- Ensuite : F22 (vrais chiffres du flux), F23 (compte avec le numéro WhatsApp, `/security-review` obligatoire), F24 (accueil et flux), F25 (discussion avec Aïda). Puis la mise en ligne (F08).
+
+## Comment on est arrivés à Aïda
+
+1. **11/12/2026.** Le site codé (F13 à F16, formulaire « Créer mon alerte ») marche, mais Idy dit qu'il ne reflète pas son idée : c'est un site d'annonces avec des formulaires. Il veut que la personne **voie et sente un agent** qui cherche pour elle et lui écrit sur WhatsApp.
+2. Première maquette « agent » (https://claude.ai/artifact/4PZc6LLTy1EbZEfbrJcrg3) : **refusée**, pas assez professionnelle.
+3. **12/12/2026.** Ce qu'Idy a demandé :
+   - que la personne ait l'impression de parler à un humain ;
+   - une page d'accueil avec un bouton pour chercher un emploi avec l'agent ;
+   - un flux animé façon n8n : les sources, l'agent, ses outils, les allers-retours ;
+   - **pas d'inscription forcée**, car beaucoup de gens ne sauraient pas s'inscrire ;
+   - la commande vocale, plus tard ;
+   - un design « ouf », professionnel.
+4. Deuxième maquette, **Aïda** (https://claude.ai/artifact/P4wVnJ5Rk7kdbUwFQzw1Fe) : **validée** par Idy (« c'est bien, prépare le plan »).
+5. Idy a répondu aux questions :
+   - on garde le nom Aïda ;
+   - le CV viendra « après » ;
+   - le mail devient facultatif, et on revient sur un autre téléphone avec « LIEN » sur WhatsApp ;
+   - rien n'est enregistré avant le numéro.
+
+## Choix faits par Claude et acceptés avec la maquette
+
+- « Agent IA » reste toujours visible à côté d'Aïda. La personne peut sentir une présence, mais on ne lui fait jamais croire que c'est une vraie personne.
+- Réponses écrites d'avance, choisies avec des boutons. Pas d'IA générative dans la discussion, à cause du coût et des données personnelles.
+- « Postuler » ouvre l'annonce sur le site d'origine.
+- Le modèle WhatsApp `bip_offre` déjà prévu pour Meta ne change pas.
+- Huit couleurs en plus pour les cartes du flux (liste dans `docs/06-design-frontend.md`).
+- Les chiffres de la maquette (128 annonces lues, 82 %…) et les entreprises « Exemple » sont fictifs. Le site montrera les vrais chiffres (F22).
+
+## Remarque gardée pour plus tard
+
+- Lors d'un essai, une personne en comptabilité à Dakar n'avait aucune offre : les 2 offres de comptabilité étaient des stages, et « Stage » n'est pas coché par défaut. À revoir dans la discussion avec Aïda (F25), pour ne pas montrer une liste vide sans explication.
+
+## La maquette
+
+- Fichiers lus par le site : `design/maquettes/aida/*.dc.html`.
+- Sources pour la modifier : `design/maquettes/aida/sources/`. Les fichiers `*.src.html` contiennent des marqueurs (`@HEAD@`, `@LOGO:…@`, `@I:…@`, `@NOEUD:…@`, `@AIDA:…@`, `@DONNEES@`). `python3 assembler.py`, lancé dans ce dossier, les remplace et réécrit les `.dc.html` du dossier parent.
+- Après un changement, republier sur le même lien de maquette, sans écraser l'ancienne version (https://claude.ai/artifact/AYRiZrEr4xsvaEVWHjF93Z, celle du site actuel).
+
+## Faire tourner le projet sur une nouvelle machine
+
+Le README explique tout. Points qui ont bloqué la dernière fois :
+
+- `.env` n'est pas dans git. Le recréer à partir de `.env.example` ; Claude ne doit jamais le lire.
+- `backend/.venv` peut exister sans ses paquets : `pip install -r requirements-dev.txt` dans `backend/`.
+- Docker Desktop doit être ouvert. Sans `.env`, on peut tout essayer sur la base de test (`docker compose -f compose.test.yaml up -d`, port 5433, mot de passe `test`) avec Mailpit lancé à part.
+- `python -m jobbip.pipeline --sans-collecte --sans-bips` remplit la base avec les offres déjà collectées (`backend/donnees/`, hors git : sur une nouvelle machine, il faudra relancer une collecte de test).
+- Le site doit s'ouvrir sur `http://localhost:3000`, pas `127.0.0.1`.
+
+## Façon de travailler avec Idy
+
+- En français, court et simple, en le tutoyant.
+- Très exigeant sur le design : montrer des captures avant de dire « fini ».
+- Ne jamais pousser ni fusionner sans sa demande.

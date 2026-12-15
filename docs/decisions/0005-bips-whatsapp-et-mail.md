@@ -5,7 +5,7 @@ Date : 2026-12-11 · Statut : acceptée (complète l'ADR 0003)
 WhatsApp est l'innovation du projet (décision d'Idy) : une offre qui correspond doit arriver toute seule. Mais un numéro tapé dans un formulaire peut être celui d'un autre, Meta facture chaque message, et un doublon agace.
 
 ## Décision
-- L'inscription demande WhatsApp ou mail. L'adresse mail reste obligatoire : elle sert à se connecter.
+- L'inscription demande WhatsApp ou mail. *(remplacé par l'ADR 0006 : l'adresse mail est facultative, on se reconnecte en écrivant « LIEN » sur WhatsApp)* L'adresse mail reste obligatoire : elle sert à se connecter.
 - **Le numéro est confirmé par la personne elle-même** : elle nous envoie un code depuis son WhatsApp. C'est gratuit, et aucun message ne part vers un numéro non confirmé.
 - **Le mail prend le relais** tant que le numéro n'est pas confirmé ou que WhatsApp n'est pas configuré.
 - Une offre par jour : la meilleure, à partir de 70 % ou du seuil choisi, jamais deux fois la même. La base l'impose (`envois`), même si deux lancements se croisent.

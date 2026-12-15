@@ -6,8 +6,9 @@ Idy est très exigeant sur le design et aime la version mobile **telle quelle**.
 
 | Quoi | Où |
 |---|---|
-| Maquette en ligne (cliquable) | https://claude.ai/artifact/AYRiZrEr4xsvaEVWHjF93Z |
-| Sources des écrans | `design/maquettes/*.dc.html` (format interne : ouverts seuls dans un navigateur, ils ne s'affichent pas ; lire le HTML et les styles inline) |
+| Maquette Aïda (en cours, ADR 0006) | https://claude.ai/artifact/P4wVnJ5Rk7kdbUwFQzw1Fe, sources dans `design/maquettes/aida/` |
+| Ancienne maquette (site actuel) | https://claude.ai/artifact/AYRiZrEr4xsvaEVWHjF93Z |
+| Sources des écrans | `design/maquettes/*.dc.html` et `design/maquettes/aida/*.dc.html` (format interne : ouverts seuls dans un navigateur, ils ne s'affichent pas ; lire le HTML et les styles inline) |
 | Logos et icônes | `design/logo/*.svg` (12 fichiers) |
 
 Écrans dans les sources :
@@ -19,6 +20,17 @@ Idy est très exigeant sur le design et aime la version mobile **telle quelle**.
 | `AppWeb.dc.html` | version bureau : mes offres + détail + « Reçois cette offre » (WhatsApp / mail) | oui |
 | `Offres`, `Detail`, `Profil`, `Agent` | points d'entrée vers un écran de `Main` | oui |
 | `Candidatures.dc.html` + « Préparer ma candidature », « Ajouter mon CV » | | **non, hors v1** |
+
+Écrans de la maquette Aïda (`design/maquettes/aida/`) :
+
+| Fichier | Contenu | v1 ? |
+|---|---|---|
+| `Accueil.dc.html` | page d'accueil du site : « Ne cherche plus seul », flux en direct, message WhatsApp, règles d'Aïda | oui (F24) |
+| `Flux.dc.html` | le flux façon n8n : sources, Aïda et ses outils, seuil, sorties, journal ; en largeur ou en hauteur | oui (F24) |
+| `Main.dc.html` | parcours mobile complet : accueil, discussion, recherche en direct, résultats, numéro WhatsApp | oui (F25) |
+| `Discussion`, `Travail`, `Resultats`, `Offre`, `Whatsapp` | points d'entrée vers un écran de `Main` | oui (F25) |
+
+Les cartes du flux ajoutent des bruns (#47341F, #5A4532, #4A3727, #3A2A1D, #33251A), un gris chaud (#A8977F) et deux fonds clairs (#F3ECE4, #FBEFD9), validés avec la maquette. Ils entrent dans `globals.css` en F24.
 
 Si un écran nécessaire n'existe pas dans la maquette (erreur, chargement, e-mail de connexion…), le construire avec les mêmes tokens et composants, puis **le montrer à Idy** avant de continuer.
 
