@@ -7,8 +7,9 @@ Ce fichier garde ce qui s'est dit avec Claude et n'est écrit nulle part ailleur
 ## Où on en est (15/12/2026)
 
 - **F20 et F03 fusionnées dans `main`** et poussées le 15/12.
-- **F21 fait** : `POST /recherche`, sur la branche `feat/F21-recherche-sans-compte` (pas encore fusionnée). Choix d'Idy : limite de 20 recherches par 10 minutes et par adresse. La relecture a fait aligner les contrats sur ceux d'un nouveau compte (pas de stage montré à une personne expérimentée).
-- **Prochaine étape : F22** (vrais chiffres du flux). Ensuite : F23 (compte avec le numéro WhatsApp, `/security-review` obligatoire), F24 (accueil et flux), F25 (discussion avec Aïda). Puis la mise en ligne (F08).
+- **F21 fait** : `POST /recherche`, fusionné dans `main` et poussé le 15/12. Choix d'Idy : limite de 20 recherches par 10 minutes et par adresse. La relecture a fait aligner les contrats sur ceux d'un nouveau compte (pas de stage montré à une personne expérimentée).
+- **F22 fait** : passages et `GET /activite`, sur la branche `feat/F22-flux-du-matin`. Choix d'Idy : « gardées » = prêtes, une raison par écartée, liste blanche des raisons, 204 sans passage.
+- **Prochaine étape : F23** (compte avec le numéro WhatsApp, `/security-review` obligatoire), puis F24 (accueil et flux), F25 (discussion avec Aïda). Puis la mise en ligne (F08).
 
 ## Comment on est arrivés à Aïda
 

@@ -152,7 +152,9 @@ Fait : `jobbip/api/routes/recherche.py`, `Recherche.sans_compte()` (même tri qu
 
 - **Critères** : `POST /recherche` avec métier (dans la liste), ville et années d'expérience, validation Pydantic stricte ; renvoie les 3 meilleures offres avec score, raisons, « à vérifier » et lien d'origine, calculés comme `GET /offres` (`recherche.py`, `comparaison.py`), sans texte complet ni `retrait_prevu_le` ; **aucune ligne créée en base, aucun cookie, rien de la demande dans les journaux** (tests) ; limite par IP (429 au-delà, test) ; schéma OpenAPI et types du site régénérés.
 
-### [ ] F22. API : le vrai flux du matin
+### [x] F22. API : le vrai flux du matin
+Fait : table `passages` (migration 0005), `pipeline.relever()` compte comme le journal, sur le CSV du même lancement ; `GET /activite` (204 sans passage). « Gardées » = offres « prête » ; chaque écartée est comptée une fois, avec sa première raison ; seules les raisons de `RAISONS_PUBLIQUES` sortent, les autres deviennent « autre raison ». Base en panne : passage non noté, la commande rend 1. Tous les passages sont gardés ; l'API montre le dernier.
+
 - **Critères** : table `passages` (migration Alembic) remplie à chaque `python -m jobbip.pipeline` : début, fin, annonces lues par site, écartées par raison, gardées ; `GET /activite` renvoie le dernier passage, sans donnée personnelle ; chiffres égaux à ceux du CSV du même lancement (test) ; un passage sans collecte (`--sans-collecte`) est noté comme tel ; sans passage, réponse vide et pas de chiffres inventés.
 
 ### [ ] F23. API : compte créé avec le numéro WhatsApp
