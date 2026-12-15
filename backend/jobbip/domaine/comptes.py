@@ -36,10 +36,17 @@ class Inscription:
 
     @property
     def contrats(self) -> tuple[str, ...]:
-        """Acceptés au départ, modifiables dans le profil : un stage n'intéresse pas une personne expérimentée."""
-        if self.annees < ANNEES_EXPERIMENTE:
-            return CONTRATS
-        return tuple(c for c in CONTRATS if c not in RESERVES_AUX_DEBUTANTS)
+        return contrats_au_depart(self.annees)
+
+
+def contrats_au_depart(annees: int) -> tuple[str, ...]:
+    """Acceptés au départ, modifiables dans le profil : un stage n'intéresse pas une personne expérimentée.
+
+    Sert à l'inscription et à la recherche d'Aïda, pour qu'elle montre ce que le compte listera ensuite.
+    """
+    if annees < ANNEES_EXPERIMENTE:
+        return CONTRATS
+    return tuple(c for c in CONTRATS if c not in RESERVES_AUX_DEBUTANTS)
 
 
 @dataclass(frozen=True)

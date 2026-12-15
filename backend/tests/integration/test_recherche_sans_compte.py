@@ -27,8 +27,14 @@ def test_aucune_ligne_ecrite(base: Engine) -> None:
 
 def test_le_meme_calcul_que_get_offres(base: Engine) -> None:
     appli = Appli(base)
-    appli.publier(offre(1), offre(2, annees=None), offre(3, annees=9), offre(4, diplome=None, contrat="cdd"))
-    # même personne qu'Aïda : sans diplôme ; elle accepte ici les contrats des offres publiées
+    appli.publier(
+        offre(1),
+        offre(2, annees=None),
+        offre(3, annees=9),
+        offre(4, diplome=None, contrat="cdd"),
+        offre(5, contrat="stage", annees=0),  # exclu par défaut d'un compte de 3 ans d'expérience
+    )
+    # le même profil qu'Aïda, inscrit par /inscription : sans diplôme, contrats par défaut
     awa = appli.connecter(diplome=None)
     sans_compte = appli.visiteur().post("/recherche", json=DEMANDE).json()
     avec_compte = awa.get("/offres", params={"nombre": 3}).json()

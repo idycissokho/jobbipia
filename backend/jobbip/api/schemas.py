@@ -18,7 +18,7 @@ from pydantic import (
 )
 from pydantic_core import CoreSchema, core_schema
 
-from jobbip.domaine.comptes import CONTRATS, DIPLOMES, Compte, Criteres, Inscription
+from jobbip.domaine.comptes import CONTRATS, DIPLOMES, Compte, Criteres, Inscription, contrats_au_depart
 from jobbip.domaine.contacts import Canal, Reglages, numero_senegalais
 from jobbip.domaine.villes import VILLES
 from jobbip.matching import METIERS
@@ -213,12 +213,12 @@ class RechercheEntree(Entree):
     annees_experience: Annees = Field(examples=[3])
 
     def criteres(self) -> Criteres:
-        """Tous les contrats, stage compris, et un diplôme non précisé : il reste « à vérifier »."""
+        """Les contrats d'un nouveau compte, et un diplôme non précisé : il reste « à vérifier »."""
         return Criteres(
             prenom="",
             metiers=(self.metier,),
             ville=self.ville,
-            contrats=CONTRATS,
+            contrats=contrats_au_depart(self.annees_experience),
             annees=self.annees_experience,
             diplome=None,
             seuil=70,

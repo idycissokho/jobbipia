@@ -90,6 +90,13 @@ def test_rien_que_ce_que_montre_get_offres(appli: Appli) -> None:
     }  # fmt: skip
 
 
+def test_les_contrats_sont_ceux_d_un_nouveau_compte(appli: Appli) -> None:
+    """Comme à l'inscription : stage et alternance pour qui débute, pas pour une personne expérimentée."""
+    appli.vitrine.offres = [replace(A_THIES, id=7, contrat="stage", annees=0)]
+    assert appli.chercher({**DEMANDE, "annees_experience": 0}).json()["total"] == 1
+    assert appli.chercher({**DEMANDE, "annees_experience": 5}).json()["total"] == 0
+
+
 def test_tout_le_senegal(appli: Appli) -> None:
     corps = appli.chercher({**DEMANDE, "ville": None}).json()
     assert corps["total"] == 5
