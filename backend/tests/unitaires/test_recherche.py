@@ -52,3 +52,33 @@ def test_un_compte_supprime_ne_voit_plus_rien() -> None:
     r = recherche()
     assert r.offres(2).total == 0
     assert r.offre(2, 1) is None
+
+
+# F21 : la recherche sans compte, faite par Aïda avant toute inscription
+VISITEUR = replace(AWA, prenom="", contrats=("cdi", "cdd", "stage", "freelance", "interim", "alternance"), diplome=None)
+STAGE = replace(OFFRE, id=6, contrat="stage", annees=0)
+
+
+def test_sans_compte_les_meilleures_d_abord_et_trois_au_plus() -> None:
+    vitrine = FausseVitrine([TROP_LOIN, SANS_DATE, SANS_EXPERIENCE, AUTRE_VILLE, PARFAITE])
+    page = Recherche(FauxProfils(), vitrine, Horloge()).sans_compte(VISITEUR)
+    assert (page.total, [x.offre.id for x in page.offres]) == (4, [1, 5, 2])
+
+
+def test_sans_compte_le_meme_calcul_qu_avec_un_compte() -> None:
+    """Même personne, mêmes offres : mêmes scores et mêmes raisons que GET /offres."""
+    offres = [TROP_LOIN, SANS_DATE, SANS_EXPERIENCE, PARFAITE]
+    r = Recherche(FauxProfils({1: Compte("awa@exemple.sn", VISITEUR)}), FausseVitrine(offres), Horloge())
+    avec_compte = r.offres(1, nombre=3).offres
+    assert r.sans_compte(VISITEUR).offres == avec_compte
+
+
+def test_sans_compte_tous_les_contrats_sont_cherches() -> None:
+    r = Recherche(FauxProfils(), FausseVitrine([STAGE]), Horloge())
+    assert [x.offre.id for x in r.sans_compte(replace(VISITEUR, annees=0)).offres] == [6]
+
+
+def test_sans_compte_rien_n_est_lu_ni_ecrit_dans_les_profils() -> None:
+    profils = FauxProfils()
+    Recherche(profils, FausseVitrine([PARFAITE]), Horloge()).sans_compte(VISITEUR)
+    assert profils.comptes == {}

@@ -46,11 +46,19 @@ def _comptes(services: LesServices) -> Comptes:
 ServiceComptes = Annotated[Comptes, Depends(_comptes)]
 
 
-def limiter(requete: Request) -> None:
-    limite: LimiteDebit = requete.app.state.limite
+def _par_adresse(requete: Request, limite: LimiteDebit) -> None:
     attente = limite.attente(reseau(requete.client.host if requete.client else ""))
     if attente:
         raise HTTPException(429, "Trop de demandes. Réessaie plus tard.", {"Retry-After": str(attente)})
+
+
+def limiter(requete: Request) -> None:
+    _par_adresse(requete, requete.app.state.limite)
+
+
+def limiter_les_recherches(requete: Request) -> None:
+    """Un compteur à part : chercher avec Aïda ne prend rien sur l'inscription et la connexion."""
+    _par_adresse(requete, requete.app.state.limite_recherche)
 
 
 class Cookie:

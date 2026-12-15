@@ -203,6 +203,28 @@ class ReglagesSortie(BaseModel):
         )
 
 
+class RechercheEntree(Entree):
+    """Ce qu'Aïda demande avant toute inscription. Ni prénom ni contact : ils ne servent pas au calcul."""
+
+    model_config = ConfigDict(extra="forbid", str_strip_whitespace=True, strict=True)
+
+    metier: Metier = Field(examples=["comptabilite"])
+    ville: Ville | None = Field(examples=["Dakar"], description="null : tout le Sénégal")
+    annees_experience: Annees = Field(examples=[3])
+
+    def criteres(self) -> Criteres:
+        """Tous les contrats, stage compris, et un diplôme non précisé : il reste « à vérifier »."""
+        return Criteres(
+            prenom="",
+            metiers=(self.metier,),
+            ville=self.ville,
+            contrats=CONTRATS,
+            annees=self.annees_experience,
+            diplome=None,
+            seuil=70,
+        )
+
+
 class FiltresOffres(Entree):
     contrat: Contrat | None = None
     score_min: int = Field(default=0, ge=0, le=100)

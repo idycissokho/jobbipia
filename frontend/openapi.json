@@ -600,6 +600,58 @@
         }
       }
     },
+    "/recherche": {
+      "post": {
+        "tags": [
+          "recherche"
+        ],
+        "summary": "Chercher",
+        "description": "Les 3 meilleures offres et leur nombre total, calculés comme GET /offres.",
+        "operationId": "chercher_recherche_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RechercheEntree"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OffresSortie"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Unprocessable Entity",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErreursSortie"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MessageSortie"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/bips": {
       "get": {
         "tags": [
@@ -1351,6 +1403,101 @@
           "seuil"
         ],
         "title": "ProfilSortie"
+      },
+      "RechercheEntree": {
+        "properties": {
+          "metier": {
+            "type": "string",
+            "enum": [
+              "administratif",
+              "agriculture",
+              "batiment",
+              "commercial",
+              "communication",
+              "comptabilite",
+              "economie",
+              "enseignement",
+              "informatique",
+              "juridique",
+              "logistique",
+              "maintenance",
+              "nettoyage",
+              "personnel_maison",
+              "projet_ong",
+              "relation_client",
+              "restauration",
+              "rh",
+              "sante",
+              "securite",
+              "station_service",
+              "transport"
+            ],
+            "title": "Metier",
+            "examples": [
+              "comptabilite"
+            ]
+          },
+          "ville": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "Bakel",
+                  "Dakar",
+                  "Diamniadio",
+                  "Diourbel",
+                  "Fatick",
+                  "Guédiawaye",
+                  "Kaffrine",
+                  "Kaolack",
+                  "Kolda",
+                  "Kédougou",
+                  "Louga",
+                  "Matam",
+                  "Mbour",
+                  "Pikine",
+                  "Podor",
+                  "Richard-Toll",
+                  "Rufisque",
+                  "Saint-Louis",
+                  "Saly",
+                  "Sédhiou",
+                  "Tambacounda",
+                  "Thiès",
+                  "Tivaouane",
+                  "Touba",
+                  "Ziguinchor"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Ville",
+            "description": "null : tout le Sénégal",
+            "examples": [
+              "Dakar"
+            ]
+          },
+          "annees_experience": {
+            "type": "integer",
+            "maximum": 60.0,
+            "minimum": 0.0,
+            "title": "Annees Experience",
+            "examples": [
+              3
+            ]
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "metier",
+          "ville",
+          "annees_experience"
+        ],
+        "title": "RechercheEntree",
+        "description": "Ce qu'Aïda demande avant toute inscription. Ni prénom ni contact : ils ne servent pas au calcul."
       },
       "ReglagesEntree": {
         "properties": {

@@ -172,6 +172,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/recherche": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Chercher
+         * @description Les 3 meilleures offres et leur nombre total, calculés comme GET /offres.
+         */
+        post: operations["chercher_recherche_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/bips": {
         parameters: {
             query?: never;
@@ -423,6 +443,29 @@ export interface components {
             diplome: string | null;
             /** Seuil */
             seuil: number;
+        };
+        /**
+         * RechercheEntree
+         * @description Ce qu'Aïda demande avant toute inscription. Ni prénom ni contact : ils ne servent pas au calcul.
+         */
+        RechercheEntree: {
+            /**
+             * Metier
+             * @example comptabilite
+             * @enum {string}
+             */
+            metier: "administratif" | "agriculture" | "batiment" | "commercial" | "communication" | "comptabilite" | "economie" | "enseignement" | "informatique" | "juridique" | "logistique" | "maintenance" | "nettoyage" | "personnel_maison" | "projet_ong" | "relation_client" | "restauration" | "rh" | "sante" | "securite" | "station_service" | "transport";
+            /**
+             * Ville
+             * @description null : tout le Sénégal
+             * @example Dakar
+             */
+            ville: ("Bakel" | "Dakar" | "Diamniadio" | "Diourbel" | "Fatick" | "Guédiawaye" | "Kaffrine" | "Kaolack" | "Kolda" | "Kédougou" | "Louga" | "Matam" | "Mbour" | "Pikine" | "Podor" | "Richard-Toll" | "Rufisque" | "Saint-Louis" | "Saly" | "Sédhiou" | "Tambacounda" | "Thiès" | "Tivaouane" | "Touba" | "Ziguinchor") | null;
+            /**
+             * Annees Experience
+             * @example 3
+             */
+            annees_experience: number;
         };
         /** ReglagesEntree */
         ReglagesEntree: {
@@ -929,6 +972,48 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErreursSortie"];
+                };
+            };
+            /** @description Default Response */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MessageSortie"];
+                };
+            };
+        };
+    };
+    chercher_recherche_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RechercheEntree"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OffresSortie"];
+                };
             };
             /** @description Unprocessable Entity */
             422: {
