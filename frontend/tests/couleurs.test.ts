@@ -10,9 +10,10 @@ const COULEUR =
 const jetons = readFileSync(TOKENS, "utf8");
 
 test("une couleur ne s'écrit que dans globals.css", () => {
-  const fichiers = globSync("{app,components,lib}/**/*.{css,ts,tsx}").filter(
-    (f) => f !== TOKENS && f !== "lib/marque.ts" && f !== "lib/api-types.ts",
-  );
+  // Sous Windows, globSync rend des « \ » : on les remet en « / » pour comparer.
+  const fichiers = globSync("{app,components,lib}/**/*.{css,ts,tsx}")
+    .map((f) => f.replaceAll("\\", "/"))
+    .filter((f) => f !== TOKENS && f !== "lib/marque.ts" && f !== "lib/api-types.ts");
   assert.ok(fichiers.length > 5);
   const fautes = fichiers.flatMap((f) =>
     (readFileSync(f, "utf8").match(COULEUR) ?? []).map((c) => `${f} : ${c}`),
