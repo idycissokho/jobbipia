@@ -147,7 +147,9 @@ Avancée par Idy le 12/12/2026, avant F08 : c'est ce site-là qui sera mis en li
 ### [x] F20. Décisions et documents
 - **Critères** : ADR 0006 ; ADR 0003 et 0005 marquées en partie remplacées ; maquette copiée dans `design/maquettes/aida/` ; liens de la maquette à jour dans `CLAUDE.md`, `06-design-frontend.md` et `design/maquettes/README.md` ; F21 à F25 dans cette roadmap. Aucun code.
 
-### [ ] F21. API : recherche sans compte
+### [x] F21. API : recherche sans compte
+Fait : `jobbip/api/routes/recherche.py`, `Recherche.sans_compte()` (même tri que `GET /offres`, `_classer`). Contrats : ceux d'un nouveau compte (`contrats_au_depart()`, stage et alternance seulement sous 2 ans d'expérience) ; diplôme non demandé, donc « à vérifier ». Limite à part : 20 recherches par 10 minutes et par adresse (`RECHERCHES`). Ni prénom ni contact dans la demande.
+
 - **Critères** : `POST /recherche` avec métier (dans la liste), ville et années d'expérience, validation Pydantic stricte ; renvoie les 3 meilleures offres avec score, raisons, « à vérifier » et lien d'origine, calculés comme `GET /offres` (`recherche.py`, `comparaison.py`), sans texte complet ni `retrait_prevu_le` ; **aucune ligne créée en base, aucun cookie, rien de la demande dans les journaux** (tests) ; limite par IP (429 au-delà, test) ; schéma OpenAPI et types du site régénérés.
 
 ### [ ] F22. API : le vrai flux du matin
