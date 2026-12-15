@@ -13,6 +13,7 @@ from jobbip.courriel import courrier_configure
 from jobbip.persistance.ouverture import (
     ouvrir_comptes,
     ouvrir_contacts,
+    ouvrir_passages,
     ouvrir_profils,
     ouvrir_signalements,
     ouvrir_vitrine,
@@ -37,6 +38,7 @@ def main() -> int:
         contacts=ouvrir_contacts(),
         signalements=ouvrir_signalements(),
         bipeur=ouvrir_bipeur(),
+        passages=ouvrir_passages(),
     )
     # sans journal d'accès : il contiendrait les adresses IP
     uvicorn.run(creer_application(config, services), host="127.0.0.1", port=PORT, access_log=False, server_header=False)

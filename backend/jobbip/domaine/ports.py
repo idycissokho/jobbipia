@@ -10,6 +10,7 @@ from jobbip.domaine.bips import Bip, Destinataire
 from jobbip.domaine.comptes import Compte, Criteres, Inscription, Message, NouveauLien, NouvelleSession
 from jobbip.domaine.contacts import Canal, Reglages
 from jobbip.domaine.offres import Bilan, OffreActive, OffreSignalee, OffreVerifiee
+from jobbip.domaine.passages import Passage
 
 
 class DepotIndisponible(Exception):
@@ -172,6 +173,16 @@ class DepotSignalements(Protocol):
 
     def effacer(self, offre: int) -> int:
         """L'offre a été vérifiée. Renvoie le nombre de signalements effacés."""
+        ...
+
+
+class DepotPassages(Protocol):
+    """Les passages de la chaîne, pour le flux du matin."""
+
+    def enregistrer(self, passage: Passage) -> None: ...
+
+    def dernier(self) -> Passage | None:
+        """Le plus récent par heure de début ; None s'il n'y en a jamais eu."""
         ...
 
 

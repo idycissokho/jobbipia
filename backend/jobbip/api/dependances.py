@@ -1,6 +1,6 @@
 """Ce dont les routes ont besoin, fourni par `creer_application`."""
 
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from typing import Annotated
 
 from fastapi import Depends, HTTPException, Request, Response
@@ -9,8 +9,19 @@ from jobbip.api.limites import LimiteDebit, reseau
 from jobbip.bipeur.service import Bipeur
 from jobbip.comptes import Comptes
 from jobbip.config import Configuration
-from jobbip.domaine.ports import DepotContacts, DepotProfils, DepotSignalements
+from jobbip.domaine.passages import Passage
+from jobbip.domaine.ports import DepotContacts, DepotPassages, DepotProfils, DepotSignalements
 from jobbip.recherche import Recherche
+
+
+class AucunPassage:
+    """Pour une API lancée sans les passages : le flux reste vide, il n'invente rien."""
+
+    def enregistrer(self, passage: Passage) -> None:
+        raise NotImplementedError
+
+    def dernier(self) -> Passage | None:
+        return None
 
 
 @dataclass(frozen=True)
@@ -21,6 +32,7 @@ class Services:
     contacts: DepotContacts
     signalements: DepotSignalements
     bipeur: Bipeur
+    passages: DepotPassages = field(default_factory=AucunPassage)
 
 
 def _services(requete: Request) -> Services:

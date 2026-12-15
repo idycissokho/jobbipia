@@ -12,6 +12,7 @@ import argparse
 import logging
 from collections import Counter
 from collections.abc import Callable, Sequence
+from dataclasses import dataclass
 from datetime import UTC, date, datetime
 from pathlib import Path
 from typing import Any
@@ -21,15 +22,45 @@ from jobbip.bipeur.ouverture import ouvrir_bipeur
 from jobbip.bipeur.service import Bipeur
 from jobbip.controle import anomalies, limite_confirmee
 from jobbip.domaine.offres import OffreVerifiee
-from jobbip.domaine.ports import DepotComptes, DepotExpressions, DepotIndisponible, DepotOffres
+from jobbip.domaine.passages import BilanSite, Passage
+from jobbip.domaine.ports import DepotComptes, DepotExpressions, DepotIndisponible, DepotOffres, DepotPassages
 from jobbip.matching import EXPRESSIONS, LEXIQUE, Lexique, annees, cle, diplome
-from jobbip.persistance.ouverture import ouvrir_comptes, ouvrir_expressions, ouvrir_offres
+from jobbip.persistance.ouverture import ouvrir_comptes, ouvrir_expressions, ouvrir_offres, ouvrir_passages
+from jobbip.refus import INTERDITS
 from jobbip.traitement import OBLIGATOIRES, STATUTS, ecrire, traiter
 
 journal = logging.getLogger(__name__)
 Annonce = dict[str, Any]
 SANS_DATE = "non précisée"
 AIDE_BASE = "À essayer : docker compose up -d, puis alembic upgrade head"
+# Les seules raisons montrées dans le flux du matin : jamais une phrase recopiée d'une annonce.
+RAISONS_PUBLIQUES = {
+    "entreprise sans vrai nom",
+    "ville contradictoire",
+    "demande d'argent",
+    "date limite illisible",
+    "date limite contradictoire",
+    "contrat contradictoire",
+    *(f"champ manquant : {champ}" for champ in OBLIGATOIRES),
+    *(f"critère interdit ({motif})" for motif in INTERDITS),
+}
+AUTRE_RAISON = "autre raison"
+
+
+@dataclass(frozen=True, slots=True)
+class Releve:
+    """Ce qu'un lancement a vu : les sites en panne et les chiffres du CSV, site par site, pour le flux du matin."""
+
+    pannes: list[str]
+    sites: tuple[BilanSite, ...] = ()
+    raisons: tuple[tuple[str, int], ...] = ()
+
+
+def raison_publique(motif: str) -> str:
+    """Une raison de la liste, ou « autre raison » : le texte d'une annonce ne sort jamais."""
+    if motif.startswith("contrats différents :"):  # la collecte y recopie les contrats lus sur le site
+        return "contrat contradictoire"
+    return motif if motif in RAISONS_PUBLIQUES else AUTRE_RAISON
 
 
 def recolter(maximum: int, fichier: Path) -> tuple[Counter[str], list[str]]:
@@ -77,6 +108,35 @@ def selectionner(
     return tableau_fiable([a for a in annonces if motifs.get(a["lien"]) == []], aujourd_hui, lexique), motifs
 
 
+def _releve(
+    annonces: list[Annonce],
+    lignes: list[dict[str, Any]],
+    motifs: dict[str, list[str]],
+    nouvelles: Counter[str],
+    pannes: list[str],
+) -> Releve:
+    """Les chiffres de chaque site actif, comptés sur les lignes du CSV et les raisons du contrôle."""
+    bilans: list[BilanSite] = []
+    raisons_publiques: Counter[str] = Counter()
+    for site in collecte.SITES:
+        statuts = Counter(ligne["statut"] for ligne in lignes if ligne["site"] == site)
+        ecartees = [a for a in annonces if a["site"] == site and motifs[a["lien"]]]
+        raisons_publiques.update(raison_publique(motifs[a["lien"]][0]) for a in ecartees)  # une par annonce
+        bilans.append(
+            BilanSite(
+                site=site,
+                lues=sum(a["site"] == site for a in annonces),
+                nouvelles=nouvelles[site],
+                pretes=statuts["prête"],
+                doublons=statuts["doublon"],
+                expirees=statuts["expirée"],
+                ecartees=len(ecartees),
+                en_panne=site in pannes,
+            )
+        )
+    return Releve(pannes, tuple(bilans), tuple(raisons_publiques.most_common()))
+
+
 def executer(
     maximum: int, aujourd_hui: date, fichier: Path = collecte.FICHIER, lexique: Lexique = LEXIQUE
 ) -> list[str]:
@@ -87,26 +147,46 @@ def executer(
     tableau = fichier.with_suffix(".csv")
     ecrire(lignes, tableau)
 
-    for site in collecte.SITES:
-        statuts = Counter(ligne["statut"] for ligne in lignes if ligne["site"] == site)
-        ecartees = [a for a in annonces if a["site"] == site and motifs[a["lien"]]]
+    for b in _releve(annonces, lignes, motifs, nouvelles, pannes).sites:
         journal.info(
             "%s : %d lues, %d nouvelles, %d prêtes, %d doublons, %d expirées, %d écartées",
-            site,
-            sum(a["site"] == site for a in annonces),
-            nouvelles[site],
-            statuts["prête"],
-            statuts["doublon"],
-            statuts["expirée"],
-            len(ecartees),
+            b.site,
+            b.lues,
+            b.nouvelles,
+            b.pretes,
+            b.doublons,
+            b.expirees,
+            b.ecartees,
         )
-        for a in ecartees:
-            journal.info("  écartée : %s (%s)", a["titre"], ", ".join(motifs[a["lien"]]))
+        for a in annonces:
+            if a["site"] == b.site and motifs[a["lien"]]:
+                journal.info("  écartée : %s (%s)", a["titre"], ", ".join(motifs[a["lien"]]))
     mises_de_cote = Counter(a["site"] for a in annonces if a["site"] not in collecte.SITES)
     for site, nombre in mises_de_cote.items():
         journal.info("%s : site mis de côté, %d annonces ignorées", site, nombre)
     journal.info("Tableau : %s", tableau)
     return pannes
+
+
+def compter(fichier: Path = collecte.FICHIER) -> Counter[str]:
+    """Annonces de chaque site dans le JSON."""
+    return Counter(a["site"] for a in collecte.charger(fichier))
+
+
+def relever(
+    aujourd_hui: date,
+    avant: Counter[str],
+    pannes: list[str],
+    fichier: Path = collecte.FICHIER,
+    lexique: Lexique = LEXIQUE,
+) -> Releve:
+    """Les chiffres du CSV que `executer` vient d'écrire : même JSON, même contrôle, même comptage.
+
+    `avant` : les annonces de chaque site avant la collecte ; la différence donne les nouvelles.
+    """
+    annonces = collecte.charger(fichier)
+    lignes, motifs = selectionner(annonces, aujourd_hui, lexique)
+    return _releve(annonces, lignes, motifs, compter(fichier) - avant, pannes)
 
 
 def offre_verifiee(annonce: Annonce, ligne: dict[str, Any]) -> OffreVerifiee:
@@ -179,12 +259,23 @@ def faire_le_menage(ouvrir: Callable[[], DepotComptes]) -> bool:
     return True
 
 
+def noter(ouvrir: Callable[[], DepotPassages], passage: Passage) -> bool:
+    """Garde le passage pour le flux du matin. Faux si la base ne répond pas : rien d'autre n'en dépend."""
+    try:
+        ouvrir().enregistrer(passage)
+    except DepotIndisponible as e:
+        journal.error("Passage : non noté, le flux du matin montrera le précédent. %s", e)
+        return False
+    return True
+
+
 def main(
     arguments: Sequence[str] | None = None,
     ouvrir: Callable[[], DepotOffres] | None = None,
     ouvrir_dictionnaire: Callable[[], DepotExpressions] | None = None,
     ouvrir_les_bips: Callable[[], Bipeur] | None = None,
     ouvrir_les_comptes: Callable[[], DepotComptes] | None = None,
+    ouvrir_passages: Callable[[], DepotPassages] | None = None,
 ) -> int:
     """Sans `ouvrir`, la chaîne s'arrête au CSV ; sans `ouvrir_dictionnaire`, seul le dictionnaire du code sert."""
     p = argparse.ArgumentParser(prog="python -m jobbip.pipeline", description="Sites, JSON, contrôle, CSV")
@@ -194,15 +285,22 @@ def main(
     a = p.parse_args(arguments)
     logging.basicConfig(level=logging.INFO, format="%(message)s")
     logging.getLogger("httpx").setLevel(logging.WARNING)
+    debut = datetime.now(UTC)
     aujourd_hui = date.today()
     lexique = charger_lexique(ouvrir_dictionnaire) if ouvrir_dictionnaire else LEXIQUE
+    avant = compter() if ouvrir_passages else Counter[str]()
     pannes = executer(0 if a.sans_collecte else a.max, aujourd_hui, lexique=lexique or LEXIQUE)
     # sans le dictionnaire complet, des offres valables seraient désactivées à tort
     enregistre = ouvrir is None or (lexique is not None and mettre_en_base(aujourd_hui, ouvrir, lexique=lexique))
     # des offres périmées en base feraient biper à tort
     bipe = ouvrir_les_bips is None or a.sans_bips or (enregistre and biper(ouvrir_les_bips))
     propre = ouvrir_les_comptes is None or faire_le_menage(ouvrir_les_comptes)
-    return 1 if pannes or not enregistre or not bipe or not propre else 0
+    note = True
+    if ouvrir_passages:
+        releve = relever(aujourd_hui, avant, pannes, lexique=lexique or LEXIQUE)
+        passage = Passage(debut, datetime.now(UTC), not a.sans_collecte, releve.sites, releve.raisons)
+        note = noter(ouvrir_passages, passage)
+    return 1 if pannes or not enregistre or not bipe or not propre or not note else 0
 
 
 if __name__ == "__main__":
@@ -212,5 +310,6 @@ if __name__ == "__main__":
             ouvrir_dictionnaire=ouvrir_expressions,
             ouvrir_les_bips=ouvrir_bipeur,
             ouvrir_les_comptes=ouvrir_comptes,
+            ouvrir_passages=ouvrir_passages,
         )
     )

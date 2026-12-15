@@ -11,6 +11,7 @@ from starlette.exceptions import HTTPException
 
 from jobbip.api.dependances import Cookie, Services
 from jobbip.api.limites import LimiteDebit
+from jobbip.api.routes.activite import routes as routes_activite
 from jobbip.api.routes.bips import WEBHOOK
 from jobbip.api.routes.bips import routes as routes_bips
 from jobbip.api.routes.comptes import routes as routes_comptes
@@ -121,6 +122,6 @@ def creer_application(
         allow_headers=["Content-Type"],
     )
     _traduire_les_erreurs(application)
-    for routes in (routes_comptes, routes_profil, routes_offres, routes_recherche, routes_bips):
+    for routes in (routes_comptes, routes_profil, routes_offres, routes_recherche, routes_activite, routes_bips):
         application.include_router(routes)
     return application
