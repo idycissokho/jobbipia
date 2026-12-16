@@ -101,8 +101,9 @@ def test_numeros_refuses(ecrit: str) -> None:
 class Appli:
     def __init__(self, **config: str) -> None:
         self.contacts = FauxContacts(Reglages("whatsapp", "+221770000000", code="ab12cd34"))
+        self.depot = FauxDepot()
         services = Services(
-            Comptes(FauxDepot(), FauxCourrier(), SITE),
+            Comptes(self.depot, FauxCourrier(), SITE),
             FauxProfils(),
             Recherche(FauxProfils(), FausseVitrine()),
             self.contacts,
@@ -191,3 +192,29 @@ def test_ne_plus_recevoir_depuis_un_mail() -> None:
     assert appli.contacts.appels == [("arreter", cle)]
     assert appli.client.post("/arret/123").status_code == 422
     assert appli.client.get(f"/arret/{cle}").status_code == 405  # un antivirus qui ouvre le lien n'arrête rien
+
+
+def test_un_texte_part_dans_la_conversation_ouverte_par_la_personne() -> None:
+    vues: list[httpx.Request] = []
+    canal(httpx.Response(200, json={"messages": [{"id": "wamid.2"}]}), vues).envoyer_texte("+221770000000", "Bonjour")
+    corps = json.loads(vues[0].content)
+    assert corps == {
+        "messaging_product": "whatsapp",
+        "recipient_type": "individual",
+        "to": "+221770000000",
+        "type": "text",
+        "text": {"body": "Bonjour", "preview_url": False},
+    }
+
+
+def test_un_texte_refuse_par_meta_leve_une_erreur_sans_le_numero() -> None:
+    with pytest.raises(EnvoiImpossible) as erreur:
+        canal(httpx.Response(400, json={"error": {"code": 131047}})).envoyer_texte("+221770000000", "Bonjour")
+    assert "77000" not in str(erreur.value)
+
+
+def test_lien_est_transmis_au_service_des_comptes() -> None:
+    appli = Appli(**META)
+    assert appli.recevoir(message(" lien ! ")) == 200
+    assert appli.depot.liens_numero == ["+221770000000"]
+    assert appli.contacts.appels == []

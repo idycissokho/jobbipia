@@ -258,7 +258,8 @@ function Cadre({ children }: { children: React.ReactNode }) {
   );
 }
 
-function MonCompte({ email, attraper }: { email: string; attraper: (e: unknown) => void }) {
+// email null : compte créé avec le seul numéro WhatsApp (ADR 0006)
+function MonCompte({ email, attraper }: { email: string | null; attraper: (e: unknown) => void }) {
   const routeur = useRouter();
   const [demande, setDemande] = useState(false);
 
@@ -274,7 +275,7 @@ function MonCompte({ email, attraper }: { email: string; attraper: (e: unknown) 
 
   return (
     <section className={styles.danger}>
-      <p className={styles.texte}>Connecté avec {email}</p>
+      {email && <p className={styles.texte}>Connecté avec {email}</p>}
       <button type="button" className={styles.lien} onClick={() => partir(api.seDeconnecter)}>
         Me déconnecter
       </button>

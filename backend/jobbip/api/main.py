@@ -16,6 +16,7 @@ from jobbip.api.routes.activite import routes as routes_activite
 from jobbip.api.routes.bips import WEBHOOK
 from jobbip.api.routes.bips import routes as routes_bips
 from jobbip.api.routes.comptes import routes as routes_comptes
+from jobbip.api.routes.mission import routes as routes_mission
 from jobbip.api.routes.offres import routes as routes_offres
 from jobbip.api.routes.profil import routes as routes_profil
 from jobbip.api.routes.recherche import routes as routes_recherche
@@ -124,6 +125,15 @@ def creer_application(
         allow_headers=["Content-Type"],
     )
     _traduire_les_erreurs(application)
-    for routes in (routes_comptes, routes_profil, routes_offres, routes_recherche, routes_activite, routes_bips):
+    toutes = (
+        routes_comptes,
+        routes_mission,
+        routes_profil,
+        routes_offres,
+        routes_recherche,
+        routes_activite,
+        routes_bips,
+    )
+    for routes in toutes:
         application.include_router(routes)
     return application

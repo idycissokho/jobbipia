@@ -15,6 +15,13 @@ def numero_senegalais(texte: str) -> str | None:
 
 
 @dataclass(frozen=True, slots=True)
+class NumeroConfirme:
+    """Le numéro a envoyé son code : on peut remercier la personne dans la conversation qu'elle a ouverte."""
+
+    prenom: str | None
+
+
+@dataclass(frozen=True, slots=True)
 class Reglages:
     """Où et si on bipe la personne."""
 

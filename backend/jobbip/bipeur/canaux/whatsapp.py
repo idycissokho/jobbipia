@@ -27,7 +27,7 @@ class CanalWhatsApp:
         """Hors d'une conversation ouverte, Meta n'accepte qu'un modèle validé d'avance."""
         if not bip.destinataire.telephone:
             raise EnvoiImpossible("numéro non confirmé")
-        corps = {
+        corps: dict[str, object] = {
             "messaging_product": "whatsapp",
             "recipient_type": "individual",
             "to": bip.destinataire.telephone,
@@ -46,6 +46,21 @@ class CanalWhatsApp:
                 ],
             },
         }
+        self._poster(corps)
+
+    def envoyer_texte(self, telephone: str, texte: str) -> None:
+        """Permis sans modèle seulement en réponse à la personne, dans les 24 heures (fenêtre de service)."""
+        self._poster(
+            {
+                "messaging_product": "whatsapp",
+                "recipient_type": "individual",
+                "to": telephone,
+                "type": "text",
+                "text": {"body": texte, "preview_url": False},  # Meta n'ouvre pas le lien de connexion
+            }
+        )
+
+    def _poster(self, corps: dict[str, object]) -> None:
         try:
             reponse = self._client.post(f"/{self._acces.numero_id}/messages", json=corps)
         except (httpx.ConnectError, httpx.ConnectTimeout) as e:

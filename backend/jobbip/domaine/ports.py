@@ -7,8 +7,8 @@ from uuid import UUID
 
 from jobbip.domaine.annonces import Annonce, Fiche
 from jobbip.domaine.bips import Bip, Destinataire
-from jobbip.domaine.comptes import Compte, Criteres, Inscription, Message, NouveauLien, NouvelleSession
-from jobbip.domaine.contacts import Canal, Reglages
+from jobbip.domaine.comptes import Compte, Criteres, Inscription, Message, Mission, NouveauLien, NouvelleSession
+from jobbip.domaine.contacts import Canal, NumeroConfirme, Reglages
 from jobbip.domaine.offres import Bilan, OffreActive, OffreSignalee, OffreVerifiee
 from jobbip.domaine.passages import Passage
 
@@ -83,6 +83,17 @@ class DepotComptes(Protocol):
         """Le prénom à saluer, ou None si l'adresse est inconnue ou a déjà reçu trop de liens."""
         ...
 
+    def creer_avec_numero(self, mission: Mission, session: NouvelleSession) -> int:
+        """Crée un compte non confirmé et sa session, et renvoie son identifiant.
+
+        C'est le code envoyé depuis le numéro qui le confirmera.
+        """
+        ...
+
+    def ajouter_lien_numero(self, telephone: str, lien: NouveauLien) -> str | None:
+        """Le prénom à saluer, ou None si le numéro n'est pas confirmé ou a déjà reçu trop de liens."""
+        ...
+
     def ouvrir_session(self, empreinte_lien: str, session: NouvelleSession) -> bool:
         """Utilise le lien et confirme l'adresse. Faux si le lien est inconnu, déjà utilisé ou expiré."""
         ...
@@ -127,8 +138,12 @@ class DepotContacts(Protocol):
         """Un nouveau numéro devra être confirmé."""
         ...
 
-    def confirmer(self, telephone: str, code: str, jour: datetime) -> bool:
-        """Le numéro a envoyé le code de son compte : il appartient bien à cette personne."""
+    def confirmer(self, telephone: str, code: str, jour: datetime) -> NumeroConfirme | None:
+        """Le numéro a envoyé le code de son compte : il appartient bien à cette personne.
+
+        Le dernier qui le prouve garde le numéro ; un ancien compte sans mail, devenu injoignable, est effacé.
+        Un compte sans mail est confirmé par là ; un compte avec mail doit d'abord avoir ouvert le lien du mail.
+        """
         ...
 
     def arreter(self, cle: UUID, jour: datetime) -> None:
@@ -189,6 +204,12 @@ class DepotPassages(Protocol):
 class CanalBip(Protocol):
     def envoyer(self, bip: Bip) -> None:
         """Lève `EnvoiImpossible` si rien n'est parti, `EnvoiIncertain` si on ne le sait pas."""
+        ...
+
+
+class Messagerie(Protocol):
+    def envoyer_texte(self, telephone: str, texte: str) -> None:
+        """Réponse libre dans une conversation ouverte par la personne. Mêmes erreurs que `CanalBip`."""
         ...
 
 

@@ -18,7 +18,7 @@ from pydantic import (
 )
 from pydantic_core import CoreSchema, core_schema
 
-from jobbip.domaine.comptes import CONTRATS, DIPLOMES, Compte, Criteres, Inscription, contrats_au_depart
+from jobbip.domaine.comptes import CONTRATS, DIPLOMES, Compte, Criteres, Inscription, Mission, contrats_au_depart
 from jobbip.domaine.contacts import Canal, Reglages, numero_senegalais
 from jobbip.domaine.passages import BilanSite, Passage
 from jobbip.domaine.villes import VILLES
@@ -31,6 +31,7 @@ MESSAGES = {
     "email": "Écris une adresse complète, comme awa@exemple.sn.",
     "telephone": "Écris un numéro à 9 chiffres, comme 77 000 00 00.",
     "consentement": "Coche cette case pour continuer.",
+    "accord": "Donne ton accord pour continuer.",
 }
 MESSAGE_PAR_DEFAUT = "Valeur refusée."
 # Lettres, espaces, tirets et apostrophes : le prénom est recopié dans un mail, il ne doit pas y glisser un lien.
@@ -104,6 +105,35 @@ class InscriptionEntree(AvecCanal):
         )
 
 
+class MissionEntree(Entree):
+    """La fin de la discussion avec Aïda : rien n'est enregistré avant cet accord (ADR 0006). Pas d'adresse mail."""
+
+    prenom: Prenom = Field(examples=["Awa"])
+    metier: Metier = Field(examples=["comptabilite"])
+    ville: Ville | None = Field(default=None, examples=["Dakar"], description="Vide : tout le Sénégal")
+    annees_experience: Annees = Field(examples=[3])
+    telephone: Annotated[str, Field(max_length=30)] = Field(examples=["77 000 00 00"], description="Mobile du Sénégal")
+    accord: Literal[True] = Field(description="La personne accepte qu'on garde ces réponses et son numéro")
+
+    @field_validator("telephone")
+    @classmethod
+    def _numero(cls, valeur: str) -> str:
+        numero = numero_senegalais(valeur)
+        if numero is None:
+            raise ValueError("numéro refusé")
+        return numero
+
+    def mission(self, maintenant: datetime) -> Mission:
+        return Mission(
+            prenom=self.prenom,
+            telephone=self.telephone,
+            metiers=(self.metier,),
+            ville=self.ville,
+            annees=self.annees_experience,
+            consentement_le=maintenant,
+        )
+
+
 class LienEntree(Entree):
     email: Email = Field(examples=["awa@exemple.sn"])
 
@@ -150,7 +180,7 @@ class ProfilEntree(Entree):
 
 class ProfilSortie(BaseModel):
     prenom: str
-    email: str
+    email: str | None = Field(description="null : compte créé avec le seul numéro WhatsApp")
     metier: str
     ville: str | None
     contrats: list[str]

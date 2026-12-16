@@ -1,17 +1,20 @@
 """Où recevoir les bips, les arrêter, et ce que WhatsApp nous transmet."""
 
+import logging
 from datetime import UTC, datetime
 from typing import Annotated
 from uuid import UUID
 
-from fastapi import APIRouter, Depends, HTTPException, Query, Request, Response
+from fastapi import APIRouter, BackgroundTasks, Depends, HTTPException, Query, Request, Response
 
 from jobbip.api.dependances import LaConfig, LesServices, UtilisateurConnecte, limiter
 from jobbip.api.schemas import ReglagesEntree, ReglagesSortie
-from jobbip.bipeur.reception import Reception, signature_valable
+from jobbip.bipeur.reception import Reception, Reponse, signature_valable
 from jobbip.config import AccesWhatsApp
+from jobbip.domaine.ports import EnvoiImpossible, EnvoiIncertain, Messagerie
 
 WEBHOOK = "/whatsapp/webhook"
+journal = logging.getLogger(__name__)
 routes = APIRouter(tags=["bips"])
 
 
@@ -65,10 +68,24 @@ async def _corps_brut(requete: Request) -> bytes:
 
 @routes.post(WEBHOOK, include_in_schema=False)
 def recevoir(
-    requete: Request, acces: Acces, services: LesServices, corps: Annotated[bytes, Depends(_corps_brut)]
+    requete: Request,
+    acces: Acces,
+    services: LesServices,
+    apres: BackgroundTasks,
+    corps: Annotated[bytes, Depends(_corps_brut)],
 ) -> Response:
     signature = requete.headers.get("x-hub-signature-256", "")
     if not signature_valable(acces.secret.get_secret_value(), corps, signature):
         raise HTTPException(403, "Demande refusée.")
-    Reception(services.contacts).traiter(corps)
+    reponses = Reception(services.contacts, services.comptes.lien_par_numero).traiter(corps)
+    if services.messagerie:
+        for reponse in reponses:
+            apres.add_task(_repondre, services.messagerie, reponse)  # après le 200 : Meta n'attend pas
     return Response(status_code=200)
+
+
+def _repondre(messagerie: Messagerie, reponse: Reponse) -> None:
+    try:
+        messagerie.envoyer_texte(reponse.telephone, reponse.texte)
+    except (EnvoiImpossible, EnvoiIncertain) as e:
+        journal.error("WhatsApp : réponse non envoyée (%s)", e)

@@ -6,8 +6,8 @@ from datetime import date, datetime, timedelta
 from uuid import UUID
 
 from jobbip.domaine.bips import Bip, Destinataire
-from jobbip.domaine.comptes import Compte, Criteres, Inscription, Message, NouveauLien, NouvelleSession
-from jobbip.domaine.contacts import Canal, Reglages
+from jobbip.domaine.comptes import Compte, Criteres, Inscription, Message, Mission, NouveauLien, NouvelleSession
+from jobbip.domaine.contacts import Canal, NumeroConfirme, Reglages
 from jobbip.domaine.offres import OffreActive, OffreSignalee
 from jobbip.domaine.ports import EnvoiImpossible
 
@@ -44,11 +44,24 @@ class FauxDepot:
     liens: dict[str, tuple[str, datetime]] = field(default_factory=dict)
     sessions: dict[str, tuple[int, datetime]] = field(default_factory=dict)
     purges: list[datetime] = field(default_factory=list)
+    missions: list[Mission] = field(default_factory=list)
+    liens_numero: list[str] = field(default_factory=list)
     _ids: "itertools.count[int]" = field(default_factory=itertools.count)
 
     def inscrire(self, inscription: Inscription, lien: NouveauLien) -> str | None:
         self.comptes.setdefault(inscription.email, inscription)
         return self.ajouter_lien(inscription.email, lien)
+
+    def creer_avec_numero(self, mission: Mission, session: NouvelleSession) -> int:
+        self.missions.append(mission)
+        identifiant = next(self._ids) + 1
+        self.sessions[session.empreinte] = (identifiant, session.expire_le)
+        return identifiant
+
+    def ajouter_lien_numero(self, telephone: str, lien: NouveauLien) -> str | None:
+        """Aucun numéro n'est confirmé ici : on note seulement la demande."""
+        self.liens_numero.append(telephone)
+        return None
 
     def ajouter_lien(self, email: str, lien: NouveauLien) -> str | None:
         if email not in self.comptes:
@@ -112,9 +125,11 @@ class FauxContacts:
     def modifier(self, utilisateur: int, canal: Canal, telephone: str | None, actifs: bool, jour: datetime) -> None:
         self.reglages = Reglages(canal, telephone, actifs)
 
-    def confirmer(self, telephone: str, code: str, jour: datetime) -> bool:
+    def confirmer(self, telephone: str, code: str, jour: datetime) -> NumeroConfirme | None:
         self.appels.append(("confirmer", telephone, code))
-        return bool(self.reglages and (self.reglages.telephone, self.reglages.code) == (telephone, code))
+        if self.reglages and (self.reglages.telephone, self.reglages.code) == (telephone, code):
+            return NumeroConfirme("Awa")
+        return None
 
     def arreter(self, cle: UUID, jour: datetime) -> None:
         self.appels.append(("arreter", str(cle)))
