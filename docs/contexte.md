@@ -4,12 +4,16 @@ Ce fichier garde ce qui s'est dit avec Claude et n'est écrit nulle part ailleur
 
 À mettre à jour à la fin de chaque séance importante.
 
-## Où on en est (15/12/2026)
+## Où on en est (16/12/2026)
+
+- **F23 fait** sur la branche `feat/F23-compte-whatsapp` (machine Mac, pas encore poussée). Choix d'Idy : « le dernier qui prouve garde le numéro », l'ancien compte sans mail est effacé. Question ouverte pour Idy : le risque d'un code envoyé par la victime à la place de quelqu'un d'autre (voir la roadmap, F23).
+- **Prochaine étape : F24** (accueil et flux), puis F25 (discussion avec Aïda).
+
+Avant :
 
 - **F20 et F03 fusionnées dans `main`** et poussées le 15/12.
 - **F21 fait** : `POST /recherche`, fusionné dans `main` et poussé le 15/12. Choix d'Idy : limite de 20 recherches par 10 minutes et par adresse. La relecture a fait aligner les contrats sur ceux d'un nouveau compte (pas de stage montré à une personne expérimentée).
 - **F22 fait** : passages et `GET /activite`, sur la branche `feat/F22-flux-du-matin`. Choix d'Idy : « gardées » = prêtes, une raison par écartée, liste blanche des raisons, 204 sans passage.
-- **Prochaine étape : F23** (compte avec le numéro WhatsApp, `/security-review` obligatoire), puis F24 (accueil et flux), F25 (discussion avec Aïda). Puis la mise en ligne (F08).
 
 ## Comment on est arrivés à Aïda
 

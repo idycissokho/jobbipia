@@ -51,7 +51,8 @@ Voir `docs/sources.md`. Respecter robots.txt et les conditions de chaque site, e
 - Fait (F20) : maquette Aïda validée et copiée dans `design/maquettes/aida/`, ADR 0006, F21 à F25 dans la roadmap.
 - Fait (F21) : `POST /recherche`, sans compte : métier, ville, années d'expérience ; renvoie le total et les 3 meilleures offres, calculées comme `GET /offres` (`Recherche._classer`, `contrats_au_depart()`). Rien n'est gardé (ni base, ni cookie, ni journal) ; limite à part de 20 par 10 minutes et par adresse, qui ne touche pas l'inscription.
 - Fait (F22) : chaque `python -m jobbip.pipeline` note un passage (table `passages`) : début, fin, avec ou sans collecte, chiffres par site comptés sur le CSV, écartées par raison (liste blanche `RAISONS_PUBLIQUES`, jamais une phrase d'annonce). `GET /activite` rend le dernier, sans compte, lu au plus une fois par minute dans la base (`api/cache.py`) ; 204 s'il n'y en a pas : aucun chiffre inventé.
-- À faire ensuite : Aïda (F23 à F25), puis mise en ligne (F08), autres sources (F18, F19) et Groq (F07).
+- Fait (F23) : `POST /mission` crée un compte **sans mail**, non confirmé, avec une session ; le code envoyé depuis le numéro le confirme (un compte avec mail non confirmé ne l'est jamais par le numéro). Le dernier qui prouve garde le numéro ; un ancien compte sans mail est alors effacé. « LIEN » sur WhatsApp renvoie un lien de connexion (numéro confirmé seulement, 3 par heure). Réponses WhatsApp envoyées après le 200 à Meta (`Messagerie`). Compte sans mail : bipé sur WhatsApp, sauté si WhatsApp n'est pas configuré ; canal et numéro figés. Mission refusée (503) sans WhatsApp configuré.
+- À faire ensuite : Aïda (F24, F25), puis mise en ligne (F08), autres sources (F18, F19) et Groq (F07).
 
 ## Règles
 - Les clés vont dans `.env`, jamais dans le code ni dans la conversation.
