@@ -9,6 +9,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
 from starlette.exceptions import HTTPException
 
+from jobbip.api.cache import DernierPassage
 from jobbip.api.dependances import Cookie, Services
 from jobbip.api.limites import LimiteDebit
 from jobbip.api.routes.activite import routes as routes_activite
@@ -113,6 +114,7 @@ def creer_application(
     application.state.limite_envois = LimiteDebit(ENVOIS, 3600)
     application.state.limite_recherche = limite_recherche or LimiteDebit(RECHERCHES, FENETRE)
     application.state.cookie = Cookie(config)
+    application.state.activite = DernierPassage()
     _proteger(application, config)
     application.add_middleware(
         CORSMiddleware,

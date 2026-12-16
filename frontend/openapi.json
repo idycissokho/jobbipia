@@ -658,6 +658,7 @@
           "activite"
         ],
         "summary": "Activite",
+        "description": "Lu au plus une fois par minute dans la base (`DernierPassage`).",
         "operationId": "activite_activite_get",
         "responses": {
           "200": {

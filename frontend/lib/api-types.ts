@@ -199,7 +199,10 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** Activite */
+        /**
+         * Activite
+         * @description Lu au plus une fois par minute dans la base (`DernierPassage`).
+         */
         get: operations["activite_activite_get"];
         put?: never;
         post?: never;
