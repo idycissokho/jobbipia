@@ -12,7 +12,7 @@ test("la page s'affiche dans la police et les couleurs de la maquette", async ({
   await expect(page).toHaveTitle("JobBip IA");
   await expect(page.locator("html")).toHaveAttribute("lang", "fr");
   const titre = page.getByRole("heading", { level: 1 });
-  await expect(titre).toHaveText(/Une offre pour toi\s\?\s*On te bipe\./);
+  await expect(titre).toHaveText(/Ne cherche plus seul\.\s*Aïda cherche un emploi pour toi\./);
   expect(await titre.evaluate((e) => getComputedStyle(e).fontFamily)).toContain("Lexend");
   expect(
     await page.evaluate(() => document.fonts.ready.then((f) => [...f].some((x) => x.status === "loaded"))),

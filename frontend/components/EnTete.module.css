@@ -51,13 +51,6 @@
   color: var(--bronze-texte);
 }
 
-.action {
-  min-height: 48px;
-  padding: 0 18px;
-  font-size: 15px;
-  white-space: nowrap;
-}
-
 @container (max-width: 700px) {
   .menu {
     display: none;

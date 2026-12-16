@@ -1,0 +1,31 @@
+/* Comme la maquette Accueil : grand flux à partir de 1200 px, flux en hauteur en dessous. */
+.large,
+.etroit {
+  border-radius: 24px;
+  border: 1px solid var(--nuit-carte);
+  overflow: hidden;
+  justify-content: center;
+}
+.large {
+  display: flex;
+}
+.etroit {
+  display: none;
+}
+
+@media (max-width: 1200px) {
+  .large {
+    display: none;
+  }
+  .etroit {
+    display: flex;
+  }
+}
+
+@media (max-width: 700px) {
+  .etroit {
+    margin: 0 -24px;
+    border-radius: 0;
+    border: 0;
+  }
+}

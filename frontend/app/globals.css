@@ -18,6 +18,20 @@
   --bord-sombre: #8c735c; /* bord sur fond brun */
   --texte-2: #5c4c40; /* texte secondaire sur blanc */
   --texte-3: #66564a;
+  /* Aïda (maquette design/maquettes/aida/) : le flux sur fond brun, les cartes claires */
+  --nuit-carte: #47341f; /* pastilles et cases d'icône sur fond brun */
+  --nuit-trait: #5a4532; /* bords et liens en attente */
+  --nuit-point: #4a3727; /* points de la grille */
+  --nuit-fait: #3a2a1d; /* étape faite */
+  --nuit-attente: #33251a; /* étape en attente */
+  --nuit-texte: #a8977f; /* texte en attente, ancien journal */
+  --sable-fond: #f3ece4; /* cartes et bulles sur fond blanc */
+  --or-voile: rgba(227, 174, 85, 0.12); /* étape en cours */
+  --or-voile-2: rgba(227, 174, 85, 0.14);
+  --or-halo: rgba(227, 174, 85, 0.16);
+  --ombre-nuit: rgba(0, 0, 0, 0.35);
+  --ombre-nuit-2: rgba(0, 0, 0, 0.3);
+  --ombre-brune: rgba(46, 31, 20, 0.15);
   /* États */
   --succes: #1f6b52;
   --succes-fond: #e6f1ec;

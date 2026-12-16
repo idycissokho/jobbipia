@@ -162,7 +162,7 @@ Fait : `POST /mission` (`api/routes/mission.py`, `Comptes.creer_mission`, `Depot
 
 - **Critères** : `POST /mission` avec prénom, profil, numéro (E.164) et accord horodaté, mail facultatif ; crée un compte **non confirmé** et une session, renvoie le code à envoyer sur WhatsApp ; le webhook existant pose `confirme_le` à la réception du code ; « LIEN » envoyé depuis un numéro confirmé renvoie un lien de connexion (15 min, usage unique, empreinte seule en base) et ne fait rien depuis un autre numéro ; **un numéro déjà confirmé ne change jamais de compte**, réponse identique qu'il existe ou non ; aucun bip à un compte non confirmé ; non confirmé effacé après 7 jours ; limites de débit ; `/security-review`.
 
-### [ ] F24. Site : page d'accueil et flux (`Accueil.dc.html`, `Flux.dc.html`)
+### [x] F24. Site : page d'accueil et flux (`Accueil.dc.html`, `Flux.dc.html`)
 - **Critères** : composants `Aida` (portrait, « Agent IA », « en ligne », « écrit… »), `Bulle` et `Flux` (nœuds, liens animés, journal ; en largeur sur ordinateur, en hauteur sur téléphone ; sans animation avec `prefers-reduced-motion`) ; la nouvelle page d'accueil remplace l'ancienne et son formulaire ; le flux lit `/api/activite` ; nouvelles couleurs dans `globals.css` et test des couleurs étendu à `design/maquettes/aida/` ; textes mot pour mot ; capture 390 × 844 et 1280 de large comparées à la maquette ; axe sans erreur.
 
 ### [ ] F25. Site : la discussion avec Aïda (`Main.dc.html`)

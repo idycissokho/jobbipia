@@ -28,7 +28,9 @@ test("les couleurs données au téléphone sont celles de globals.css", () => {
 });
 
 test("chaque couleur existe dans la maquette", () => {
-  const maquettes = globSync("../design/{maquettes,logo}/*.{html,svg}").map((f) => readFileSync(f, "utf8"));
+  const maquettes = globSync("../design/{maquettes,maquettes/aida,logo}/*.{html,svg}").map((f) =>
+    readFileSync(f, "utf8"),
+  );
   const connues = new Set(
     maquettes
       .join("")

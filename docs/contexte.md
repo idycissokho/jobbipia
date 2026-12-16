@@ -6,8 +6,9 @@ Ce fichier garde ce qui s'est dit avec Claude et n'est écrit nulle part ailleur
 
 ## Où on en est (16/12/2026)
 
-- **F23 fait** sur la branche `feat/F23-compte-whatsapp` (machine Mac, pas encore poussée). Choix d'Idy : « le dernier qui prouve garde le numéro », l'ancien compte sans mail est effacé. Après la relecture de sécurité, Idy a choisi de fermer le risque du code envoyé par une personne trompée : si le numéro est déjà relié à un autre compte, il faut répondre OUI. Texte du message proposé par Claude, à valider par Idy.
-- **Prochaine étape : F24** (accueil et flux), puis F25 (discussion avec Aïda).
+- **F24 fait** sur la branche `feat/F24-accueil-flux` (pas encore poussée) : nouvel accueil d'Aïda et flux du matin. Choix d'Idy : « Pas pour moi » retiré (rien ne le fait marcher), avec la phrase qui l'annonçait ; « chaque matin à 7 h » gardé même si ce n'est vrai qu'après F08 ; boutons vers `/aida`, qui fait 404 jusqu'à F25. La relecture a fait corriger les chiffres : « nouvelles » = lues ce matin, « vérifiées » = tout le stock ; sans passage, le flux dit « Exemple ». Plus de lien vers `/connexion` ni `/offres` sur l'accueil (la maquette n'en a pas) : à décider avec Idy.
+- **F23 fait** et fusionné dans `main` (16/12). Choix d'Idy : « le dernier qui prouve garde le numéro », l'ancien compte sans mail est effacé. Après la relecture de sécurité, Idy a choisi de fermer le risque du code envoyé par une personne trompée : si le numéro est déjà relié à un autre compte, il faut répondre OUI. Texte du message proposé par Claude, à valider par Idy.
+- **Prochaine étape : F25** (discussion avec Aïda, page `/aida`), juste après F24.
 
 Avant :
 

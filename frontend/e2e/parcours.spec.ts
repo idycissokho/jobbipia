@@ -11,65 +11,6 @@ async function verifierAccessible(page: Page) {
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
 }
 
-async function remplir(page: Page) {
-  await page.getByLabel("Ton prénom").fill("Awa");
-  await page.getByLabel("Métier ou domaine").selectOption("comptabilite");
-  await page.getByLabel("Ta ville").selectOption("Dakar");
-  await page.getByLabel("Tes années d’expérience").fill("3");
-  await page.getByLabel("Ton numéro WhatsApp").fill("77 000 00 00");
-  await page.getByLabel("Ton adresse mail").fill("awa@exemple.sn");
-  await page.getByLabel(/J’accepte/).check();
-}
-const creer = (page: Page) => page.getByRole("button", { name: "Créer mon alerte" }).click();
-
-test("s'inscrire avec WhatsApp", async ({ page }) => {
-  const demandes = await simuler(page, { "POST /inscription": { statut: 202, corps: { message: "ok" } } });
-  await page.goto("/#alerte");
-  await expect(page.getByLabel(/J’accepte/)).not.toBeChecked();
-  await remplir(page);
-  await creer(page);
-  await expect(page.getByText("C’est noté, Awa.")).toBeVisible();
-  await expect(page.getByText(/on te bipe\s+sur WhatsApp/)).toBeVisible();
-  expect(demandes).toEqual([
-    {
-      cle: "POST /inscription",
-      corps: {
-        prenom: "Awa",
-        metier: "comptabilite",
-        email: "awa@exemple.sn",
-        annees_experience: 3,
-        diplome: null,
-        ville: "Dakar",
-        canal: "whatsapp",
-        telephone: "77 000 00 00",
-        consentement: true,
-      },
-    },
-  ]);
-});
-
-test("les oublis sont montrés, puis l'erreur de l'API", async ({ page }) => {
-  const demandes = await simuler(page, {
-    "POST /inscription": { statut: 422, corps: { erreurs: { prenom: "Écris ton prénom." } } },
-  });
-  await page.goto("/#alerte");
-  await creer(page);
-  for (const message of [
-    "Écris ton prénom.",
-    "Choisis un métier dans la liste.",
-    "Écris un numéro à 9 chiffres, comme 77 000 00 00.",
-    "Écris une adresse complète, comme awa@exemple.sn.",
-    "Coche cette case pour continuer.",
-  ])
-    await expect(page.getByText(message)).toBeVisible();
-  await expect(page.getByLabel("Ton prénom")).toBeFocused();
-  expect(demandes).toEqual([]);
-  await verifierAccessible(page);
-  await remplir(page);
-  await creer(page);
-  await expect(page.getByText("Écris ton prénom.")).toBeVisible();
-});
-
 test("le lien du mail ouvre le compte et fait vérifier le profil une fois", async ({ page }) => {
   const demandes = await simuler(page, {
     ...CONNECTEE,
@@ -230,7 +171,9 @@ test("tout supprimer demande une confirmation et vide le téléphone", async ({ 
   expect(demandes.some((d) => d.cle === "DELETE /profil")).toBe(false);
   await verifierAccessible(page);
   await page.getByRole("button", { name: "Oui, tout supprimer" }).click();
-  await expect(page.getByRole("heading", { level: 1, name: /On te bipe/ })).toBeVisible();
+  await expect(
+    page.getByRole("heading", { level: 1, name: /Aïda cherche un emploi pour toi/ }),
+  ).toBeVisible();
   expect(await page.evaluate(() => localStorage.length)).toBe(0);
 });
 
