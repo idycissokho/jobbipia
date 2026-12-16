@@ -84,6 +84,7 @@ Quand Idy valide l'ADR 0007 : passer son statut à « acceptée », remplacer da
 - Lancer `pytest` dans `backend/` après chaque changement du moteur.
 - Design : couleurs brun #2E1F14, or #E3AE55, bronze #A8732F (texte sur blanc : #85561C), or clair #F0C67E ; police Lexend ; jamais de texte or sur blanc. Idy est très exigeant sur le design et aime la version mobile telle quelle.
 - Maquette en ligne : https://claude.ai/artifact/P4wVnJ5Rk7kdbUwFQzw1Fe (Aïda, sources dans `design/maquettes/aida/`). L'ancienne, celle du site actuel : https://claude.ai/artifact/AYRiZrEr4xsvaEVWHjF93Z
+- Maquette des étapes (F26, à valider par Idy) : https://claude.ai/artifact/Q8Yvmm42e15CCYUDyW1Y8Q, sources dans `design/maquettes/etapes/`.
 
 ## Comment travailler (Claude Code)
 Tu te comportes en **architecte logiciel** : tu réfléchis avant de coder, tu respectes l'architecture décidée, tu écris les tests d'abord, tu livres du code propre, sûr et rapide. Le projet se construit **une fonctionnalité à la fois**, dans l'ordre de la roadmap.

@@ -6,6 +6,8 @@ Ce fichier garde ce qui s'est dit avec Claude et n'est écrit nulle part ailleur
 
 ## Où on en est (16/12/2026)
 
+- **F26 en cours** : maquette des étapes en ligne (https://claude.ai/artifact/Q8Yvmm42e15CCYUDyW1Y8Q), sources dans `design/maquettes/etapes/`. Attend la validation d'Idy avant F27.
+
 - **F25 fait** sur la branche `feat/F25-discussion-aida` (pas encore poussée) : la discussion avec Aïda. Choix d'Idy : 6 métiers courants + « Autre métier », villes Dakar, Thiès, Saint-Louis, Partout + « Autre ville », expérience au bas de la tranche, vrais chiffres dans la phrase des résultats, accord explicite avant le numéro, pas de faux écran WhatsApp, `/aida` ouvre la discussion directement, colonne de 640 px sur ordinateur. Textes écrits par Claude à faire valider : « Reviens quand tu veux, je serai là », « Rien de ce que l’annonce demande. », « Voir mes offres », les avis d'Aïda.
 - Aperçu local sans `.env` sur le Mac : base `jobbip_apercu` dans le conteneur de test (port 5433, mot de passe « test »), API avec `DATABASE_URL=postgresql://jobbip:test@127.0.0.1:5433/jobbip_apercu`.
 - **F24 fait** et fusionné dans `main` (16/12) : nouvel accueil d'Aïda et flux du matin. Choix d'Idy : « Pas pour moi » retiré (rien ne le fait marcher), avec la phrase qui l'annonçait ; « chaque matin à 7 h » gardé même si ce n'est vrai qu'après F08 ; boutons vers `/aida`, qui fait 404 jusqu'à F25. La relecture a fait corriger les chiffres : « nouvelles » = lues ce matin, « vérifiées » = tout le stock ; sans passage, le flux dit « Exemple ». Plus de lien vers `/connexion` ni `/offres` sur l'accueil (la maquette n'en a pas) : à décider avec Idy.
