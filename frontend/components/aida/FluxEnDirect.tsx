@@ -3,7 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 
 import { api } from "@/lib/api";
-import { type Releve, releve } from "@/lib/flux";
+import { FIN, type Releve, releve } from "@/lib/flux";
 
 import { Flux } from "./Flux";
 import styles from "./fluxEnDirect.module.css";
@@ -14,13 +14,22 @@ const LARGEUR_ETROITE = 390;
 /**
  * Le flux avec les chiffres du dernier passage (`GET /activite`). Sans passage ou en panne : aucun chiffre.
  * Grand à partir de 1200 px, en hauteur en dessous ; réduit sur les téléphones de moins de 390 px.
+ * Avec `surFin` (la recherche d'Aïda, F25) : toujours en hauteur, joué une fois, puis `surFin` est appelé.
  */
-export function FluxEnDirect({ mission }: { mission?: string }) {
+export function FluxEnDirect({ mission, surFin }: { mission?: string; surFin?: () => void }) {
   const [donnees, setDonnees] = useState<Releve | null>(null);
   const [echelle, setEchelle] = useState(1);
   const cadre = useRef<HTMLDivElement>(null);
   const tout = useRef<HTMLDivElement>(null);
-  const t = useTemps(tout); // un seul temps pour les deux flux : ils restent d'accord
+  const t = useTemps(tout, surFin !== undefined); // un seul temps pour les deux flux : ils restent d'accord
+  const fini = useRef(false);
+
+  useEffect(() => {
+    if (t >= FIN && surFin && !fini.current) {
+      fini.current = true;
+      surFin();
+    }
+  }, [t, surFin]);
 
   useEffect(() => {
     let actif = true;
@@ -46,10 +55,12 @@ export function FluxEnDirect({ mission }: { mission?: string }) {
 
   return (
     <div ref={tout}>
-      <div className={styles.large} data-flux="horizontal">
-        <Flux t={t} releve={donnees} sens="horizontal" mission={mission} />
-      </div>
-      <div className={styles.etroit} ref={cadre} data-flux="vertical">
+      {!surFin && (
+        <div className={styles.large} data-flux="horizontal">
+          <Flux t={t} releve={donnees} sens="horizontal" mission={mission} />
+        </div>
+      )}
+      <div className={`${styles.etroit} ${surFin ? styles.toujours : ""}`} ref={cadre} data-flux="vertical">
         <div style={{ zoom: echelle }}>
           <Flux t={t} releve={donnees} sens="vertical" mission={mission} />
         </div>

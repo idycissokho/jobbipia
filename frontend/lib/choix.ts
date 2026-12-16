@@ -1,8 +1,8 @@
 /** Les listes de choix. Les codes viennent de l'API : en oublier un est une erreur de type. */
 import type { Inscription, Offre, ProfilModifie } from "./api.ts";
 
-type Metier = Inscription["metier"];
-type Ville = NonNullable<Inscription["ville"]>;
+export type Metier = Inscription["metier"];
+export type Ville = NonNullable<Inscription["ville"]>;
 type Diplome = NonNullable<Inscription["diplome"]>;
 export type Contrat = ProfilModifie["contrats"][number];
 

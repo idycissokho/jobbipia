@@ -15,7 +15,7 @@ export function EnTete({ connecte = false }: { connecte?: boolean }) {
         {connecte && (
           <nav aria-label="Menu" className={styles.menu}>
             <Link href="/offres">Mes offres</Link>
-            <Link href="/profil">Mon alerte</Link>
+            <Link href="/profil">Ma mission</Link>
           </nav>
         )}
       </div>
