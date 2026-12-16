@@ -165,7 +165,7 @@ Fait : `POST /mission` (`api/routes/mission.py`, `Comptes.creer_mission`, `Depot
 ### [x] F24. Site : page d'accueil et flux (`Accueil.dc.html`, `Flux.dc.html`)
 - **Critères** : composants `Aida` (portrait, « Agent IA », « en ligne », « écrit… »), `Bulle` et `Flux` (nœuds, liens animés, journal ; en largeur sur ordinateur, en hauteur sur téléphone ; sans animation avec `prefers-reduced-motion`) ; la nouvelle page d'accueil remplace l'ancienne et son formulaire ; le flux lit `/api/activite` ; nouvelles couleurs dans `globals.css` et test des couleurs étendu à `design/maquettes/aida/` ; textes mot pour mot ; capture 390 × 844 et 1280 de large comparées à la maquette ; axe sans erreur.
 
-### [ ] F25. Site : la discussion avec Aïda (`Main.dc.html`)
+### [x] F25. Site : la discussion avec Aïda (`Main.dc.html`)
 - **Critères** : page `/aida` : questions avec boutons de réponse, recherche en direct (flux), 3 offres dans la discussion via `POST /recherche`, accord puis numéro WhatsApp via `POST /mission`, code à envoyer avec « Ouvrir WhatsApp » ; micro affiché avec « Bientôt », sans rien enregistrer ; ensuite menu du bas « Mes offres » et « Ma mission » ; détail d'une offre au style de la maquette avec « Postuler sur le site » (lien d'origine) ; tests e2e du parcours réécrits avec l'accord d'Idy ; tout reste utilisable au clavier et au lecteur d'écran (`aria-live` pour les messages d'Aïda).
 
 ---

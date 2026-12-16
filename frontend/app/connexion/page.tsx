@@ -84,9 +84,7 @@ export default function Connexion() {
                 Recevoir mon lien
               </button>
             </form>
-            <Link href="/aida" prefetch={false}>
-              Chercher avec Aïda
-            </Link>
+            <Link href="/aida">Chercher avec Aïda</Link>
           </>
         )}
         {etat === "envoye" && (

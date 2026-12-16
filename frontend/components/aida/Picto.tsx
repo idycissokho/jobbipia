@@ -27,6 +27,9 @@ const DESSINS = {
     </>
   ),
   fleche: <path d="M5 12h14M13 6l6 6-6 6" />,
+  retour: <path d="M15 5l-7 7 7 7" />,
+  envoi: <path d="M4 12l16-8-6 16-3-7z" />,
+  lien: <path d="M14 4h6v6M20 4l-9 9M18 14v5H5V6h5" />,
   horloge: (
     <>
       <circle cx="12" cy="12" r="9" />

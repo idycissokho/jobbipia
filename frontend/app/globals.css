@@ -26,6 +26,7 @@
   --nuit-attente: #33251a; /* étape en attente */
   --nuit-texte: #a8977f; /* texte en attente, ancien journal */
   --sable-fond: #f3ece4; /* cartes et bulles sur fond blanc */
+  --creme-bulle: #fbefd9; /* avis d'Aïda sur une offre */
   --or-voile: rgba(227, 174, 85, 0.12); /* étape en cours */
   --or-voile-2: rgba(227, 174, 85, 0.14);
   --or-halo: rgba(227, 174, 85, 0.16);

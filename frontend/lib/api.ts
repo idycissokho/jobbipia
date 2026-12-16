@@ -11,6 +11,8 @@ export type Reglages = Schemas["ReglagesSortie"];
 export type ReglagesModifies = Schemas["ReglagesEntree"];
 export type Canal = Reglages["canal"];
 export type Activite = Schemas["ActiviteSortie"];
+export type Recherche = Schemas["RechercheEntree"];
+export type Mission = Schemas["MissionEntree"];
 export type FiltresOffres = NonNullable<paths["/offres"]["get"]["parameters"]["query"]>;
 type Message = Schemas["MessageSortie"];
 
@@ -92,4 +94,8 @@ export const api = {
   arreterLesBips: (cle: string) => appeler<void>("POST", `/arret/${encodeURIComponent(cle)}`),
   /** Le dernier passage de la chaîne ; undefined (204) s'il n'y en a jamais eu. */
   activite: () => appeler<Activite | undefined>("GET", "/activite"),
+  /** Sans compte : le total et les 3 meilleures offres. Rien n'est gardé. */
+  rechercher: (corps: Recherche) => appeler<Offres>("POST", "/recherche", corps),
+  /** Crée le compte avec le numéro WhatsApp, après l'accord ; renvoie le lien qui confirme le numéro. */
+  confierMission: (corps: Mission) => appeler<Reglages>("POST", "/mission", corps),
 };
