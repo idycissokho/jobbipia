@@ -37,6 +37,10 @@ META: dict[str, Any] = {
     "whatsapp_numero_id": "106540352242922",
     "whatsapp_numero": "221330000000",
 }
+DEJA_RELIE = (
+    "Ce numéro est déjà relié à un autre compte JobBip. Réponds OUI pour le relier à ce nouveau compte, "
+    "à la place de l’ancien. Pour retrouver l’ancien, écris LIEN."
+)
 CONFIRMATION = "Merci Awa, ton numéro est confirmé. Je t’écris au plus une fois par jour. Réponds STOP pour arrêter."
 
 
@@ -196,14 +200,45 @@ def test_un_numero_deja_confirme_ne_donne_aucun_acces(scene: Scene) -> None:
     assert scene.valeur("SELECT prenom FROM utilisateurs WHERE telephone_confirme_le IS NOT NULL") == "Awa"
 
 
-def test_le_dernier_qui_prouve_garde_le_numero(scene: Scene) -> None:
+def test_le_dernier_qui_prouve_garde_le_numero_apres_avoir_repondu_oui(scene: Scene) -> None:
     """Nouveau téléphone ou numéro recyclé : l'ancien compte sans mail n'est plus joignable, il est effacé."""
     awa, code = scene.commencer("Awa")
     scene.ecrire(code)
+    scene.messagerie.envoyes.clear()
     _, code_moussa = scene.commencer("Moussa")
     scene.ecrire(code_moussa)
+    assert scene.messagerie.envoyes == [(NUMERO, DEJA_RELIE)]
+    assert scene.valeur("SELECT prenom FROM utilisateurs WHERE telephone_confirme_le IS NOT NULL") == "Awa"
+    scene.ecrire("Oui")
     assert scene.valeur("SELECT string_agg(prenom, ',') FROM utilisateurs") == "Moussa"
+    assert scene.valeur("SELECT confirme_le IS NOT NULL AND transfert_demande_le IS NULL FROM utilisateurs")
     assert awa.get("/profil").status_code == 401
+    assert scene.messagerie.envoyes[-1] == (NUMERO, CONFIRMATION.replace("Awa", "Moussa"))
+
+
+def test_faire_envoyer_son_code_a_quelqu_un_ne_suffit_plus(scene: Scene) -> None:
+    """Sans le OUI de la personne, son compte reste à elle."""
+    _, code = scene.commencer("Awa")
+    scene.ecrire(code)
+    _, code_pirate = scene.commencer("Pirate")
+    scene.ecrire(code_pirate)  # Awa a été trompée une fois
+    scene.ecrire("OUI", de="221780000000")  # le pirate ne peut pas écrire depuis le numéro d'Awa
+    assert scene.valeur("SELECT prenom FROM utilisateurs WHERE telephone_confirme_le IS NOT NULL") == "Awa"
+    assert scene.valeur("SELECT confirme_le FROM utilisateurs WHERE prenom = 'Pirate'") is None
+
+
+def test_oui_sans_demande_ou_trop_tard_ne_fait_rien(scene: Scene) -> None:
+    _, code = scene.commencer("Awa")
+    scene.ecrire(code)
+    scene.messagerie.envoyes.clear()
+    scene.ecrire("OUI")
+    assert scene.messagerie.envoyes == []
+    _, code_moussa = scene.commencer("Moussa")
+    scene.ecrire(code_moussa)
+    contacts = DepotContactsSQL(scene.base)
+    assert contacts.transferer(NUMERO, datetime.now(UTC) + timedelta(minutes=16)) is None
+    assert scene.valeur("SELECT prenom FROM utilisateurs WHERE telephone_confirme_le IS NOT NULL") == "Awa"
+    assert contacts.transferer(NUMERO, datetime.now(UTC)) is not None
 
 
 def test_un_compte_avec_mail_garde_son_compte_mais_pas_le_numero(scene: Scene) -> None:
@@ -222,6 +257,7 @@ def test_un_compte_avec_mail_garde_son_compte_mais_pas_le_numero(scene: Scene) -
         c.execute(text("UPDATE utilisateurs SET confirme_le = now(), telephone_confirme_le = now()"))
     _, code = scene.commencer("Moussa")
     scene.ecrire(code)
+    scene.ecrire("OUI")
     awa = scene.valeur("SELECT row(telephone, email)::text FROM utilisateurs WHERE prenom = 'Awa'")
     assert awa == "(,awa@exemple.sn)"
 

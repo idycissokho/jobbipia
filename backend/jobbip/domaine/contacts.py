@@ -2,9 +2,11 @@
 
 import re
 from dataclasses import dataclass
+from datetime import timedelta
 from typing import Literal
 
 Canal = Literal["email", "whatsapp"]
+DELAI_POUR_OUI = timedelta(minutes=15)  # après « numéro déjà relié à un autre compte »
 NUMERO_SENEGAL = re.compile(r"(?:(?:\+|00)?221)?(7\d{8})")
 
 
@@ -20,6 +22,14 @@ class NumeroConfirme:
 
     prenom: str | None
     a_remercier: bool = False  # première confirmation, bips par WhatsApp et non arrêtés
+
+
+@dataclass(frozen=True, slots=True)
+class DejaRelie:
+    """Le numéro est confirmé sur un autre compte : la personne doit répondre OUI depuis ce numéro.
+
+    Sans cela, quelqu'un qui ferait envoyer son code à une autre personne lui prendrait son numéro.
+    """
 
 
 @dataclass(frozen=True, slots=True)

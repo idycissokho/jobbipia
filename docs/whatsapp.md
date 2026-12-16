@@ -63,6 +63,7 @@ Ce webhook sert à trois choses :
 
 - **Confirmer un numéro.** À la fin de la discussion avec Aïda, ou sur son profil, la personne ouvre WhatsApp avec un message déjà écrit (« JobBip ab12cd34 ») et l'envoie. Personne ne peut donc inscrire le numéro d'un autre. Un compte sans mail est confirmé par là (ADR 0006), et Aïda remercie la personne une fois.
 - **Arrêter.** Répondre « STOP » coupe tous les bips du compte.
+- **Changer de compte.** Si le numéro est déjà confirmé sur un autre compte, le code ne suffit pas : Aïda le dit, et il faut répondre « OUI » depuis ce numéro dans les 15 minutes.
 - **Se connecter.** « LIEN », depuis un numéro confirmé, renvoie un lien de connexion (15 minutes, une seule fois, 3 par heure). Depuis un autre numéro : aucune réponse.
 
 Le merci et le lien sont des messages libres, permis sans modèle parce que la personne a écrit en premier (fenêtre de service de 24 heures). Ils partent après le 200 renvoyé à Meta.

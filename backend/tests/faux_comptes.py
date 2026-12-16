@@ -131,6 +131,10 @@ class FauxContacts:
             return NumeroConfirme("Awa", a_remercier=True)
         return None
 
+    def transferer(self, telephone: str, jour: datetime) -> NumeroConfirme | None:
+        self.appels.append(("transferer", telephone))
+        return None
+
     def arreter(self, cle: UUID, jour: datetime) -> None:
         self.appels.append(("arreter", str(cle)))
 

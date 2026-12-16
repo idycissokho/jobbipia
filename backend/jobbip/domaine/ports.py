@@ -8,7 +8,7 @@ from uuid import UUID
 from jobbip.domaine.annonces import Annonce, Fiche
 from jobbip.domaine.bips import Bip, Destinataire
 from jobbip.domaine.comptes import Compte, Criteres, Inscription, Message, Mission, NouveauLien, NouvelleSession
-from jobbip.domaine.contacts import Canal, NumeroConfirme, Reglages
+from jobbip.domaine.contacts import Canal, DejaRelie, NumeroConfirme, Reglages
 from jobbip.domaine.offres import Bilan, OffreActive, OffreSignalee, OffreVerifiee
 from jobbip.domaine.passages import Passage
 
@@ -138,11 +138,18 @@ class DepotContacts(Protocol):
         """Un nouveau numéro devra être confirmé."""
         ...
 
-    def confirmer(self, telephone: str, code: str, jour: datetime) -> NumeroConfirme | None:
+    def confirmer(self, telephone: str, code: str, jour: datetime) -> NumeroConfirme | DejaRelie | None:
         """Le numéro a envoyé le code de son compte : il appartient bien à cette personne.
 
-        Le dernier qui le prouve garde le numéro ; un ancien compte sans mail, devenu injoignable, est effacé.
         Un compte sans mail est confirmé par là ; un compte avec mail doit d'abord avoir ouvert le lien du mail.
+        Si un autre compte a déjà confirmé ce numéro, rien ne change avant le OUI (`transferer`).
+        """
+        ...
+
+    def transferer(self, telephone: str, jour: datetime) -> NumeroConfirme | None:
+        """OUI reçu de ce numéro peu après `DejaRelie` : le dernier qui a prouvé garde le numéro.
+
+        L'ancien compte le perd ; sans mail, il n'est plus joignable et il est effacé. None s'il n'y a rien à faire.
         """
         ...
 

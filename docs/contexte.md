@@ -6,7 +6,7 @@ Ce fichier garde ce qui s'est dit avec Claude et n'est écrit nulle part ailleur
 
 ## Où on en est (16/12/2026)
 
-- **F23 fait** sur la branche `feat/F23-compte-whatsapp` (machine Mac, pas encore poussée). Choix d'Idy : « le dernier qui prouve garde le numéro », l'ancien compte sans mail est effacé. Question ouverte pour Idy : le risque d'un code envoyé par la victime à la place de quelqu'un d'autre (voir la roadmap, F23).
+- **F23 fait** sur la branche `feat/F23-compte-whatsapp` (machine Mac, pas encore poussée). Choix d'Idy : « le dernier qui prouve garde le numéro », l'ancien compte sans mail est effacé. Après la relecture de sécurité, Idy a choisi de fermer le risque du code envoyé par une personne trompée : si le numéro est déjà relié à un autre compte, il faut répondre OUI. Texte du message proposé par Claude, à valider par Idy.
 - **Prochaine étape : F24** (accueil et flux), puis F25 (discussion avec Aïda).
 
 Avant :

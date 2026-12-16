@@ -10,11 +10,17 @@ from dataclasses import dataclass, field
 from datetime import UTC, datetime
 from typing import Any
 
+from jobbip.domaine.contacts import DejaRelie, NumeroConfirme
 from jobbip.domaine.ports import DepotContacts, DepotIndisponible
 from jobbip.matching import norm
 
 ARRET = {"stop", "arret", "arreter", "arretez", "desabonner"}
 LIEN = "lien"
+OUI = "oui"
+DEJA_RELIE = (
+    "Ce numéro est déjà relié à un autre compte JobBip. Réponds OUI pour le relier à ce nouveau compte, "
+    "à la place de l’ancien. Pour retrouver l’ancien, écris LIEN."
+)
 MERCI = "Merci{prenom}, ton numéro est confirmé. Je t’écris au plus une fois par jour. Réponds STOP pour arrêter."
 CODE = re.compile(r"\bjobbip\s+([0-9a-f]{8})\b", re.IGNORECASE)
 journal = logging.getLogger(__name__)
@@ -89,6 +95,13 @@ class Reception:
                     codes = [e.get("code") for e in statut.get("errors") or [] if isinstance(e, dict)]
                     journal.error("WhatsApp : bip non remis, codes %s", codes)
 
+    @staticmethod
+    def _merci(confirme: NumeroConfirme) -> str | None:
+        journal.info("WhatsApp : numéro confirmé")
+        if not confirme.a_remercier:
+            return None
+        return MERCI.format(prenom=f" {confirme.prenom}" if confirme.prenom else "")
+
     def _message(self, telephone: str, texte: str) -> str | None:
         """La réponse à envoyer, s'il y en a une."""
         code = CODE.search(texte)
@@ -98,10 +111,14 @@ class Reception:
             if confirme is None:
                 journal.warning("WhatsApp : code refusé")
                 return None
-            journal.info("WhatsApp : numéro confirmé")
-            if not confirme.a_remercier:
-                return None
-            return MERCI.format(prenom=f" {confirme.prenom}" if confirme.prenom else "")
+            if isinstance(confirme, DejaRelie):
+                journal.info("WhatsApp : numéro déjà relié à un autre compte, OUI attendu")
+                return DEJA_RELIE
+            return self._merci(confirme)
+        if mot == OUI:
+            transfere = self._contacts.transferer(telephone, self._horloge())
+            journal.info("WhatsApp : OUI %s", "accepté" if transfere else "sans demande en cours")
+            return self._merci(transfere) if transfere else None
         if mot in ARRET:
             self._contacts.arreter_numero(telephone, self._horloge())
             journal.info("WhatsApp : bips arrêtés à la demande de la personne")

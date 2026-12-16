@@ -9,7 +9,7 @@ from sqlalchemy import ColumnElement, Connection, Engine, Table, delete, exists,
 from sqlalchemy.dialects.postgresql import insert
 
 from jobbip.domaine.bips import Destinataire
-from jobbip.domaine.contacts import Canal, NumeroConfirme, Reglages
+from jobbip.domaine.contacts import DELAI_POUR_OUI, Canal, DejaRelie, NumeroConfirme, Reglages
 from jobbip.persistance.depots import pannes_traduites
 from jobbip.persistance.signalements import SIGNALEMENTS
 from jobbip.persistance.tables import EnvoiTable, ProfilTable, UtilisateurTable
@@ -65,43 +65,72 @@ class DepotContactsSQL:
             ecrire_numero(connexion, utilisateur, telephone)
             connexion.execute(update(PROFILS).where(PROFILS.c.utilisateur_id == utilisateur).values(canal=canal))
 
-    def confirmer(self, telephone: str, code: str, jour: datetime) -> NumeroConfirme | None:
+    def confirmer(self, telephone: str, code: str, jour: datetime) -> NumeroConfirme | DejaRelie | None:
         u = UTILISATEURS.c
         with pannes_traduites(), self._moteur.begin() as connexion:
-            # sans cela, deux confirmations simultanées du même numéro se heurteraient à l'index unique
-            connexion.execute(select(func.pg_advisory_xact_lock(func.hashtext(telephone))))
-            # ligne gardée : changer de numéro au même instant ne doit pas confirmer le nouveau.
             # Un mail non confirmé peut être celui d'un autre : le numéro seul n'ouvre pas ce compte-là.
-            p = PROFILS.c
-            moi = connexion.execute(
-                select(u.id, u.prenom, u.telephone_confirme_le, u.bips_arretes_le, p.canal)
-                .join_from(UTILISATEURS, PROFILS, p.utilisateur_id == u.id)
-                .where(
-                    u.telephone == telephone,
-                    u.code_telephone == code,
-                    or_(u.confirme_le.is_not(None), u.email.is_(None)),
-                )
-                .with_for_update(of=UTILISATEURS)
-            ).first()
+            moi = self._compte(
+                connexion,
+                telephone,
+                u.code_telephone == code,
+                or_(u.confirme_le.is_not(None), u.email.is_(None)),
+            )
             if moi is None:
                 return None
-            # le numéro a pu changer de main, ou la personne de compte : le dernier à le prouver le garde ;
-            # un autre compte sans mail ne serait plus joignable, il est effacé (ADR 0006)
-            autres = (u.telephone == telephone, u.id != moi.id)
-            connexion.execute(delete(UTILISATEURS).where(*autres, u.email.is_(None)))
-            connexion.execute(
-                update(UTILISATEURS)
-                .where(*autres)
-                .values(telephone=None, telephone_confirme_le=None, code_telephone=None)
+            deja = exists().where(u.telephone == telephone, u.id != moi.id, u.telephone_confirme_le.is_not(None))
+            if moi.telephone_confirme_le is None and connexion.scalar(select(deja)):
+                # le code a pu être envoyé par quelqu'un qu'on a trompé : on attend son OUI
+                connexion.execute(update(UTILISATEURS).where(u.id == moi.id).values(transfert_demande_le=jour))
+                return DejaRelie()
+            return self._attribuer(connexion, moi, telephone, jour)
+
+    def transferer(self, telephone: str, jour: datetime) -> NumeroConfirme | None:
+        u = UTILISATEURS.c
+        with pannes_traduites(), self._moteur.begin() as connexion:
+            moi = self._compte(
+                connexion,
+                telephone,
+                u.transfert_demande_le > jour - DELAI_POUR_OUI,
+                u.transfert_demande_le <= jour,
+                or_(u.confirme_le.is_not(None), u.email.is_(None)),
             )
-            connexion.execute(
-                update(UTILISATEURS)
-                .where(u.id == moi.id)
-                .values(
-                    telephone_confirme_le=func.coalesce(u.telephone_confirme_le, jour),
-                    confirme_le=func.coalesce(u.confirme_le, jour),
-                )
+            if moi is None:
+                return None
+            return self._attribuer(connexion, moi, telephone, jour)
+
+    @staticmethod
+    def _compte(connexion: Connection, telephone: str, *conditions: ColumnElement[bool]) -> Any:
+        """Le compte qui attend ce numéro, verrouillé ; le plus récent s'il y a plusieurs demandes de transfert."""
+        u, p = UTILISATEURS.c, PROFILS.c
+        # sans cela, deux confirmations simultanées du même numéro se heurteraient à l'index unique
+        connexion.execute(select(func.pg_advisory_xact_lock(func.hashtext(telephone))))
+        # ligne gardée : changer de numéro au même instant ne doit pas confirmer le nouveau
+        return connexion.execute(
+            select(u.id, u.prenom, u.telephone_confirme_le, u.bips_arretes_le, p.canal)
+            .join_from(UTILISATEURS, PROFILS, p.utilisateur_id == u.id)
+            .where(u.telephone == telephone, *conditions)
+            .order_by(u.transfert_demande_le.desc().nulls_last())
+            .limit(1)
+            .with_for_update(of=UTILISATEURS)
+        ).first()
+
+    @staticmethod
+    def _attribuer(connexion: Connection, moi: Any, telephone: str, jour: datetime) -> NumeroConfirme:
+        """Le dernier à prouver garde le numéro ; un autre compte sans mail ne serait plus joignable : effacé."""
+        u = UTILISATEURS.c
+        autres = (u.telephone == telephone, u.id != moi.id)
+        connexion.execute(delete(UTILISATEURS).where(*autres, u.email.is_(None)))
+        sans_numero = {"telephone": None, "telephone_confirme_le": None, "code_telephone": None}
+        connexion.execute(update(UTILISATEURS).where(*autres).values(sans_numero))
+        connexion.execute(
+            update(UTILISATEURS)
+            .where(u.id == moi.id)
+            .values(
+                telephone_confirme_le=func.coalesce(u.telephone_confirme_le, jour),
+                confirme_le=func.coalesce(u.confirme_le, jour),
+                transfert_demande_le=None,
             )
+        )
         nouveau = moi.telephone_confirme_le is None and moi.bips_arretes_le is None and moi.canal == "whatsapp"
         return NumeroConfirme(moi.prenom, a_remercier=nouveau)
 

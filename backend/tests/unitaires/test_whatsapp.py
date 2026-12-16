@@ -237,3 +237,9 @@ def test_base_en_panne_les_reponses_deja_pretes_partent_et_meta_reessaiera() -> 
     assert appli.recevoir(deux) == 503
     ((telephone, texte),) = appli.messagerie.envoyes
     assert (telephone, texte.startswith("Merci Awa, ton numéro est confirmé.")) == ("+221770000000", True)
+
+
+def test_oui_est_transmis_pour_confirmer_un_transfert() -> None:
+    appli = Appli(**META)
+    assert appli.recevoir(message("Oui !")) == 200
+    assert appli.contacts.appels == [("transferer", "+221770000000")]
