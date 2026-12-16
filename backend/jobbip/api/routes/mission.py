@@ -1,6 +1,6 @@
 """La fin de la discussion avec Aïda : le compte se crée avec le numéro WhatsApp (ADR 0006)."""
 
-from fastapi import APIRouter, Depends, Response
+from fastapi import APIRouter, Depends, HTTPException, Response
 
 from jobbip.api.dependances import LaConfig, LeCookie, LesServices, ServiceComptes, limiter
 from jobbip.api.routes.comptes import poser_cookie
@@ -23,6 +23,8 @@ def confier_ma_mission(
 
     La réponse est la même que le numéro ait déjà un compte ou non : elle ne donne accès qu'à ce nouveau compte.
     """
+    if config.whatsapp is None:  # le numéro ne pourrait jamais être confirmé : rien n'est gardé
+        raise HTTPException(503, "WhatsApp n'est pas disponible pour le moment.")
     session, moi = comptes.creer_mission(corps.mission(comptes.horloge()))
     poser_cookie(reponse, cookie, session)
     reglages = services.contacts.lire(moi)

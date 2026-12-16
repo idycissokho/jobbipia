@@ -19,6 +19,7 @@ class NumeroConfirme:
     """Le numéro a envoyé son code : on peut remercier la personne dans la conversation qu'elle a ouverte."""
 
     prenom: str | None
+    a_remercier: bool = False  # première confirmation, bips par WhatsApp et non arrêtés
 
 
 @dataclass(frozen=True, slots=True)
@@ -30,3 +31,4 @@ class Reglages:
     actifs: bool = True
     telephone_confirme: bool = False
     code: str | None = None  # à nous envoyer par WhatsApp pour prouver que le numéro est le sien
+    a_un_mail: bool = True  # sans mail, le numéro confirmé est le seul moyen de joindre et de connecter

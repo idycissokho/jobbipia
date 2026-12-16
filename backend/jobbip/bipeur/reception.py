@@ -10,7 +10,7 @@ from dataclasses import dataclass, field
 from datetime import UTC, datetime
 from typing import Any
 
-from jobbip.domaine.ports import DepotContacts
+from jobbip.domaine.ports import DepotContacts, DepotIndisponible
 from jobbip.matching import norm
 
 ARRET = {"stop", "arret", "arreter", "arretez", "desabonner"}
@@ -32,6 +32,14 @@ class Reponse:
 
     telephone: str = field(repr=False)
     texte: str = field(repr=False)  # peut contenir un lien de connexion
+
+
+class Interrompu(Exception):
+    """La base est tombée en route ; Meta renverra tout. Les réponses déjà prêtes doivent partir quand même."""
+
+    def __init__(self, reponses: list[Reponse]) -> None:
+        super().__init__("base indisponible pendant la lecture d'un message WhatsApp")
+        self.reponses = reponses
 
 
 def _valeurs(corps: bytes) -> Iterator[dict[str, Any]]:
@@ -57,7 +65,15 @@ class Reception:
         self._horloge = horloge
 
     def traiter(self, corps: bytes) -> list[Reponse]:
+        """Les réponses à envoyer. Base en panne : `Interrompu` porte celles déjà prêtes."""
         reponses: list[Reponse] = []
+        try:
+            self._lire(corps, reponses)
+        except DepotIndisponible as e:
+            raise Interrompu(reponses) from e
+        return reponses
+
+    def _lire(self, corps: bytes, reponses: list[Reponse]) -> None:
         for valeur in _valeurs(corps):
             for message in valeur.get("messages") or []:
                 try:
@@ -72,7 +88,6 @@ class Reception:
                 if isinstance(statut, dict) and statut.get("status") == "failed":
                     codes = [e.get("code") for e in statut.get("errors") or [] if isinstance(e, dict)]
                     journal.error("WhatsApp : bip non remis, codes %s", codes)
-        return reponses
 
     def _message(self, telephone: str, texte: str) -> str | None:
         """La réponse à envoyer, s'il y en a une."""
@@ -84,6 +99,8 @@ class Reception:
                 journal.warning("WhatsApp : code refusé")
                 return None
             journal.info("WhatsApp : numéro confirmé")
+            if not confirme.a_remercier:
+                return None
             return MERCI.format(prenom=f" {confirme.prenom}" if confirme.prenom else "")
         if mot in ARRET:
             self._contacts.arreter_numero(telephone, self._horloge())

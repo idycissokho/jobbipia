@@ -11,6 +11,7 @@ from starlette.exceptions import HTTPException
 
 from jobbip.api.cache import DernierPassage
 from jobbip.api.dependances import Cookie, Services
+from jobbip.api.erreurs import ErreurDeChamp
 from jobbip.api.limites import LimiteDebit
 from jobbip.api.routes.activite import routes as routes_activite
 from jobbip.api.routes.bips import WEBHOOK
@@ -85,6 +86,10 @@ def _traduire_les_erreurs(application: FastAPI) -> None:
         lieux = [e["loc"][1:2] for e in erreur.errors()]  # une position, et non un nom, si le JSON est mal formé
         champs = [lieu[0] if lieu and isinstance(lieu[0], str) else "corps" for lieu in lieux]
         return JSONResponse({"erreurs": {c: MESSAGES.get(c, MESSAGE_PAR_DEFAUT) for c in champs}}, 422)
+
+    @application.exception_handler(ErreurDeChamp)
+    def champ_refuse(_: Request, erreur: ErreurDeChamp) -> JSONResponse:
+        return JSONResponse({"erreurs": {erreur.champ: erreur.message}}, 422)
 
     @application.exception_handler(HTTPException)
     def refus(_: Request, erreur: HTTPException) -> JSONResponse:

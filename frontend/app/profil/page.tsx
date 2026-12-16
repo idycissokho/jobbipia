@@ -117,8 +117,8 @@ export default function MonProfil() {
         <section className={styles.encadre}>
           <h2>Confirme ton numéro WhatsApp</h2>
           <p>
-            Envoie-nous le message déjà écrit depuis le {numero(reglages.telephone)}. En attendant, on te bipe
-            par mail.
+            Envoie-nous le message déjà écrit depuis le {numero(reglages.telephone)}.
+            {profil.email && " En attendant, on te bipe par mail."}
           </p>
           <a href={reglages.lien_confirmation} target="_blank" rel="noreferrer" className={communs.or}>
             <Icone nom="whatsapp" />
@@ -205,7 +205,8 @@ export default function MonProfil() {
             onChange={(e) => changer({ seuil: Number(e.target.value) })}
           />
         </div>
-        <ChoixCanal canal={reglages.canal} choisir={(canal) => regler({ canal })} />
+        {/* sans mail, WhatsApp est le seul canal (ADR 0006) */}
+        {profil.email && <ChoixCanal canal={reglages.canal} choisir={(canal) => regler({ canal })} />}
         {reglages.canal === "whatsapp" && (
           <Champ
             id="telephone"

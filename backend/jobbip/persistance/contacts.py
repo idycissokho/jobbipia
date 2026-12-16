@@ -40,7 +40,7 @@ class DepotContactsSQL:
     def lire(self, utilisateur: int) -> Reglages | None:
         u, p = UTILISATEURS.c, PROFILS.c
         requete = (
-            select(p.canal, u.telephone, u.telephone_confirme_le, u.code_telephone, u.bips_arretes_le)
+            select(p.canal, u.email, u.telephone, u.telephone_confirme_le, u.code_telephone, u.bips_arretes_le)
             .join_from(UTILISATEURS, PROFILS, p.utilisateur_id == u.id)
             .where(u.id == utilisateur)
         )
@@ -54,6 +54,7 @@ class DepotContactsSQL:
             actifs=ligne.bips_arretes_le is None,
             telephone_confirme=ligne.telephone_confirme_le is not None,
             code=ligne.code_telephone,
+            a_un_mail=ligne.email is not None,
         )
 
     def modifier(self, utilisateur: int, canal: Canal, telephone: str | None, actifs: bool, jour: datetime) -> None:
@@ -71,14 +72,16 @@ class DepotContactsSQL:
             connexion.execute(select(func.pg_advisory_xact_lock(func.hashtext(telephone))))
             # ligne gardée : changer de numéro au même instant ne doit pas confirmer le nouveau.
             # Un mail non confirmé peut être celui d'un autre : le numéro seul n'ouvre pas ce compte-là.
+            p = PROFILS.c
             moi = connexion.execute(
-                select(u.id, u.prenom)
+                select(u.id, u.prenom, u.telephone_confirme_le, u.bips_arretes_le, p.canal)
+                .join_from(UTILISATEURS, PROFILS, p.utilisateur_id == u.id)
                 .where(
                     u.telephone == telephone,
                     u.code_telephone == code,
                     or_(u.confirme_le.is_not(None), u.email.is_(None)),
                 )
-                .with_for_update()
+                .with_for_update(of=UTILISATEURS)
             ).first()
             if moi is None:
                 return None
@@ -99,7 +102,8 @@ class DepotContactsSQL:
                     confirme_le=func.coalesce(u.confirme_le, jour),
                 )
             )
-        return NumeroConfirme(moi.prenom)
+        nouveau = moi.telephone_confirme_le is None and moi.bips_arretes_le is None and moi.canal == "whatsapp"
+        return NumeroConfirme(moi.prenom, a_remercier=nouveau)
 
     def arreter(self, cle: UUID, jour: datetime) -> None:
         self._arreter(UTILISATEURS.c.cle_arret == cle, jour)

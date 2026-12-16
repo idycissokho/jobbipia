@@ -128,7 +128,7 @@ class FauxContacts:
     def confirmer(self, telephone: str, code: str, jour: datetime) -> NumeroConfirme | None:
         self.appels.append(("confirmer", telephone, code))
         if self.reglages and (self.reglages.telephone, self.reglages.code) == (telephone, code):
-            return NumeroConfirme("Awa")
+            return NumeroConfirme("Awa", a_remercier=True)
         return None
 
     def arreter(self, cle: UUID, jour: datetime) -> None:
@@ -194,3 +194,11 @@ class FauxSignalements:
         avant = len(self.offres)
         self.offres = [o for o in self.offres if o.id != offre]
         return avant - len(self.offres)
+
+
+@dataclass
+class FausseMessagerie:
+    envoyes: list[tuple[str, str]] = field(default_factory=list)
+
+    def envoyer_texte(self, telephone: str, texte: str) -> None:
+        self.envoyes.append((telephone, texte))

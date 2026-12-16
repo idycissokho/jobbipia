@@ -5,7 +5,6 @@ import hmac
 import json
 import logging
 import re
-from dataclasses import dataclass, field
 from datetime import UTC, datetime, timedelta
 from typing import Any
 
@@ -26,7 +25,7 @@ from jobbip.persistance.profils import DepotProfilsSQL
 from jobbip.persistance.signalements import DepotSignalementsSQL
 from jobbip.persistance.vitrine import VitrineSQL
 from jobbip.recherche import Recherche
-from tests.faux_comptes import FauxCanal, FauxCourrier
+from tests.faux_comptes import FausseMessagerie, FauxCanal, FauxCourrier
 from tests.integration.test_profil_offres import lignes, offre
 
 SITE = "https://jobbip.example"
@@ -53,16 +52,8 @@ def mission(prenom: str = "Awa", **change: Any) -> dict[str, Any]:
     }
 
 
-@dataclass
-class FausseMessagerie:
-    envoyes: list[tuple[str, str]] = field(default_factory=list)
-
-    def envoyer_texte(self, telephone: str, texte: str) -> None:
-        self.envoyes.append((telephone, texte))
-
-
 class Scene:
-    def __init__(self, base: Engine, limite: LimiteDebit | None = None) -> None:
+    def __init__(self, base: Engine, limite: LimiteDebit | None = None, meta: dict[str, Any] = META) -> None:
         self.base = base
         self.messagerie = FausseMessagerie()
         self.whatsapp, self.email = FauxCanal(), FauxCanal()
@@ -79,7 +70,7 @@ class Scene:
             self.bipeur,
             messagerie=self.messagerie,
         )
-        config = Configuration(_env_file=None, database_url="postgresql://x@localhost/x", url_site=SITE, **META)
+        config = Configuration(_env_file=None, database_url="postgresql://x@localhost/x", url_site=SITE, **meta)
         self.application = creer_application(config, services, limite=limite)
 
     def visiteur(self) -> TestClient:
@@ -281,3 +272,48 @@ def test_ni_numero_ni_jeton_dans_les_journaux(scene: Scene, caplog: pytest.LogCa
     assert jeton
     for secret in ("770000000", "77 000", jeton[1], code.split()[1]):
         assert secret not in caplog.text
+
+
+def test_sans_mail_whatsapp_reste_le_canal_et_le_numero_ne_change_pas(scene: Scene) -> None:
+    """Le numéro sert à se connecter : le quitter rendrait le compte injoignable."""
+    awa, code = scene.commencer()
+    scene.ecrire(code)
+    reglages = {"canal": "whatsapp", "telephone": "77 000 00 00", "actifs": True}
+    refus = awa.put("/bips", json={**reglages, "canal": "email", "telephone": None})
+    assert (refus.status_code, list(refus.json()["erreurs"])) == (422, ["canal"])
+    refus = awa.put("/bips", json={**reglages, "telephone": "78 000 00 00"})
+    assert (refus.status_code, list(refus.json()["erreurs"])) == (422, ["telephone"])
+    assert awa.put("/bips", json={**reglages, "actifs": False}).json()["actifs"] is False
+    assert scene.valeur("SELECT telephone_confirme_le IS NOT NULL FROM utilisateurs")
+
+
+def test_sans_whatsapp_configure_la_mission_est_refusee_sans_rien_enregistrer(base: Engine) -> None:
+    scene = Scene(base, meta={})
+    reponse = scene.visiteur().post("/mission", json=mission())
+    assert reponse.status_code == 503
+    assert lignes(base, "utilisateurs") == 0
+
+
+def test_merci_une_seule_fois(scene: Scene) -> None:
+    _, code = scene.commencer()
+    scene.ecrire(code)
+    scene.ecrire(code)
+    assert scene.messagerie.envoyes == [(NUMERO, CONFIRMATION)]
+
+
+def test_pas_de_merci_a_qui_a_choisi_le_mail(scene: Scene) -> None:
+    corps = {
+        "prenom": "Awa",
+        "metier": "comptabilite",
+        "email": "awa@exemple.sn",
+        "annees_experience": 3,
+        "consentement": True,
+        "telephone": "77 000 00 00",
+    }
+    assert scene.visiteur().post("/inscription", json=corps).status_code == 202
+    with scene.base.begin() as c:
+        c.execute(text("UPDATE utilisateurs SET confirme_le = now()"))
+    code = scene.valeur("SELECT code_telephone FROM utilisateurs")
+    scene.ecrire(f"JobBip {code}")
+    assert scene.valeur("SELECT telephone_confirme_le IS NOT NULL FROM utilisateurs")
+    assert scene.messagerie.envoyes == []
