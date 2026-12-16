@@ -76,6 +76,28 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/mission": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Confier Ma Mission
+         * @description Compte à confirmer : aucun bip avant que la personne envoie le code depuis ce numéro.
+         *
+         *     La réponse est la même que le numéro ait déjà un compte ou non : elle ne donne accès qu'à ce nouveau compte.
+         */
+        post: operations["confier_ma_mission_mission_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/profil": {
         parameters: {
             query?: never;
@@ -376,6 +398,46 @@ export interface components {
             /** Message */
             message: string;
         };
+        /**
+         * MissionEntree
+         * @description La fin de la discussion avec Aïda : rien n'est enregistré avant cet accord (ADR 0006). Pas d'adresse mail.
+         */
+        MissionEntree: {
+            /**
+             * Prenom
+             * @example Awa
+             */
+            prenom: string;
+            /**
+             * Metier
+             * @example comptabilite
+             * @enum {string}
+             */
+            metier: "administratif" | "agriculture" | "batiment" | "commercial" | "communication" | "comptabilite" | "economie" | "enseignement" | "informatique" | "juridique" | "logistique" | "maintenance" | "nettoyage" | "personnel_maison" | "projet_ong" | "relation_client" | "restauration" | "rh" | "sante" | "securite" | "station_service" | "transport";
+            /**
+             * Ville
+             * @description Vide : tout le Sénégal
+             * @example Dakar
+             */
+            ville?: ("Bakel" | "Dakar" | "Diamniadio" | "Diourbel" | "Fatick" | "Guédiawaye" | "Kaffrine" | "Kaolack" | "Kolda" | "Kédougou" | "Louga" | "Matam" | "Mbour" | "Pikine" | "Podor" | "Richard-Toll" | "Rufisque" | "Saint-Louis" | "Saly" | "Sédhiou" | "Tambacounda" | "Thiès" | "Tivaouane" | "Touba" | "Ziguinchor") | null;
+            /**
+             * Annees Experience
+             * @example 3
+             */
+            annees_experience: number;
+            /**
+             * Telephone
+             * @description Mobile du Sénégal
+             * @example 77 000 00 00
+             */
+            telephone: string;
+            /**
+             * Accord
+             * @description La personne accepte qu'on garde ces réponses et son numéro
+             * @constant
+             */
+            accord: true;
+        };
         /** OffreSortie */
         OffreSortie: {
             /** Id */
@@ -477,8 +539,11 @@ export interface components {
         ProfilSortie: {
             /** Prenom */
             prenom: string;
-            /** Email */
-            email: string;
+            /**
+             * Email
+             * @description null : compte créé avec le seul numéro WhatsApp
+             */
+            email: string | null;
             /** Metier */
             metier: string;
             /** Ville */
@@ -778,6 +843,48 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErreursSortie"];
+                };
+            };
+            /** @description Default Response */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MessageSortie"];
+                };
+            };
+        };
+    };
+    confier_ma_mission_mission_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["MissionEntree"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ReglagesSortie"];
+                };
             };
             /** @description Unprocessable Entity */
             422: {

@@ -39,6 +39,26 @@ class Inscription:
         return contrats_au_depart(self.annees)
 
 
+@dataclass(frozen=True)
+class Mission:
+    """Ce qu'Aïda a demandé, et le numéro où prévenir : le compte se crée sans adresse mail (ADR 0006)."""
+
+    prenom: str
+    telephone: str  # format E.164, à confirmer par la personne
+    metiers: tuple[str, ...]
+    ville: str | None  # None : tout le Sénégal
+    annees: int
+    consentement_le: datetime
+
+    @property
+    def partout(self) -> bool:
+        return self.ville is None
+
+    @property
+    def contrats(self) -> tuple[str, ...]:
+        return contrats_au_depart(self.annees)
+
+
 def contrats_au_depart(annees: int) -> tuple[str, ...]:
     """Acceptés au départ, modifiables dans le profil : un stage n'intéresse pas une personne expérimentée.
 
@@ -64,7 +84,7 @@ class Criteres:
 
 @dataclass(frozen=True)
 class Compte:
-    email: str
+    email: str | None  # None : compte créé avec le seul numéro WhatsApp
     criteres: Criteres
 
 

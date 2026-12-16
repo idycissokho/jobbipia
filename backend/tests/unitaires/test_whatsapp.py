@@ -4,6 +4,7 @@ import hashlib
 import hmac
 import json
 import logging
+from datetime import datetime
 from typing import Any
 
 import httpx
@@ -18,9 +19,10 @@ from jobbip.bipeur.service import Bipeur
 from jobbip.comptes import Comptes
 from jobbip.config import AccesWhatsApp, Configuration
 from jobbip.domaine.contacts import Reglages, numero_senegalais
-from jobbip.domaine.ports import DestinataireRefuse, EnvoiImpossible, EnvoiIncertain
+from jobbip.domaine.ports import DepotIndisponible, DestinataireRefuse, EnvoiImpossible, EnvoiIncertain
 from jobbip.recherche import Recherche
 from tests.faux_comptes import (
+    FausseMessagerie,
     FausseVitrine,
     FauxContacts,
     FauxCourrier,
@@ -31,7 +33,7 @@ from tests.faux_comptes import (
 )
 from tests.unitaires.test_bipeur import BIP
 
-META = {
+META: dict[str, Any] = {
     "whatsapp_jeton": "jeton-secret",
     "whatsapp_secret": "cle-secrete",
     "whatsapp_verification": "mot-choisi",
@@ -99,15 +101,17 @@ def test_numeros_refuses(ecrit: str) -> None:
 
 
 class Appli:
-    def __init__(self, **config: str) -> None:
-        self.contacts = FauxContacts(Reglages("whatsapp", "+221770000000", code="ab12cd34"))
+    def __init__(self, contacts: FauxContacts | None = None, **config: str) -> None:
+        self.contacts = contacts or FauxContacts(Reglages("whatsapp", "+221770000000", code="ab12cd34"))
+        self.depot, self.messagerie = FauxDepot(), FausseMessagerie()
         services = Services(
-            Comptes(FauxDepot(), FauxCourrier(), SITE),
+            Comptes(self.depot, FauxCourrier(), SITE),
             FauxProfils(),
             Recherche(FauxProfils(), FausseVitrine()),
             self.contacts,
             FauxSignalements(),
             Bipeur(FauxEnvois(), Recherche(FauxProfils(), FausseVitrine()), {}),
+            messagerie=self.messagerie,
         )
         valeurs: dict[str, Any] = {"database_url": "postgresql://x@localhost/x", "url_site": SITE, **config}
         self.client = TestClient(creer_application(Configuration(_env_file=None, **valeurs), services))
@@ -191,3 +195,51 @@ def test_ne_plus_recevoir_depuis_un_mail() -> None:
     assert appli.contacts.appels == [("arreter", cle)]
     assert appli.client.post("/arret/123").status_code == 422
     assert appli.client.get(f"/arret/{cle}").status_code == 405  # un antivirus qui ouvre le lien n'arrête rien
+
+
+def test_un_texte_part_dans_la_conversation_ouverte_par_la_personne() -> None:
+    vues: list[httpx.Request] = []
+    canal(httpx.Response(200, json={"messages": [{"id": "wamid.2"}]}), vues).envoyer_texte("+221770000000", "Bonjour")
+    corps = json.loads(vues[0].content)
+    assert corps == {
+        "messaging_product": "whatsapp",
+        "recipient_type": "individual",
+        "to": "+221770000000",
+        "type": "text",
+        "text": {"body": "Bonjour", "preview_url": False},
+    }
+
+
+def test_un_texte_refuse_par_meta_leve_une_erreur_sans_le_numero() -> None:
+    with pytest.raises(EnvoiImpossible) as erreur:
+        canal(httpx.Response(400, json={"error": {"code": 131047}})).envoyer_texte("+221770000000", "Bonjour")
+    assert "77000" not in str(erreur.value)
+
+
+def test_lien_est_transmis_au_service_des_comptes() -> None:
+    appli = Appli(**META)
+    assert appli.recevoir(message(" lien ! ")) == 200
+    assert appli.depot.liens_numero == ["+221770000000"]
+    assert appli.contacts.appels == []
+
+
+class ContactsEnPanne(FauxContacts):
+    def arreter_numero(self, telephone: str, jour: datetime) -> None:
+        raise DepotIndisponible("base en panne")
+
+
+def test_base_en_panne_les_reponses_deja_pretes_partent_et_meta_reessaiera() -> None:
+    appli = Appli(ContactsEnPanne(Reglages("whatsapp", "+221770000000", code="ab12cd34")), **META)
+    deux = message("JobBip AB12CD34")
+    deux["entry"][0]["changes"][0]["value"]["messages"] += message("STOP")["entry"][0]["changes"][0]["value"][
+        "messages"
+    ]
+    assert appli.recevoir(deux) == 503
+    ((telephone, texte),) = appli.messagerie.envoyes
+    assert (telephone, texte.startswith("Merci Awa, ton numéro est confirmé.")) == ("+221770000000", True)
+
+
+def test_oui_est_transmis_pour_confirmer_un_transfert() -> None:
+    appli = Appli(**META)
+    assert appli.recevoir(message("Oui !")) == 200
+    assert appli.contacts.appels == [("transferer", "+221770000000")]

@@ -16,11 +16,11 @@ class NonEnvoyable(Exception):
 
 @dataclass(frozen=True, slots=True)
 class Destinataire:
-    """Une personne à biper : adresse confirmée, bips non arrêtés, rien reçu aujourd'hui."""
+    """Une personne à biper : compte confirmé, bips non arrêtés, rien reçu aujourd'hui."""
 
     id: int
     prenom: str
-    email: str
+    email: str | None  # None : compte créé avec le seul numéro WhatsApp
     canal: Canal
     telephone: str | None  # seulement s'il est confirmé
     seuil: int

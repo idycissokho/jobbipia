@@ -2,7 +2,7 @@
 
 from fastapi import APIRouter, BackgroundTasks, Depends, HTTPException, Response
 
-from jobbip.api.dependances import JetonDeSession, LeCookie, ServiceComptes, UtilisateurConnecte, limiter
+from jobbip.api.dependances import Cookie, JetonDeSession, LeCookie, ServiceComptes, UtilisateurConnecte, limiter
 from jobbip.api.schemas import ConnexionEntree, InscriptionEntree, LienEntree, MessageSortie
 from jobbip.comptes import DUREE_SESSION
 from jobbip.domaine.comptes import LienInvalide
@@ -35,6 +35,10 @@ def se_connecter(corps: ConnexionEntree, comptes: ServiceComptes, cookie: LeCook
         session = comptes.ouvrir_session(corps.jeton)
     except LienInvalide:
         raise HTTPException(400, "Ce lien ne marche plus. Demandes-en un nouveau.") from None
+    poser_cookie(reponse, cookie, session)
+
+
+def poser_cookie(reponse: Response, cookie: Cookie, session: str) -> None:
     reponse.set_cookie(
         cookie.nom,
         session,

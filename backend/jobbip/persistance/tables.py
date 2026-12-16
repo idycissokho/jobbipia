@@ -89,6 +89,9 @@ class UtilisateurTable(Base):
     telephone_confirme_le: Mapped[datetime | None] = mapped_column(comment="Vide = aucun message à ce numéro")
     code_telephone: Mapped[str | None] = mapped_column(comment="À recevoir de ce numéro")
     bips_arretes_le: Mapped[datetime | None] = mapped_column(comment="STOP ou lien d'un mail")
+    transfert_demande_le: Mapped[datetime | None] = mapped_column(
+        comment="Code reçu alors que le numéro est à un autre compte ; OUI attendu"
+    )
     cle_arret: Mapped[UUID] = mapped_column(server_default=text("gen_random_uuid()"))
     supprime_le: Mapped[datetime | None]
 

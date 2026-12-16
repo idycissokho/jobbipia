@@ -218,6 +218,58 @@
         }
       }
     },
+    "/mission": {
+      "post": {
+        "tags": [
+          "comptes"
+        ],
+        "summary": "Confier Ma Mission",
+        "description": "Compte à confirmer : aucun bip avant que la personne envoie le code depuis ce numéro.\n\nLa réponse est la même que le numéro ait déjà un compte ou non : elle ne donne accès qu'à ce nouveau compte.",
+        "operationId": "confier_ma_mission_mission_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/MissionEntree"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ReglagesSortie"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Unprocessable Entity",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErreursSortie"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MessageSortie"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/profil": {
       "get": {
         "tags": [
@@ -1135,6 +1187,127 @@
         ],
         "title": "MessageSortie"
       },
+      "MissionEntree": {
+        "properties": {
+          "prenom": {
+            "type": "string",
+            "maxLength": 40,
+            "pattern": "^\\p{L}[\\p{L}\\p{M}'’ \\-]*$",
+            "title": "Prenom",
+            "examples": [
+              "Awa"
+            ]
+          },
+          "metier": {
+            "type": "string",
+            "enum": [
+              "administratif",
+              "agriculture",
+              "batiment",
+              "commercial",
+              "communication",
+              "comptabilite",
+              "economie",
+              "enseignement",
+              "informatique",
+              "juridique",
+              "logistique",
+              "maintenance",
+              "nettoyage",
+              "personnel_maison",
+              "projet_ong",
+              "relation_client",
+              "restauration",
+              "rh",
+              "sante",
+              "securite",
+              "station_service",
+              "transport"
+            ],
+            "title": "Metier",
+            "examples": [
+              "comptabilite"
+            ]
+          },
+          "ville": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "Bakel",
+                  "Dakar",
+                  "Diamniadio",
+                  "Diourbel",
+                  "Fatick",
+                  "Guédiawaye",
+                  "Kaffrine",
+                  "Kaolack",
+                  "Kolda",
+                  "Kédougou",
+                  "Louga",
+                  "Matam",
+                  "Mbour",
+                  "Pikine",
+                  "Podor",
+                  "Richard-Toll",
+                  "Rufisque",
+                  "Saint-Louis",
+                  "Saly",
+                  "Sédhiou",
+                  "Tambacounda",
+                  "Thiès",
+                  "Tivaouane",
+                  "Touba",
+                  "Ziguinchor"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Ville",
+            "description": "Vide : tout le Sénégal",
+            "examples": [
+              "Dakar"
+            ]
+          },
+          "annees_experience": {
+            "type": "integer",
+            "maximum": 60.0,
+            "minimum": 0.0,
+            "title": "Annees Experience",
+            "examples": [
+              3
+            ]
+          },
+          "telephone": {
+            "type": "string",
+            "maxLength": 30,
+            "title": "Telephone",
+            "description": "Mobile du Sénégal",
+            "examples": [
+              "77 000 00 00"
+            ]
+          },
+          "accord": {
+            "type": "boolean",
+            "const": true,
+            "title": "Accord",
+            "description": "La personne accepte qu'on garde ces réponses et son numéro"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "prenom",
+          "metier",
+          "annees_experience",
+          "telephone",
+          "accord"
+        ],
+        "title": "MissionEntree",
+        "description": "La fin de la discussion avec Aïda : rien n'est enregistré avant cet accord (ADR 0006). Pas d'adresse mail."
+      },
       "OffreSortie": {
         "properties": {
           "id": {
@@ -1435,8 +1608,16 @@
             "title": "Prenom"
           },
           "email": {
-            "type": "string",
-            "title": "Email"
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Email",
+            "description": "null : compte créé avec le seul numéro WhatsApp"
           },
           "metier": {
             "type": "string",

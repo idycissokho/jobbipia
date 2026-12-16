@@ -9,7 +9,7 @@ import pytest
 from jobbip.bipeur.canaux.email import CanalEmail
 from jobbip.bipeur.messages import mail, valeurs_whatsapp
 from jobbip.bipeur.service import PANNE, BilanBips, Bipeur
-from jobbip.domaine.bips import Bip, Destinataire
+from jobbip.domaine.bips import Bip, Destinataire, NonEnvoyable
 from jobbip.domaine.comparaison import Comparaison
 from jobbip.domaine.comptes import Compte, Criteres
 from jobbip.domaine.offres import OffreActive
@@ -184,3 +184,26 @@ def test_le_canal_mail_passe_par_le_courrier() -> None:
     courrier = FauxCourrier()
     CanalEmail(courrier, "https://jobbip.example").envoyer(BIP)
     assert [m.destinataire for m in courrier.envoyes] == ["awa@exemple.sn"]
+
+
+SANS_MAIL = replace(AWA, email=None)
+
+
+def test_un_compte_sans_mail_est_bipe_sur_whatsapp_meme_s_il_preferait_le_mail() -> None:
+    s = Scene(replace(SANS_MAIL, canal="email"))
+    assert s.bipeur.biper() == BilanBips(1, 0, 0)
+    assert len(s.whatsapp.recus) == 1
+
+
+def test_sans_whatsapp_un_compte_sans_mail_est_saute_sans_reservation() -> None:
+    s = Scene(SANS_MAIL)
+    s.bipeur = Bipeur(s.envois, Recherche(s.profils, s.vitrine, s.horloge), {"email": s.email}, s.horloge)
+    assert s.bipeur.biper() == BilanBips(0, 0, 0, injoignables=1)
+    assert s.envois.lignes == {}
+    assert s.email.recus == []
+
+
+def test_me_l_envoyer_par_mail_sans_adresse_est_refuse() -> None:
+    s = Scene(SANS_MAIL)
+    with pytest.raises(NonEnvoyable, match="adresse mail"):
+        s.bipeur.envoyer_une(1, 1, "email")

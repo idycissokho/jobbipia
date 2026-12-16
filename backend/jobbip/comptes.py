@@ -6,7 +6,7 @@ import secrets
 from collections.abc import Callable
 from datetime import UTC, datetime, timedelta
 
-from jobbip.domaine.comptes import Inscription, LienInvalide, Message, NouveauLien, NouvelleSession
+from jobbip.domaine.comptes import Inscription, LienInvalide, Message, Mission, NouveauLien, NouvelleSession
 from jobbip.domaine.ports import Courrier, DepotComptes, EnvoiImpossible, EnvoiIncertain
 
 DUREE_LIEN = timedelta(minutes=15)
@@ -19,6 +19,10 @@ Ouvre ce lien pour confirmer ton adresse et entrer sur JobBip IA :
 
 Il marche une seule fois, pendant {minutes} minutes.
 Si tu n'as rien demandé, ignore ce message."""
+TEXTE_WHATSAPP = """Bonjour {prenom}, voici ton lien pour entrer sur JobBip IA :
+{lien}
+
+Il marche une seule fois, pendant {minutes} minutes. Si tu n'as rien demandé, ignore ce message."""
 
 journal = logging.getLogger(__name__)
 
@@ -50,6 +54,14 @@ class Comptes:
         return self._preparer(email, lambda lien: self._depot.ajouter_lien(email, lien))
 
     def _preparer(self, email: str, enregistrer: Callable[[NouveauLien], str | None]) -> Message | None:
+        texte = self._texte_du_lien(enregistrer, TEXTE)
+        return Message(email, OBJET, texte) if texte else None
+
+    def lien_par_numero(self, telephone: str) -> str | None:
+        """« LIEN » reçu sur WhatsApp : le message à renvoyer, ou None si le numéro n'est pas confirmé."""
+        return self._texte_du_lien(lambda lien: self._depot.ajouter_lien_numero(telephone, lien), TEXTE_WHATSAPP)
+
+    def _texte_du_lien(self, enregistrer: Callable[[NouveauLien], str | None], modele: str) -> str | None:
         maintenant = self.horloge()
         self._depot.purger(maintenant)
         jeton = secrets.token_urlsafe(32)
@@ -59,7 +71,17 @@ class Comptes:
         # après « # », le jeton ne part ni dans les journaux des serveurs ni dans l'en-tête Referer
         lien = f"{self._url_site}/connexion#jeton={jeton}"
         minutes = int(DUREE_LIEN.total_seconds() // 60)
-        return Message(email, OBJET, TEXTE.format(prenom=prenom, lien=lien, minutes=minutes))
+        return modele.format(prenom=prenom, lien=lien, minutes=minutes)
+
+    def creer_mission(self, mission: Mission) -> tuple[str, int]:
+        """Crée le compte à confirmer et sa session ; renvoie le jeton à mettre dans le cookie et le compte."""
+        maintenant = self.horloge()
+        self._depot.purger(maintenant)
+        session = secrets.token_urlsafe(32)
+        nouvelle = NouvelleSession(empreinte(session), maintenant, maintenant + DUREE_SESSION)
+        identifiant = self._depot.creer_avec_numero(mission, nouvelle)
+        journal.info("mission créée, numéro à confirmer")
+        return session, identifiant
 
     def envoyer(self, message: Message) -> None:
         """Une panne est notée ; la personne peut redemander un lien."""

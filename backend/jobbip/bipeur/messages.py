@@ -6,6 +6,7 @@ from html import escape
 from jobbip.domaine.bips import Bip
 from jobbip.domaine.comparaison import CONTRATS
 from jobbip.domaine.comptes import Message
+from jobbip.domaine.ports import EnvoiImpossible
 
 MOIS = [  # pas de réglage de langue à installer sur le serveur
     "janvier",
@@ -68,6 +69,8 @@ def valeurs_whatsapp(bip: Bip) -> list[str]:
 
 def mail(bip: Bip, url_site: str) -> Message:
     qui, o, score = bip.destinataire, bip.offre, bip.comparaison.score
+    if qui.email is None:
+        raise EnvoiImpossible("compte sans adresse mail")
     titre = une_ligne(o.titre)
     annonce = f"{titre} ({CONTRATS.get(o.contrat, o.contrat)}), {une_ligne(o.entreprise)}, {o.ville}."
     limite = f"Tu as jusqu’au {en_clair(o.date_limite)}." if o.date_limite else "Date limite : non précisée."

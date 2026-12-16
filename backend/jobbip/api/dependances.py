@@ -10,7 +10,7 @@ from jobbip.bipeur.service import Bipeur
 from jobbip.comptes import Comptes
 from jobbip.config import Configuration
 from jobbip.domaine.passages import Passage
-from jobbip.domaine.ports import DepotContacts, DepotPassages, DepotProfils, DepotSignalements
+from jobbip.domaine.ports import DepotContacts, DepotPassages, DepotProfils, DepotSignalements, Messagerie
 from jobbip.recherche import Recherche
 
 
@@ -33,6 +33,7 @@ class Services:
     signalements: DepotSignalements
     bipeur: Bipeur
     passages: DepotPassages = field(default_factory=AucunPassage)
+    messagerie: Messagerie | None = None  # None : WhatsApp n'est pas configuré, on ne répond pas
 
 
 def _services(requete: Request) -> Services:

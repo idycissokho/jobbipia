@@ -20,6 +20,7 @@ class BilanBips:
     envoyes: int
     sans_offre: int
     echecs: int
+    injoignables: int = 0  # compte sans mail quand WhatsApp n'est pas configuré
 
 
 class Bipeur:
@@ -38,10 +39,13 @@ class Bipeur:
     def biper(self) -> BilanBips:
         """Peut être relancé sans risque : une personne déjà bipée aujourd'hui n'est plus dans la liste."""
         jour = self._horloge().date()
-        envoyes = sans_offre = echecs = 0
+        envoyes = sans_offre = echecs = injoignables = 0
         de_suite: Counter[Canal] = Counter()
         for personne in self._envois.destinataires(jour):
             canal = self._canal(personne)
+            if canal is None:
+                injoignables += 1
+                continue
             if de_suite[canal] >= PANNE:
                 echecs += 1
                 continue
@@ -60,7 +64,9 @@ class Bipeur:
             de_suite[canal] += 1
             if de_suite[canal] == PANNE:
                 journal.error("%s : %d échecs de suite, on réessaiera au prochain passage", canal, PANNE)
-        return BilanBips(envoyes, sans_offre, echecs)
+        if injoignables:
+            journal.warning("%d compte(s) sans mail non bipé(s) : WhatsApp n'est pas configuré", injoignables)
+        return BilanBips(envoyes, sans_offre, echecs, injoignables)
 
     def envoyer_une(self, utilisateur: int, offre: int, canal: Canal) -> None:
         """« Me l'envoyer » : demandé par la personne, donc hors du message quotidien."""
@@ -73,12 +79,19 @@ class Bipeur:
             raise NonEnvoyable("WhatsApp n'est pas disponible pour le moment.")
         if canal == "whatsapp" and not personne.telephone:
             raise NonEnvoyable("Confirme d'abord ton numéro WhatsApp dans ton profil.")
+        if canal == "email" and not personne.email:
+            raise NonEnvoyable("Ce compte n'a pas d'adresse mail : choisis WhatsApp.")
         self._canaux[canal].envoyer(Bip(personne, trouvee.offre, trouvee.comparaison))
 
-    def _canal(self, personne: Destinataire) -> Canal:
-        """Le mail prend le relais tant que le numéro n'est pas confirmé ou que WhatsApp n'est pas configuré."""
-        whatsapp = personne.canal == "whatsapp" and personne.telephone and "whatsapp" in self._canaux
-        return "whatsapp" if whatsapp else "email"
+    def _canal(self, personne: Destinataire) -> Canal | None:
+        """Le mail prend le relais tant que le numéro n'est pas confirmé ou que WhatsApp n'est pas configuré.
+
+        None : compte sans mail alors que WhatsApp n'est pas configuré ; personne ne peut le joindre.
+        """
+        whatsapp = bool(personne.telephone) and "whatsapp" in self._canaux
+        if whatsapp and (personne.canal == "whatsapp" or not personne.email):
+            return "whatsapp"
+        return "email" if personne.email else None
 
     def _meilleure_offre(self, personne: Destinataire) -> Bip | None:
         exclues = self._envois.a_eviter(personne.id)
