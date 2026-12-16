@@ -18,6 +18,15 @@ Avant :
 - **F21 fait** : `POST /recherche`, fusionné dans `main` et poussé le 15/12. Choix d'Idy : limite de 20 recherches par 10 minutes et par adresse. La relecture a fait aligner les contrats sur ceux d'un nouveau compte (pas de stage montré à une personne expérimentée).
 - **F22 fait** : passages et `GET /activite`, sur la branche `feat/F22-flux-du-matin`. Choix d'Idy : « gardées » = prêtes, une raison par écartée, liste blanche des raisons, 204 sans passage.
 
+## Marketing (16/12/2026)
+
+- Cibles choisies par Idy : les jeunes diplômés d'abord, puis les recruteurs et les sites d'emploi.
+- Vidéo pub verticale de 25 s (WhatsApp Status, TikTok, Reels) : https://claude.ai/artifact/AQg1VKhEXS8vXyYYnTwbog. L'étoile du logo se lève comme le soleil de 7 h et finit dans le logo. Export MP4 depuis la page.
+- Affiches A4 (diplômés, recruteurs et sites) : https://claude.ai/artifact/NfdRv8kMgiq31ctNNZJFsC.
+- Pas de code QR pour l'instant (choix d'Idy) : le site n'a pas d'adresse. `[ADRESSE DU SITE]` et `[TON CONTACT]` sont à remplacer après F08.
+- Les offres montrées (Exemple SARL, 82 %, Awa) sont celles de la maquette, fictives.
+- Deuxième version de la vidéo (choix d'Idy) : elle s'ouvre en wolof (« Dangay wut liggéey ? », à faire vérifier par Idy), le métier montré est Comptabilité et finance (Comptable junior), la fin reste « Cherche avec Aïda ».
+
 ## Comment on est arrivés à Aïda
 
 1. **11/12/2026.** Le site codé (F13 à F16, formulaire « Créer mon alerte ») marche, mais Idy dit qu'il ne reflète pas son idée : c'est un site d'annonces avec des formulaires. Il veut que la personne **voie et sente un agent** qui cherche pour elle et lui écrit sur WhatsApp.
