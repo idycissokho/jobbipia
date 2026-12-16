@@ -20,6 +20,7 @@ from pydantic_core import CoreSchema, core_schema
 
 from jobbip.domaine.comptes import CONTRATS, DIPLOMES, Compte, Criteres, Inscription, contrats_au_depart
 from jobbip.domaine.contacts import Canal, Reglages, numero_senegalais
+from jobbip.domaine.passages import BilanSite, Passage
 from jobbip.domaine.villes import VILLES
 from jobbip.matching import METIERS
 from jobbip.recherche import OffreTrouvee, Page
@@ -274,3 +275,52 @@ class OffresSortie(BaseModel):
     @classmethod
     def depuis(cls, page: Page) -> Self:
         return cls(total=page.total, offres=[OffreSortie.depuis(x, page.jour) for x in page.offres])
+
+
+class SiteSortie(BaseModel):
+    site: str
+    lues: int = Field(description="Annonces de ce site gardées dans le JSON")
+    nouvelles: int = Field(description="Lues pendant ce passage ; 0 sans collecte")
+    pretes: int = Field(description="Gardées : elles vont en base")
+    doublons: int
+    expirees: int
+    ecartees: int = Field(description="Fausses ou incomplètes")
+    en_panne: bool
+
+    @classmethod
+    def depuis(cls, bilan: BilanSite) -> Self:
+        return cls(
+            site=bilan.site,
+            lues=bilan.lues,
+            nouvelles=bilan.nouvelles,
+            pretes=bilan.pretes,
+            doublons=bilan.doublons,
+            expirees=bilan.expirees,
+            ecartees=bilan.ecartees,
+            en_panne=bilan.en_panne,
+        )
+
+
+class RaisonSortie(BaseModel):
+    raison: str
+    nombre: int
+
+
+class ActiviteSortie(BaseModel):
+    """Le dernier passage de la chaîne : des chiffres sur les annonces, rien sur les personnes."""
+
+    debut: datetime
+    fin: datetime
+    avec_collecte: bool = Field(description="Faux : les annonces déjà lues ont été recontrôlées, aucun site contacté")
+    sites: list[SiteSortie]
+    raisons: list[RaisonSortie] = Field(description="Annonces écartées par raison, la plus fréquente d'abord")
+
+    @classmethod
+    def depuis(cls, passage: Passage) -> Self:
+        return cls(
+            debut=passage.debut,
+            fin=passage.fin,
+            avec_collecte=passage.avec_collecte,
+            sites=[SiteSortie.depuis(s) for s in passage.sites],
+            raisons=[RaisonSortie(raison=r, nombre=n) for r, n in passage.raisons],
+        )

@@ -41,7 +41,7 @@ Fait : port `SourceOffres` (`domaine/ports.py`), une classe par site (`liggeybi.
 
 ### [ ] F04. Normalisation, dédoublonnage, fraude
 `collecte/normalisation.py`, `collecte/fraude.py`.
-- **Déjà fait** : contrôle de vérité (`controle.py`), annonces qui demandent de l'argent (`collecte/fraude.py`), expirées marquées, première version de `pipeline.py` (sites -> JSON -> contrôle -> CSV). **Reste** : garder les deux liens d'un doublon, entrer dans l'architecture cible (`SourceOffres`).
+- **Déjà fait** : contrôle de vérité (`controle.py`), annonces qui demandent de l'argent (`collecte/fraude.py`), expirées marquées, première version de `pipeline.py` (sites -> JSON -> contrôle -> CSV). **Reste** : garder les deux liens d'un doublon, entrer dans l'architecture cible (`SourceOffres`). Depuis F22, le contrôle tourne trois fois par lancement (`executer`, `mettre_en_base`, `relever`) : en reprenant la chaîne, faire rendre son relevé à `executer` pour revenir à un seul passage (environ 13 tests de `test_pipeline*.py` à adapter, sans changer ce qu'ils vérifient).
 - **Critères** : réutilise `norm()` et `cle()` ; la même offre vue sur deux sites (même `cle`) n'est gardée qu'une fois, avec les deux liens ; une offre sans entreprise n'est jamais fusionnée ; texte HTML nettoyé (aucune balise, aucun script ne survit) ; les annonces qui demandent de l'argent (frais de dossier, de formation, dépôt…) sont écartées et comptées, testé sur au moins 10 exemples positifs et 10 négatifs ; offres expirées écartées.
 
 ### [ ] F04b. Validation sur de vraies annonces complètes
@@ -152,7 +152,9 @@ Fait : `jobbip/api/routes/recherche.py`, `Recherche.sans_compte()` (même tri qu
 
 - **Critères** : `POST /recherche` avec métier (dans la liste), ville et années d'expérience, validation Pydantic stricte ; renvoie les 3 meilleures offres avec score, raisons, « à vérifier » et lien d'origine, calculés comme `GET /offres` (`recherche.py`, `comparaison.py`), sans texte complet ni `retrait_prevu_le` ; **aucune ligne créée en base, aucun cookie, rien de la demande dans les journaux** (tests) ; limite par IP (429 au-delà, test) ; schéma OpenAPI et types du site régénérés.
 
-### [ ] F22. API : le vrai flux du matin
+### [x] F22. API : le vrai flux du matin
+Fait : table `passages` (migration 0005), `pipeline.relever()` compte comme le journal, sur le CSV du même lancement ; `GET /activite` (204 sans passage). « Gardées » = offres « prête » ; chaque écartée est comptée une fois, avec sa première raison ; seules les raisons de `RAISONS_PUBLIQUES` sortent, les autres deviennent « autre raison ». Base en panne : passage non noté, la commande rend 1. Tous les passages sont gardés ; l'API montre le dernier, gardé 60 secondes en mémoire (`DernierPassage`), sans limite par adresse : chaque visiteur de l'accueil l'appelle.
+
 - **Critères** : table `passages` (migration Alembic) remplie à chaque `python -m jobbip.pipeline` : début, fin, annonces lues par site, écartées par raison, gardées ; `GET /activite` renvoie le dernier passage, sans donnée personnelle ; chiffres égaux à ceux du CSV du même lancement (test) ; un passage sans collecte (`--sans-collecte`) est noté comme tel ; sans passage, réponse vide et pas de chiffres inventés.
 
 ### [ ] F23. API : compte créé avec le numéro WhatsApp

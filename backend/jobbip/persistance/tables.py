@@ -191,3 +191,16 @@ class ExpressionTable(Base):
     metier: Mapped[str]
     origine: Mapped[str]
     validee: Mapped[bool] = mapped_column(server_default=text("false"))
+
+
+class PassageTable(Base):
+    """Un lancement de `python -m jobbip.pipeline` : des chiffres sur les annonces, rien sur les personnes."""
+
+    __tablename__ = "passages"
+
+    id: Mapped[int] = mapped_column(BigInteger, Identity(always=True), primary_key=True)
+    debut: Mapped[datetime] = mapped_column(index=True)
+    fin: Mapped[datetime]
+    avec_collecte: Mapped[bool]
+    sites: Mapped[list[dict[str, Any]]] = mapped_column(JSONB)
+    raisons: Mapped[list[list[Any]]] = mapped_column(JSONB, comment="[raison publique, nombre]")

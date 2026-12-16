@@ -192,6 +192,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/activite": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Activite
+         * @description Lu au plus une fois par minute dans la base (`DernierPassage`).
+         */
+        get: operations["activite_activite_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/bips": {
         parameters: {
             query?: never;
@@ -234,6 +254,34 @@ export interface paths {
 export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
+        /**
+         * ActiviteSortie
+         * @description Le dernier passage de la chaîne : des chiffres sur les annonces, rien sur les personnes.
+         */
+        ActiviteSortie: {
+            /**
+             * Debut
+             * Format: date-time
+             */
+            debut: string;
+            /**
+             * Fin
+             * Format: date-time
+             */
+            fin: string;
+            /**
+             * Avec Collecte
+             * @description Faux : les annonces déjà lues ont été recontrôlées, aucun site contacté
+             */
+            avec_collecte: boolean;
+            /** Sites */
+            sites: components["schemas"]["SiteSortie"][];
+            /**
+             * Raisons
+             * @description Annonces écartées par raison, la plus fréquente d'abord
+             */
+            raisons: components["schemas"]["RaisonSortie"][];
+        };
         /** ConnexionEntree */
         ConnexionEntree: {
             /**
@@ -444,6 +492,13 @@ export interface components {
             /** Seuil */
             seuil: number;
         };
+        /** RaisonSortie */
+        RaisonSortie: {
+            /** Raison */
+            raison: string;
+            /** Nombre */
+            nombre: number;
+        };
         /**
          * RechercheEntree
          * @description Ce qu'Aïda demande avant toute inscription. Ni prénom ni contact : ils ne servent pas au calcul.
@@ -507,6 +562,37 @@ export interface components {
              * @description Ouvre WhatsApp avec le message qui confirme le numéro ; null s'il n'y a rien à confirmer
              */
             lien_confirmation: string | null;
+        };
+        /** SiteSortie */
+        SiteSortie: {
+            /** Site */
+            site: string;
+            /**
+             * Lues
+             * @description Annonces de ce site gardées dans le JSON
+             */
+            lues: number;
+            /**
+             * Nouvelles
+             * @description Lues pendant ce passage ; 0 sans collecte
+             */
+            nouvelles: number;
+            /**
+             * Pretes
+             * @description Gardées : elles vont en base
+             */
+            pretes: number;
+            /** Doublons */
+            doublons: number;
+            /** Expirees */
+            expirees: number;
+            /**
+             * Ecartees
+             * @description Fausses ou incomplètes
+             */
+            ecartees: number;
+            /** En Panne */
+            en_panne: boolean;
         };
     };
     responses: never;
@@ -1014,6 +1100,51 @@ export interface operations {
                 content: {
                     "application/json": components["schemas"]["OffresSortie"];
                 };
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErreursSortie"];
+                };
+            };
+            /** @description Default Response */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MessageSortie"];
+                };
+            };
+        };
+    };
+    activite_activite_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ActiviteSortie"];
+                };
+            };
+            /** @description Aucun passage encore : rien à montrer, aucun chiffre inventé */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
             /** @description Unprocessable Entity */
             422: {
