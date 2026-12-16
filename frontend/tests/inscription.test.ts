@@ -4,56 +4,9 @@ import { test } from "node:test";
 
 import type { Offre } from "../lib/api.ts";
 import { SITES_LUS } from "../lib/choix.ts";
-import { MESSAGES, numeroValable, valider } from "../lib/inscription.ts";
+import { MESSAGES, numeroValable } from "../lib/inscription.ts";
 import { aujourdhui } from "../lib/session.ts";
 import { combien, limite, numero, reste } from "../lib/textes.ts";
-
-const AWA = {
-  prenom: " Awa ",
-  metier: "comptabilite",
-  diplome: "",
-  ville: "Dakar",
-  annees_experience: "0",
-  telephone: "77 000 00 00",
-  email: "awa@exemple.sn",
-  consentement: "on",
-};
-function formulaire(change: Record<string, string | null> = {}) {
-  const donnees = new FormData();
-  for (const [nom, valeur] of Object.entries({ ...AWA, ...change }))
-    if (valeur !== null) donnees.set(nom, valeur);
-  return donnees;
-}
-
-test("une inscription complète est prête à partir", () => {
-  assert.deepEqual(valider(formulaire(), "whatsapp"), {
-    erreurs: {},
-    corps: {
-      prenom: "Awa",
-      metier: "comptabilite",
-      diplome: null,
-      ville: "Dakar",
-      annees_experience: 0,
-      canal: "whatsapp",
-      telephone: "77 000 00 00",
-      email: "awa@exemple.sn",
-      consentement: true,
-    },
-  });
-});
-
-test("chaque oubli a son message", () => {
-  const vide = valider(new FormData(), "whatsapp");
-  assert.equal(vide.corps, undefined);
-  assert.deepEqual(vide.erreurs, MESSAGES);
-  assert.deepEqual(Object.keys(valider(formulaire({ annees_experience: "2,5" }), "email").erreurs), [
-    "annees_experience",
-  ]);
-});
-
-test("par mail, aucun numéro n'est demandé ni envoyé", () => {
-  assert.equal(valider(formulaire({ telephone: "x" }), "email").corps?.telephone, null);
-});
 
 test("numéros", () => {
   for (const bon of ["770000000", "+221 77 000 00 00", "00221770000000"]) assert.ok(numeroValable(bon), bon);

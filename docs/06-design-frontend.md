@@ -30,7 +30,7 @@ Idy est très exigeant sur le design et aime la version mobile **telle quelle**.
 | `Main.dc.html` | parcours mobile complet : accueil, discussion, recherche en direct, résultats, numéro WhatsApp | oui (F25) |
 | `Discussion`, `Travail`, `Resultats`, `Offre`, `Whatsapp` | points d'entrée vers un écran de `Main` | oui (F25) |
 
-Les cartes du flux ajoutent des bruns (#47341F, #5A4532, #4A3727, #3A2A1D, #33251A), un gris chaud (#A8977F) et deux fonds clairs (#F3ECE4, #FBEFD9), validés avec la maquette. Ils entrent dans `globals.css` en F24.
+Les cartes du flux ajoutent des bruns (#47341F, #5A4532, #4A3727, #3A2A1D, #33251A), un gris chaud (#A8977F) et deux fonds clairs (#F3ECE4, #FBEFD9), validés avec la maquette. Ils sont dans `globals.css` depuis F24 (`--nuit-*`, `--sable-fond`, voiles et ombres en rgba). Composants Aïda : `components/aida/` (`Portrait`, `Picto`, `Flux`, `FluxEnDirect`, `useTemps`). Le flux suit la maquette au pixel (positions dans `PLANS`) ; ses textes et chiffres viennent de `lib/flux.ts`. Sans passage, il porte « Exemple » et ne montre aucun chiffre ; animation en pause hors de l'écran ; partie animée cachée aux lecteurs d'écran, qui lisent un résumé.
 
 Si un écran nécessaire n'existe pas dans la maquette (erreur, chargement, e-mail de connexion…), le construire avec les mêmes tokens et composants, puis **le montrer à Idy** avant de continuer.
 
