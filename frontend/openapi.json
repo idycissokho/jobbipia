@@ -704,6 +704,58 @@
         }
       }
     },
+    "/metiers/reconnaitre": {
+      "post": {
+        "tags": [
+          "recherche"
+        ],
+        "summary": "Reconnaitre Un Metier",
+        "description": "Le métier reconnu par le dictionnaire, ou les expressions proches ; jamais d'IA.",
+        "operationId": "reconnaitre_un_metier_metiers_reconnaitre_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/MetierEntree"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ReconnaissanceSortie"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Unprocessable Entity",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErreursSortie"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MessageSortie"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/activite": {
       "get": {
         "tags": [
@@ -1187,6 +1239,25 @@
         ],
         "title": "MessageSortie"
       },
+      "MetierEntree": {
+        "properties": {
+          "texte": {
+            "type": "string",
+            "maxLength": 80,
+            "title": "Texte",
+            "examples": [
+              "agent de quai"
+            ]
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "texte"
+        ],
+        "title": "MetierEntree",
+        "description": "Le métier écrit avec ses mots. Dans le corps, jamais dans l'adresse : il ne doit pas finir dans un journal."
+      },
       "MissionEntree": {
         "properties": {
           "prenom": {
@@ -1280,6 +1351,78 @@
               3
             ]
           },
+          "diplome": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "aucun",
+                  "bfem",
+                  "bac",
+                  "bac+1",
+                  "bac+2",
+                  "bac+3",
+                  "bac+4",
+                  "bac+5",
+                  "bac+8"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Diplome",
+            "examples": [
+              "bac+3"
+            ]
+          },
+          "contrats": {
+            "items": {
+              "type": "string",
+              "enum": [
+                "cdi",
+                "cdd",
+                "stage",
+                "freelance",
+                "interim",
+                "alternance"
+              ]
+            },
+            "type": "array",
+            "maxItems": 20,
+            "minItems": 1,
+            "title": "Contrats",
+            "examples": [
+              [
+                "cdi",
+                "cdd"
+              ]
+            ]
+          },
+          "seuil": {
+            "type": "integer",
+            "maximum": 100.0,
+            "minimum": 70.0,
+            "title": "Seuil",
+            "description": "Score à partir duquel on te bipe",
+            "examples": [
+              70
+            ]
+          },
+          "heure_bip": {
+            "type": "integer",
+            "enum": [
+              7,
+              10,
+              13,
+              18
+            ],
+            "title": "Heure Bip",
+            "description": "Heure de Dakar du bip du jour",
+            "examples": [
+              7
+            ]
+          },
           "telephone": {
             "type": "string",
             "maxLength": 30,
@@ -1302,11 +1445,15 @@
           "prenom",
           "metier",
           "annees_experience",
+          "diplome",
+          "contrats",
+          "seuil",
+          "heure_bip",
           "telephone",
           "accord"
         ],
         "title": "MissionEntree",
-        "description": "La fin de la discussion avec Aïda : rien n'est enregistré avant cet accord (ADR 0006). Pas d'adresse mail."
+        "description": "Les trois étapes d'un coup : rien n'est enregistré avant cet accord (ADR 0006, 0007). Pas d'adresse mail."
       },
       "OffreSortie": {
         "properties": {
@@ -1584,7 +1731,24 @@
             "maximum": 100.0,
             "minimum": 70.0,
             "title": "Seuil",
-            "description": "Score à partir duquel on te bipe"
+            "description": "Score à partir duquel on te bipe",
+            "examples": [
+              70
+            ]
+          },
+          "heure_bip": {
+            "type": "integer",
+            "enum": [
+              7,
+              10,
+              13,
+              18
+            ],
+            "title": "Heure Bip",
+            "description": "Heure de Dakar du bip du jour",
+            "examples": [
+              7
+            ]
           }
         },
         "additionalProperties": false,
@@ -1596,7 +1760,8 @@
           "contrats",
           "annees_experience",
           "diplome",
-          "seuil"
+          "seuil",
+          "heure_bip"
         ],
         "title": "ProfilEntree",
         "description": "Tous les champs sont attendus ; `null` pour une ville ou un diplôme non précisé."
@@ -1659,6 +1824,10 @@
           "seuil": {
             "type": "integer",
             "title": "Seuil"
+          },
+          "heure_bip": {
+            "type": "integer",
+            "title": "Heure Bip"
           }
         },
         "type": "object",
@@ -1670,9 +1839,29 @@
           "contrats",
           "annees_experience",
           "diplome",
-          "seuil"
+          "seuil",
+          "heure_bip"
         ],
         "title": "ProfilSortie"
+      },
+      "PropositionSortie": {
+        "properties": {
+          "expression": {
+            "type": "string",
+            "title": "Expression",
+            "description": "Comme dans le dictionnaire : minuscules, sans accent"
+          },
+          "metier": {
+            "type": "string",
+            "title": "Metier"
+          }
+        },
+        "type": "object",
+        "required": [
+          "expression",
+          "metier"
+        ],
+        "title": "PropositionSortie"
       },
       "RaisonSortie": {
         "properties": {
@@ -1786,6 +1975,36 @@
         ],
         "title": "RechercheEntree",
         "description": "Ce qu'Aïda demande avant toute inscription. Ni prénom ni contact : ils ne servent pas au calcul."
+      },
+      "ReconnaissanceSortie": {
+        "properties": {
+          "metier": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Metier",
+            "description": "null : pas reconnu avec certitude, choisir parmi les propositions"
+          },
+          "propositions": {
+            "items": {
+              "$ref": "#/components/schemas/PropositionSortie"
+            },
+            "type": "array",
+            "title": "Propositions",
+            "description": "5 au plus, la plus proche d'abord"
+          }
+        },
+        "type": "object",
+        "required": [
+          "metier",
+          "propositions"
+        ],
+        "title": "ReconnaissanceSortie"
       },
       "ReglagesEntree": {
         "properties": {

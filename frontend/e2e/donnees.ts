@@ -12,6 +12,7 @@ export const PROFIL: Profil = {
   annees_experience: 3,
   diplome: "bac+3",
   seuil: 70,
+  heure_bip: 7,
 };
 export const REGLAGES: Reglages = {
   canal: "whatsapp",

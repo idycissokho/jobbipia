@@ -71,6 +71,12 @@ class DepotExpressions(Protocol):
         ...
 
 
+class DepotExpressionsLues(Protocol):
+    def validees(self) -> dict[str, str]:
+        """Les expressions ajoutées et validées (Idy, Groq validée), sans rien modifier ; pas celles du code."""
+        ...
+
+
 class DepotComptes(Protocol):
     def inscrire(self, inscription: Inscription, lien: NouveauLien) -> str | None:
         """Crée le compte et son lien ; c'est l'ouverture du lien qui confirme cette inscription.

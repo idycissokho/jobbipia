@@ -80,3 +80,13 @@ def test_une_expression_deja_ajoutee_est_refusee(base: Engine) -> None:
     with pytest.raises(ExpressionRefusee, match="déjà"):
         depot.ajouter("agent de quai", "transport")
     assert lignes(base) == [("agent de quai", "logistique", "manuel", True)]
+
+
+def test_l_api_lit_les_ajouts_valides_sans_rien_modifier(base: Engine) -> None:
+    depot = DepotExpressionsSQL(base)
+    depot.completer(EXPRESSIONS)
+    depot.ajouter("agent de quai", "logistique")
+    ajouter_groq(base, "aide magasinier", "logistique")  # pas encore validée par Idy
+    avant = lignes(base)
+    assert depot.validees() == {"agent de quai": "logistique"}
+    assert lignes(base) == avant

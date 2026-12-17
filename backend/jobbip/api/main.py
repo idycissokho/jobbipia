@@ -17,6 +17,7 @@ from jobbip.api.routes.activite import routes as routes_activite
 from jobbip.api.routes.bips import WEBHOOK
 from jobbip.api.routes.bips import routes as routes_bips
 from jobbip.api.routes.comptes import routes as routes_comptes
+from jobbip.api.routes.metiers import routes as routes_metiers
 from jobbip.api.routes.mission import routes as routes_mission
 from jobbip.api.routes.offres import routes as routes_offres
 from jobbip.api.routes.profil import routes as routes_profil
@@ -35,6 +36,7 @@ DOCUMENTATION = "/docs"
 DEMANDES, FENETRE = 30, 600  # par adresse, en secondes
 ENVOIS = 5  # offres qu'une personne peut se faire envoyer par heure
 RECHERCHES = 20  # par adresse et par FENETRE : Aïda, sans compte
+PROPOSITIONS_METIER = 150  # par adresse et par FENETRE : une demande à chaque pause de la frappe
 
 journal = logging.getLogger(__name__)
 
@@ -106,6 +108,7 @@ def creer_application(
     services: Services,
     limite: LimiteDebit | None = None,
     limite_recherche: LimiteDebit | None = None,
+    limite_metiers: LimiteDebit | None = None,
 ) -> FastAPI:
     application = FastAPI(
         title="JobBip IA",
@@ -119,6 +122,7 @@ def creer_application(
     application.state.limite = limite or LimiteDebit(DEMANDES, FENETRE)
     application.state.limite_envois = LimiteDebit(ENVOIS, 3600)
     application.state.limite_recherche = limite_recherche or LimiteDebit(RECHERCHES, FENETRE)
+    application.state.limite_metiers = limite_metiers or LimiteDebit(PROPOSITIONS_METIER, FENETRE)
     application.state.cookie = Cookie(config)
     application.state.activite = DernierPassage()
     _proteger(application, config)
@@ -136,6 +140,7 @@ def creer_application(
         routes_profil,
         routes_offres,
         routes_recherche,
+        routes_metiers,
         routes_activite,
         routes_bips,
     )

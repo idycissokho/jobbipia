@@ -1,10 +1,6 @@
-import type { Metadata } from "next";
+import { redirect } from "next/navigation";
 
-import { Discussion } from "@/components/aida/Discussion";
-
-export const metadata: Metadata = { title: "Aïda · JobBip IA" };
-
-/** La discussion avec Aïda (F25) : rien n'est gardé avant l'accord et le numéro WhatsApp (ADR 0006). */
+/** L'ancienne discussion avec Aïda (F25) est remplacée par les étapes (F27) : un ancien lien y mène. */
 export default function PageAida() {
-  return <Discussion />;
+  redirect("/commencer");
 }

@@ -4,7 +4,10 @@ Ce fichier garde ce qui s'est dit avec Claude et n'est écrit nulle part ailleur
 
 À mettre à jour à la fin de chaque séance importante.
 
-## Où on en est (16/12/2026)
+## Où on en est (17/12/2026)
+
+- **F26 fait** : maquette des étapes validée par Idy (https://claude.ai/artifact/Q8Yvmm42e15CCYUDyW1Y8Q), sources dans `design/maquettes/etapes/`.
+- **F27 fait** (branche `feat/F27-etapes`, pas encore fusionnée) : `/commencer` remplace `/aida` ; décisions d'Idy : CV caché jusqu'à F29, `/aida` supprimée, 7 h par défaut pour les comptes existants. Prochaine étape : F28 (Ma mission, « Relancer Aïda », le bip à l'heure choisie).
 
 - **F25 fait** sur la branche `feat/F25-discussion-aida` (pas encore poussée) : la discussion avec Aïda. Choix d'Idy : 6 métiers courants + « Autre métier », villes Dakar, Thiès, Saint-Louis, Partout + « Autre ville », expérience au bas de la tranche, vrais chiffres dans la phrase des résultats, accord explicite avant le numéro, pas de faux écran WhatsApp, `/aida` ouvre la discussion directement, colonne de 640 px sur ordinateur. Textes écrits par Claude à faire valider : « Reviens quand tu veux, je serai là », « Rien de ce que l’annonce demande. », « Voir mes offres », les avis d'Aïda.
 - Aperçu local sans `.env` sur le Mac : base `jobbip_apercu` dans le conteneur de test (port 5433, mot de passe « test »), API avec `DATABASE_URL=postgresql://jobbip:test@127.0.0.1:5433/jobbip_apercu`.
@@ -17,6 +20,15 @@ Avant :
 - **F20 et F03 fusionnées dans `main`** et poussées le 15/12.
 - **F21 fait** : `POST /recherche`, fusionné dans `main` et poussé le 15/12. Choix d'Idy : limite de 20 recherches par 10 minutes et par adresse. La relecture a fait aligner les contrats sur ceux d'un nouveau compte (pas de stage montré à une personne expérimentée).
 - **F22 fait** : passages et `GET /activite`, sur la branche `feat/F22-flux-du-matin`. Choix d'Idy : « gardées » = prêtes, une raison par écartée, liste blanche des raisons, 204 sans passage.
+
+## Marketing (16/12/2026)
+
+- Cibles choisies par Idy : les jeunes diplômés d'abord, puis les recruteurs et les sites d'emploi.
+- Vidéo pub verticale de 25 s (WhatsApp Status, TikTok, Reels) : https://claude.ai/artifact/AQg1VKhEXS8vXyYYnTwbog. L'étoile du logo se lève comme le soleil de 7 h et finit dans le logo. Export MP4 depuis la page.
+- Affiches A4 (diplômés, recruteurs et sites) : https://claude.ai/artifact/NfdRv8kMgiq31ctNNZJFsC.
+- Pas de code QR pour l'instant (choix d'Idy) : le site n'a pas d'adresse. `[ADRESSE DU SITE]` et `[TON CONTACT]` sont à remplacer après F08.
+- Les offres montrées (Exemple SARL, 82 %, Awa) sont celles de la maquette, fictives.
+- Deuxième version de la vidéo (choix d'Idy) : elle s'ouvre en wolof (« Dangay wut liggéey ? », à faire vérifier par Idy), le métier montré est Comptabilité et finance (Comptable junior), la fin reste « Cherche avec Aïda ».
 
 ## Comment on est arrivés à Aïda
 

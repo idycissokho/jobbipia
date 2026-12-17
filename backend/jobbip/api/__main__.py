@@ -11,9 +11,11 @@ from jobbip.bipeur.ouverture import ouvrir_bipeur
 from jobbip.comptes import Comptes
 from jobbip.config import ConfigurationInvalide, configuration
 from jobbip.courriel import courrier_configure
+from jobbip.metiers import Metiers
 from jobbip.persistance.ouverture import (
     ouvrir_comptes,
     ouvrir_contacts,
+    ouvrir_expressions_lues,
     ouvrir_passages,
     ouvrir_profils,
     ouvrir_signalements,
@@ -41,6 +43,7 @@ def main() -> int:
         bipeur=ouvrir_bipeur(),
         passages=ouvrir_passages(),
         messagerie=CanalWhatsApp(config.whatsapp) if config.whatsapp else None,
+        metiers=Metiers(ouvrir_expressions_lues()),
     )
     # sans journal d'accès : il contiendrait les adresses IP
     uvicorn.run(creer_application(config, services), host="127.0.0.1", port=PORT, access_log=False, server_header=False)

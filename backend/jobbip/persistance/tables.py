@@ -102,6 +102,7 @@ class ProfilTable(Base):
         CheckConstraint("canal IN ('email', 'whatsapp')", name="canal"),
         CheckConstraint("seuil BETWEEN 0 AND 100", name="seuil"),
         CheckConstraint("partout OR ville IS NOT NULL", name="lieu"),
+        CheckConstraint("heure_bip IN (7, 10, 13, 18)", name="heure_bip"),
     )
 
     utilisateur_id: Mapped[int] = mapped_column(
@@ -114,6 +115,9 @@ class ProfilTable(Base):
     annees: Mapped[int] = mapped_column(server_default=text("0"))
     diplome: Mapped[int | None]
     seuil: Mapped[int] = mapped_column(server_default=text("70"))
+    heure_bip: Mapped[int] = mapped_column(
+        SmallInteger, server_default=text("7"), comment="Heure de Dakar à laquelle part le bip du jour"
+    )
     canal: Mapped[str]
 
 

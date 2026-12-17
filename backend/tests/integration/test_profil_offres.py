@@ -35,6 +35,7 @@ PROFIL: dict[str, Any] = {
     "annees_experience": 3,
     "diplome": "bac+3",
     "seuil": 70,
+    "heure_bip": 7,
 }
 
 
@@ -138,6 +139,7 @@ def test_modifier_son_profil(appli: Appli) -> None:
         "diplome": None,
         "contrats": ["stage", "cdi", "stage"],
         "seuil": 85,
+        "heure_bip": 18,
     }
     reponse = awa.put("/profil", json=nouveau)
     assert reponse.status_code == 200
@@ -150,6 +152,8 @@ def test_modifier_son_profil(appli: Appli) -> None:
     [
         ("seuil", 69),
         ("seuil", 101),
+        ("heure_bip", 9),
+        ("heure_bip", None),
         ("contrats", []),
         ("contrats", ["esclavage"]),
         ("metier", "astronaute"),

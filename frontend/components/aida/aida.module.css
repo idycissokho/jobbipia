@@ -1,203 +1,5 @@
-/* La discussion avec Aïda : maquette design/maquettes/aida/Main.dc.html (téléphone, 390 px).
-   Sur ordinateur, la même colonne, centrée, sur la grille brune. */
+/* La carte d'une offre et son détail, avec l'avis d'Aïda (F25, repris par Ma mission en F28). */
 
-.page {
-  height: 100dvh;
-  display: flex;
-  background-color: var(--brun);
-  background-image: radial-gradient(var(--nuit-point) 1.2px, transparent 1.2px);
-  background-size: 22px 22px;
-}
-.colonne {
-  position: relative;
-  width: 100%;
-  max-width: 640px;
-  margin: 0 auto;
-  display: flex;
-  flex-direction: column;
-  min-height: 0;
-  overflow: hidden;
-  background: var(--brun);
-}
-.page :focus-visible {
-  outline-color: var(--or-clair);
-}
-
-/* en-tête */
-.entete {
-  flex: none;
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  padding: 18px 16px 14px;
-  background: var(--brun);
-  color: var(--blanc);
-  border-bottom: 1px solid var(--nuit-carte);
-}
-.retour {
-  flex: none;
-  width: 40px;
-  height: 44px;
-  margin-left: -8px;
-  border: 0;
-  background: transparent;
-  color: var(--blanc);
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  cursor: pointer;
-}
-.retour:hover {
-  color: var(--or-clair);
-}
-.visage {
-  position: relative;
-  flex: none;
-  width: 44px;
-  height: 44px;
-}
-.enLigne {
-  position: absolute;
-  right: 0;
-  bottom: 0;
-  width: 11px;
-  height: 11px;
-  border-radius: 50%;
-  background: var(--or-clair);
-  border: 2px solid var(--brun);
-}
-.qui {
-  flex: 1;
-  min-width: 0;
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
-}
-.nom {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-}
-.nom strong {
-  font-size: 17px;
-  font-weight: 600;
-}
-.agent {
-  font-size: 11px;
-  font-weight: 600;
-  padding: 2px 7px;
-  border-radius: 6px;
-  background: var(--or);
-  color: var(--brun);
-}
-.statut {
-  font-size: 13px;
-  color: var(--sable-clair);
-}
-
-/* fil de la discussion */
-.fil {
-  flex: 1;
-  min-height: 0;
-  display: flex;
-  flex-direction: column-reverse;
-  overflow-y: auto;
-  background: var(--sable-fond);
-}
-.messages {
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-  padding: 18px 14px;
-}
-.jour {
-  margin: 0 0 6px;
-  align-self: center;
-  font-size: 12px;
-  color: var(--texte-3);
-  background: var(--blanc);
-  padding: 4px 12px;
-  border-radius: 999px;
-}
-.ligneAida {
-  display: flex;
-  align-items: flex-end;
-  gap: 8px;
-  max-width: 86%;
-  animation: jb-vient 0.35s ease-out both;
-}
-.avatar {
-  flex: none;
-  width: 28px;
-  height: 28px;
-}
-.aida,
-.moi {
-  margin: 0;
-  padding: 11px 14px;
-  font-size: 15.5px;
-  line-height: 1.45;
-}
-.aida {
-  background: var(--blanc);
-  border-radius: 18px 18px 18px 6px;
-  box-shadow: 0 1px 1px var(--ombre-brune);
-}
-.moi {
-  align-self: flex-end;
-  max-width: 78%;
-  background: var(--brun);
-  color: var(--blanc);
-  border-radius: 18px 18px 6px 18px;
-  animation: jb-vient 0.35s ease-out both;
-}
-.ecrit {
-  padding: 14px 16px;
-  display: flex;
-  gap: 5px;
-}
-.pt {
-  width: 8px;
-  height: 8px;
-  border-radius: 50%;
-  background: var(--bronze-texte);
-  animation: jb-pt 0.9s ease-in-out infinite alternate;
-}
-.pt + .pt {
-  animation-delay: 0.3s;
-}
-.pt + .pt + .pt {
-  animation-delay: 0.6s;
-}
-@keyframes jb-pt {
-  from {
-    opacity: 0.25;
-  }
-  to {
-    opacity: 1;
-  }
-}
-@keyframes jb-vient {
-  from {
-    transform: translateY(10px);
-    opacity: 0;
-  }
-  to {
-    transform: none;
-    opacity: 1;
-  }
-}
-
-/* cartes d'offres */
-.offres {
-  list-style: none;
-  margin: 0 0 0 36px;
-  padding: 0;
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-  animation: jb-vient 0.35s ease-out both;
-}
 .carte {
   background: var(--blanc);
   border-radius: 16px;
@@ -207,11 +9,13 @@
   gap: 10px;
   border: 1px solid var(--sable);
 }
+
 .carteHaut {
   display: flex;
   align-items: center;
   gap: 12px;
 }
+
 .anneau {
   flex: none;
   width: 52px;
@@ -221,6 +25,7 @@
   align-items: center;
   justify-content: center;
 }
+
 .anneau > span {
   width: 42px;
   height: 42px;
@@ -232,6 +37,7 @@
   font-size: 14px;
   font-weight: 600;
 }
+
 .carteTitre {
   flex: 1;
   min-width: 0;
@@ -239,30 +45,36 @@
   flex-direction: column;
   gap: 2px;
 }
+
 .carteTitre strong {
   font-size: 15.5px;
   font-weight: 600;
   line-height: 1.3;
 }
+
 .carteTitre > span {
   font-size: 13px;
   color: var(--texte-3);
 }
+
 .etiquettes {
   display: flex;
   flex-wrap: wrap;
   gap: 6px;
   font-size: 12.5px;
 }
+
 .etiquettes span {
   padding: 3px 9px;
   border-radius: 999px;
   background: var(--sable-fond);
 }
+
 .manque {
   font-size: 13.5px;
   color: var(--erreur);
 }
+
 .voir {
   height: 44px;
   border: 1.5px solid var(--brun);
@@ -274,162 +86,9 @@
     sans-serif;
   cursor: pointer;
 }
+
 .voir:hover {
   background: var(--sable-fond);
-}
-
-/* barre du bas : réponses et saisie */
-.bas {
-  flex: none;
-  background: var(--blanc);
-  border-top: 1px solid var(--sable);
-  padding: 10px 12px 14px;
-  display: flex;
-  flex-direction: column;
-  gap: 10px;
-}
-.choix {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px;
-}
-.longue {
-  max-height: 40dvh;
-  overflow-y: auto;
-}
-.puce {
-  min-height: 44px;
-  padding: 0 16px;
-  border-radius: 999px;
-  border: 1.5px solid var(--brun);
-  background: var(--blanc);
-  color: var(--brun);
-  font:
-    500 15px var(--police),
-    sans-serif;
-  text-decoration: none;
-  display: inline-flex;
-  align-items: center;
-  cursor: pointer;
-}
-.puce:hover {
-  background: var(--sable-fond);
-  color: var(--brun);
-}
-.fort {
-  border-color: var(--or);
-  background: var(--or);
-}
-.fort:hover {
-  background: var(--or-clair);
-}
-.saisie {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-}
-.saisie input {
-  flex: 1;
-  min-width: 0;
-  height: 48px;
-  padding: 0 16px;
-  border-radius: 999px;
-  border: 1.5px solid var(--bord-champ);
-  background: var(--sable-fond);
-  font:
-    400 16px var(--police),
-    sans-serif;
-  color: var(--brun);
-}
-.saisie input:disabled {
-  border-color: var(--sable);
-}
-.saisie input::placeholder {
-  color: var(--texte-3);
-}
-.micro,
-.envoyer {
-  flex: none;
-  width: 48px;
-  height: 48px;
-  border-radius: 50%;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  cursor: pointer;
-}
-.micro {
-  border: 1.5px solid var(--sable);
-  background: var(--blanc);
-  color: var(--bronze-texte);
-}
-.envoyer {
-  border: 0;
-  background: var(--brun);
-  color: var(--blanc);
-}
-.envoyer:disabled {
-  cursor: default;
-}
-
-.toast {
-  position: absolute;
-  left: 16px;
-  right: 16px;
-  bottom: 110px;
-  padding: 14px 16px;
-  border-radius: 14px;
-  background: var(--blanc);
-  color: var(--brun);
-  box-shadow: 0 12px 30px var(--ombre-nuit-2);
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  font-size: 14.5px;
-  line-height: 1.4;
-  animation: jb-vient 0.35s ease-out both;
-}
-.toast svg {
-  flex: none;
-  color: var(--bronze-texte);
-}
-
-/* recherche en direct */
-.travail {
-  position: relative;
-  flex: 1;
-  min-height: 0;
-  overflow-y: auto;
-  display: flex;
-  flex-direction: column;
-  justify-content: space-between;
-}
-.suite {
-  position: sticky;
-  bottom: 0;
-  padding: 14px 16px 18px;
-  background: var(--brun);
-  border-top: 1px solid var(--nuit-carte);
-  animation: jb-vient 0.35s ease-out both;
-}
-.boutonOr {
-  width: 100%;
-  height: 56px;
-  border: 0;
-  border-radius: 16px;
-  background: var(--or);
-  color: var(--brun);
-  font:
-    600 16.5px var(--police),
-    sans-serif;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 10px;
-  cursor: pointer;
-}
-.boutonOr:hover {
-  background: var(--or-clair);
 }
 
 /* détail d'une offre */
@@ -441,33 +100,40 @@
   display: flex;
   flex-direction: column;
 }
+
 .offreHaut {
   padding: 22px 20px 18px;
   display: flex;
   flex-direction: column;
   gap: 6px;
 }
+
 .offreHaut h1 {
   margin: 0;
   font-size: 26px;
   line-height: 1.2;
   font-weight: 600;
 }
+
 .source,
 .date {
   font-weight: 600;
   color: var(--bronze-texte);
 }
+
 .source {
   font-size: 13px;
 }
+
 .date {
   font-size: 15px;
 }
+
 .gris {
   font-size: 15px;
   color: var(--texte-3);
 }
+
 .score {
   margin: 0 20px;
   padding: 18px;
@@ -478,6 +144,7 @@
   align-items: center;
   gap: 16px;
 }
+
 .score strong {
   flex: none;
   white-space: nowrap;
@@ -486,30 +153,36 @@
   font-weight: 600;
   letter-spacing: -0.02em;
 }
+
 .score span {
   font-size: 14px;
   line-height: 1.4;
   color: var(--sable-clair);
 }
+
 .offreCorps {
   padding: 18px 20px;
   display: flex;
   flex-direction: column;
   gap: 14px;
 }
+
 .offreCorps h2 {
   margin: 4px 0 0;
   font-size: 17px;
   font-weight: 600;
 }
+
 .avis {
   display: flex;
   align-items: flex-start;
   gap: 10px;
 }
+
 .avis svg {
   flex: none;
 }
+
 .avis p {
   margin: 0;
   flex: 1;
@@ -519,6 +192,7 @@
   font-size: 15px;
   line-height: 1.45;
 }
+
 .as,
 .verifier {
   list-style: none;
@@ -529,23 +203,28 @@
   gap: 8px;
   font-size: 15px;
 }
+
 .as li {
   display: flex;
   align-items: center;
   gap: 10px;
 }
+
 .vert {
   display: flex;
   color: var(--succes);
 }
+
 .rouge {
   margin: 0;
   font-size: 15px;
   color: var(--erreur);
 }
+
 .verifier li {
   color: var(--texte-2);
 }
+
 .offreBas {
   margin-top: auto;
   padding: 12px 20px 20px;
@@ -554,6 +233,7 @@
   gap: 8px;
   border-top: 1px solid var(--sable);
 }
+
 .postuler {
   height: 54px;
   border-radius: 16px;
@@ -567,10 +247,12 @@
   justify-content: center;
   gap: 10px;
 }
+
 .postuler:hover {
   background: var(--brun-2);
   color: var(--blanc);
 }
+
 .retourAida {
   height: 48px;
   border: 0;
@@ -581,9 +263,8 @@
     sans-serif;
   cursor: pointer;
 }
-.offre :focus-visible,
-.bas :focus-visible,
-.fil :focus-visible {
+
+.offre :focus-visible {
   outline-color: var(--brun);
 }
 

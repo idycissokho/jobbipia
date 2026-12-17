@@ -13,6 +13,7 @@ import { MenuBas } from "@/components/MenuBas";
 import { useErreurs } from "@/components/useErreurs";
 import { api, type Profil, type ProfilModifie, type Reglages } from "@/lib/api";
 import { type Contrat, CONTRATS, DIPLOMES, METIERS, PARTOUT, VILLES } from "@/lib/choix";
+import { HEURES } from "@/lib/etapes";
 import { MESSAGES, numeroValable } from "@/lib/inscription";
 import { noterProfilVerifie, toutOublier } from "@/lib/session";
 import { numero } from "@/lib/textes";
@@ -90,8 +91,8 @@ export default function MonProfil() {
     if (Object.keys(trouvees).length) return;
     setEnvoi(true);
     try {
-      const { prenom, metier, ville, contrats, annees_experience, diplome, seuil } = profil;
-      const criteres = { prenom, metier, ville, contrats, annees_experience, diplome, seuil };
+      const { prenom, metier, ville, contrats, annees_experience, diplome, seuil, heure_bip } = profil;
+      const criteres = { prenom, metier, ville, contrats, annees_experience, diplome, seuil, heure_bip };
       setProfil(await api.modifierProfil(criteres as ProfilModifie));
       const garde = telephone && numeroValable(telephone) ? telephone : null; // caché avec le choix « Mail »
       setReglages(await api.modifierReglages({ canal, telephone: garde, actifs }));
@@ -205,6 +206,22 @@ export default function MonProfil() {
             onChange={(e) => changer({ seuil: Number(e.target.value) })}
           />
         </div>
+        <fieldset className={communs.groupe}>
+          <legend>À quelle heure je t’écris ?</legend>
+          <div className={communs.choix}>
+            {HEURES.map(({ heure }) => (
+              <button
+                key={heure}
+                type="button"
+                className={communs.option}
+                aria-pressed={profil.heure_bip === heure}
+                onClick={() => changer({ heure_bip: heure })}
+              >
+                {heure} h
+              </button>
+            ))}
+          </div>
+        </fieldset>
         {/* sans mail, WhatsApp est le seul canal (ADR 0006) */}
         {profil.email && <ChoixCanal canal={reglages.canal} choisir={(canal) => regler({ canal })} />}
         {reglages.canal === "whatsapp" && (

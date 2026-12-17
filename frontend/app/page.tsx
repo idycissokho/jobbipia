@@ -66,7 +66,7 @@ export default function Accueil() {
             <a href="#flux">Comment elle travaille</a>
             <a href="#regles">Ses règles</a>
           </nav>
-          <Link href="/aida" className={styles.boutonEntete}>
+          <Link href="/commencer" className={styles.boutonEntete}>
             Chercher avec Aïda
           </Link>
         </header>
@@ -91,7 +91,7 @@ export default function Accueil() {
                 parler.
               </p>
               <div className={styles.actions}>
-                <Link href="/aida" className={styles.boutonOr}>
+                <Link href="/commencer" className={styles.boutonOr}>
                   Chercher un emploi avec Aïda <Picto nom="fleche" taille={20} />
                 </Link>
                 <a href="#flux" className={styles.boutonCreux}>
@@ -183,7 +183,7 @@ export default function Accueil() {
                 </span>
               </div>
               <div className={styles.bipBas}>
-                <Link href="/aida">Voir l’offre</Link>
+                <Link href="/commencer">Voir l’offre</Link>
               </div>
             </div>
           </div>
@@ -229,7 +229,7 @@ export default function Accueil() {
                 Tu lui donnes ta mission ?
               </h2>
             </div>
-            <Link href="/aida" className={styles.boutonBrun}>
+            <Link href="/commencer" className={styles.boutonBrun}>
               Chercher un emploi avec Aïda <Picto nom="fleche" taille={20} />
             </Link>
           </div>

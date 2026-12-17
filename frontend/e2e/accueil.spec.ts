@@ -57,13 +57,13 @@ test("une panne de l'API laisse le flux sans chiffres", async ({ page }) => {
   await expect(fluxVisible(page)).toContainText("Exemple : aucune recherche n’a encore eu lieu.");
 });
 
-test("les boutons mènent à Aïda, l'étiquette Agent IA est visible", async ({ page }) => {
+test("les boutons mènent aux étapes, l'étiquette Agent IA est visible", async ({ page }) => {
   await simuler(page, { "GET /activite": { statut: 204 } });
   await page.goto("/");
   const versAida = page.getByRole("link", { name: /Chercher (un emploi )?avec Aïda/ });
   expect(await versAida.count()).toBeGreaterThanOrEqual(3);
-  for (const lien of await versAida.all()) await expect(lien).toHaveAttribute("href", "/aida");
-  await expect(page.getByRole("link", { name: "Voir l’offre" })).toHaveAttribute("href", "/aida");
+  for (const lien of await versAida.all()) await expect(lien).toHaveAttribute("href", "/commencer");
+  await expect(page.getByRole("link", { name: "Voir l’offre" })).toHaveAttribute("href", "/commencer");
   await expect(page.getByText("Pas pour moi")).toHaveCount(0);
   await expect(page.getByText("Agent IA · gratuit · sans inscription")).toBeVisible();
   await expect(fluxVisible(page).getByText("Agent IA", { exact: true })).toBeVisible();

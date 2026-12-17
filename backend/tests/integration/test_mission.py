@@ -50,6 +50,10 @@ def mission(prenom: str = "Awa", **change: Any) -> dict[str, Any]:
         "metier": "comptabilite",
         "ville": "Dakar",
         "annees_experience": 3,
+        "diplome": "bac+2",
+        "contrats": ["cdi", "cdd", "freelance", "interim"],
+        "seuil": 70,
+        "heure_bip": 7,
         "telephone": "77 000 00 00",
         "accord": True,
         **change,
@@ -124,6 +128,18 @@ def test_la_mission_cree_un_compte_a_confirmer_et_une_session(scene: Scene) -> N
     assert scene.valeur("SELECT confirme_le FROM utilisateurs") is None
     assert scene.valeur("SELECT consentement_le FROM utilisateurs") >= avant
     assert lignes(scene.base, "sessions") == 1
+
+
+def test_la_mission_garde_tout_ce_que_la_personne_a_choisi(scene: Scene) -> None:
+    awa, _ = scene.commencer(contrats=["stage", "cdd", "stage"], seuil=90, heure_bip=18, diplome="bac+3", ville=None)
+    profil = awa.get("/profil").json()
+    assert (profil["contrats"], profil["seuil"], profil["heure_bip"], profil["diplome"], profil["ville"]) == (
+        ["stage", "cdd"],
+        90,
+        18,
+        "bac+3",
+        None,
+    )
 
 
 def test_aucun_bip_avant_le_code(scene: Scene) -> None:
@@ -282,6 +298,11 @@ def test_un_compte_jamais_confirme_est_efface_apres_7_jours(scene: Scene) -> Non
         ({"metier": "astronaute"}, "metier"),
         ({"prenom": "<a href=x>"}, "prenom"),
         ({"email": "awa@exemple.sn"}, "email"),  # pas demandé par Aïda
+        ({"heure_bip": 9}, "heure_bip"),
+        ({"seuil": 60}, "seuil"),
+        ({"contrats": []}, "contrats"),
+        ({"contrats": ["esclavage"]}, "contrats"),
+        ({"diplome": "doctorat"}, "diplome"),
     ],
 )
 def test_mission_refusee_sans_rien_enregistrer(scene: Scene, change: dict[str, Any], champ: str) -> None:

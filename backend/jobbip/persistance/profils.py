@@ -14,7 +14,9 @@ class DepotProfilsSQL:
     def lire(self, utilisateur: int) -> Compte | None:
         u, p = UTILISATEURS.c, PROFILS.c
         requete = (
-            select(u.email, u.prenom, p.metiers, p.ville, p.partout, p.contrats, p.annees, p.diplome, p.seuil)
+            select(
+                u.email, u.prenom, p.metiers, p.ville, p.partout, p.contrats, p.annees, p.diplome, p.seuil, p.heure_bip
+            )
             .join_from(UTILISATEURS, PROFILS, p.utilisateur_id == u.id)
             .where(u.id == utilisateur)
         )
@@ -30,6 +32,7 @@ class DepotProfilsSQL:
             annees=ligne.annees,
             diplome=ligne.diplome,
             seuil=ligne.seuil,
+            heure_bip=ligne.heure_bip,
         )
         return Compte(ligne.email, criteres)
 
@@ -42,6 +45,7 @@ class DepotProfilsSQL:
             "annees": criteres.annees,
             "diplome": criteres.diplome,
             "seuil": criteres.seuil,
+            "heure_bip": criteres.heure_bip,
         }
         with pannes_traduites(), self._moteur.begin() as connexion:
             connexion.execute(

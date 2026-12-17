@@ -20,6 +20,7 @@ from pydantic_core import CoreSchema, core_schema
 
 from jobbip.domaine.comptes import CONTRATS, DIPLOMES, Compte, Criteres, Inscription, Mission, contrats_au_depart
 from jobbip.domaine.contacts import Canal, Reglages, numero_senegalais
+from jobbip.domaine.metiers import LONGUEUR_MAX, Reconnaissance
 from jobbip.domaine.passages import BilanSite, Passage
 from jobbip.domaine.villes import VILLES
 from jobbip.matching import METIERS
@@ -32,6 +33,9 @@ MESSAGES = {
     "telephone": "Écris un numéro à 9 chiffres, comme 77 000 00 00.",
     "consentement": "Coche cette case pour continuer.",
     "accord": "Donne ton accord pour continuer.",
+    "contrats": "Choisis au moins un contrat.",
+    "heure_bip": "Choisis une heure : 7 h, 10 h, 13 h ou 18 h.",
+    "texte": "Écris ton métier en quelques mots.",
 }
 MESSAGE_PAR_DEFAUT = "Valeur refusée."
 # Lettres, espaces, tirets et apostrophes : le prénom est recopié dans un mail, il ne doit pas y glisser un lien.
@@ -54,6 +58,9 @@ Diplome = Annotated[str, Parmi(DIPLOMES)]
 Contrat = Annotated[str, Parmi(CONTRATS)]
 Prenom = Annotated[str, StringConstraints(max_length=40, pattern=PRENOM)]
 Annees = Annotated[int, Field(ge=0, le=60)]
+Contrats = Annotated[list[Contrat], Field(min_length=1, max_length=20)]
+Seuil = Annotated[int, Field(ge=70, le=100, description="Score à partir duquel on te bipe")]
+HeureBip = Annotated[Literal[7, 10, 13, 18], Field(description="Heure de Dakar du bip du jour")]
 Email = Annotated[EmailStr, AfterValidator(str.lower)]
 
 
@@ -106,12 +113,16 @@ class InscriptionEntree(AvecCanal):
 
 
 class MissionEntree(Entree):
-    """La fin de la discussion avec Aïda : rien n'est enregistré avant cet accord (ADR 0006). Pas d'adresse mail."""
+    """Les trois étapes d'un coup : rien n'est enregistré avant cet accord (ADR 0006, 0007). Pas d'adresse mail."""
 
     prenom: Prenom = Field(examples=["Awa"])
     metier: Metier = Field(examples=["comptabilite"])
     ville: Ville | None = Field(default=None, examples=["Dakar"], description="Vide : tout le Sénégal")
     annees_experience: Annees = Field(examples=[3])
+    diplome: Diplome | None = Field(examples=["bac+3"])
+    contrats: Contrats = Field(examples=[["cdi", "cdd"]])
+    seuil: Seuil = Field(examples=[70])
+    heure_bip: HeureBip = Field(examples=[7])
     telephone: Annotated[str, Field(max_length=30)] = Field(examples=["77 000 00 00"], description="Mobile du Sénégal")
     accord: Literal[True] = Field(description="La personne accepte qu'on garde ces réponses et son numéro")
 
@@ -130,6 +141,10 @@ class MissionEntree(Entree):
             metiers=(self.metier,),
             ville=self.ville,
             annees=self.annees_experience,
+            diplome=DIPLOMES[self.diplome] if self.diplome else None,
+            contrats=tuple(dict.fromkeys(self.contrats)),
+            seuil=self.seuil,
+            heure_bip=self.heure_bip,
             consentement_le=maintenant,
         )
 
@@ -161,10 +176,11 @@ class ProfilEntree(Entree):
     prenom: Prenom = Field(examples=["Awa"])
     metier: Metier = Field(examples=["comptabilite"])
     ville: Ville | None = Field(examples=["Dakar"], description="null : tout le Sénégal")
-    contrats: Annotated[list[Contrat], Field(min_length=1, max_length=20)] = Field(examples=[["cdi", "cdd"]])
+    contrats: Contrats = Field(examples=[["cdi", "cdd"]])
     annees_experience: Annees = Field(examples=[3])
     diplome: Diplome | None = Field(examples=["bac+3"])
-    seuil: int = Field(ge=70, le=100, description="Score à partir duquel on te bipe")
+    seuil: Seuil = Field(examples=[70])
+    heure_bip: HeureBip = Field(examples=[7])
 
     def criteres(self) -> Criteres:
         return Criteres(
@@ -175,6 +191,7 @@ class ProfilEntree(Entree):
             annees=self.annees_experience,
             diplome=DIPLOMES[self.diplome] if self.diplome else None,
             seuil=self.seuil,
+            heure_bip=self.heure_bip,
         )
 
 
@@ -187,6 +204,7 @@ class ProfilSortie(BaseModel):
     annees_experience: int
     diplome: str | None
     seuil: int
+    heure_bip: int
 
     @classmethod
     def depuis(cls, compte: Compte) -> Self:
@@ -200,6 +218,7 @@ class ProfilSortie(BaseModel):
             annees_experience=c.annees,
             diplome=None if c.diplome is None else NIVEAUX[c.diplome],
             seuil=c.seuil,
+            heure_bip=c.heure_bip,
         )
 
 
@@ -353,4 +372,29 @@ class ActiviteSortie(BaseModel):
             avec_collecte=passage.avec_collecte,
             sites=[SiteSortie.depuis(s) for s in passage.sites],
             raisons=[RaisonSortie(raison=r, nombre=n) for r, n in passage.raisons],
+        )
+
+
+class MetierEntree(Entree):
+    """Le métier écrit avec ses mots. Dans le corps, jamais dans l'adresse : il ne doit pas finir dans un journal."""
+
+    model_config = ConfigDict(extra="forbid", str_strip_whitespace=True, strict=True)
+
+    texte: str = Field(max_length=LONGUEUR_MAX, examples=["agent de quai"])
+
+
+class PropositionSortie(BaseModel):
+    expression: str = Field(description="Comme dans le dictionnaire : minuscules, sans accent")
+    metier: str
+
+
+class ReconnaissanceSortie(BaseModel):
+    metier: str | None = Field(description="null : pas reconnu avec certitude, choisir parmi les propositions")
+    propositions: list[PropositionSortie] = Field(description="5 au plus, la plus proche d'abord")
+
+    @classmethod
+    def depuis(cls, r: Reconnaissance) -> Self:
+        return cls(
+            metier=r.metier,
+            propositions=[PropositionSortie(expression=p.expression, metier=p.metier) for p in r.propositions],
         )
