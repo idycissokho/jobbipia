@@ -30,7 +30,7 @@ export default function Connexion() {
           await api.seConnecter(jeton);
           toutOublier(); // c'est peut-être quelqu'un d'autre qu'avant
         } else if (!(await api.estConnecte())) return setEtat("formulaire");
-        routeur.replace(profilVerifie() ? "/offres" : "/profil?bienvenue");
+        routeur.replace(profilVerifie() ? "/mission" : "/profil?bienvenue");
       } catch (e) {
         setErreur(e instanceof ErreurApi ? e.message : undefined);
         setEtat("formulaire");

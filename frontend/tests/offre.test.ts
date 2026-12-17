@@ -18,6 +18,7 @@ const OFFRE: Offre = {
   tu_as: ["Ton métier", "Dakar"],
   il_manque: ["Permis B"],
   a_verifier: [],
+  nouvelle: false,
 };
 
 test("ce qui manque, sur la carte", () => {

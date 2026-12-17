@@ -1,7 +1,7 @@
 /** Fausses réponses de l'API, typées comme les vraies. */
 import type { Page } from "@playwright/test";
 
-import type { Offre, Offres, Profil, Reglages } from "../lib/api.ts";
+import type { Offre, Offres, Profil, Reglages, Tableau } from "../lib/api.ts";
 
 export const PROFIL: Profil = {
   prenom: "Awa",
@@ -35,6 +35,7 @@ const offre = (id: number, change: Partial<Offre> = {}): Offre => ({
   tu_as: ["Ton métier", "Dakar", "Stage"],
   il_manque: ["1 an d'expérience demandé"],
   a_verifier: ["Diplôme : non précisé"],
+  nouvelle: false,
   ...change,
 });
 export const OFFRES: Offres = {
@@ -44,6 +45,19 @@ export const OFFRES: Offres = {
     offre(2, { titre: "Comptable", contrat: "cdi", score: 76, date_limite: null, jours_restants: null }),
     offre(3, { titre: "Auditeur senior", contrat: "cdi", score: 48 }),
   ],
+};
+
+export const TABLEAU: Tableau = {
+  prenom: "Awa",
+  metier: "comptabilite",
+  ville: "Dakar",
+  contrats: ["cdi", "cdd"],
+  seuil: 70,
+  heure_bip: 7,
+  pour_toi: 2,
+  nouvelles: 1,
+  relance_possible: true,
+  offres: OFFRES.offres.map((o, i) => ({ ...o, nouvelle: i === 0 })),
 };
 
 type Reponse = { statut?: number; corps?: unknown };
@@ -67,4 +81,6 @@ export const CONNECTEE: Record<string, Reponse> = {
   "GET /profil": { corps: PROFIL },
   "GET /bips": { corps: REGLAGES },
   "GET /offres": { corps: OFFRES },
+  "GET /ma-mission": { corps: TABLEAU },
+  "GET /activite": { statut: 204 },
 };

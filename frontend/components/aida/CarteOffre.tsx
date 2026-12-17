@@ -7,7 +7,7 @@ import styles from "./aida.module.css";
 import { Picto } from "./Picto";
 import { Portrait } from "./Portrait";
 
-/** Une offre dans la discussion (maquette `Main.dc.html`, écran « résultats »). */
+/** Une offre trouvée par Aïda (maquettes `aida/Main.dc.html` et `etapes/Tableau.dc.html`). */
 export function CarteOffre({ offre, voir }: { offre: Offre; voir: () => void }) {
   const rouge = manque(offre);
   return (
@@ -27,7 +27,10 @@ export function CarteOffre({ offre, voir }: { offre: Offre; voir: () => void }) 
           </span>
         )}
         <span className={styles.carteTitre}>
-          <strong>{offre.titre}</strong>
+          <span className={styles.ligneTitre}>
+            <strong>{offre.titre}</strong>
+            {offre.nouvelle && <span className={styles.nouvelle}>Nouvelle</span>}
+          </span>
           <span>
             {offre.entreprise}, {offre.ville}
           </span>
@@ -46,8 +49,16 @@ export function CarteOffre({ offre, voir }: { offre: Offre; voir: () => void }) 
   );
 }
 
-/** Le détail d'une offre trouvée par Aïda, sans quitter la discussion. */
-export function OffreAida({ offre, retour }: { offre: Offre; retour: () => void }) {
+/** Le détail d'une offre trouvée par Aïda, sans quitter l'écran d'où l'on vient. */
+export function OffreAida({
+  offre,
+  retour,
+  texteRetour = "Retour à Aïda",
+}: {
+  offre: Offre;
+  retour: () => void;
+  texteRetour?: string;
+}) {
   return (
     <main className={styles.offre}>
       <div className={styles.offreHaut}>
@@ -102,7 +113,7 @@ export function OffreAida({ offre, retour }: { offre: Offre; retour: () => void 
           Postuler sur {offre.site} <Picto nom="lien" taille={18} />
         </a>
         <button type="button" className={styles.retourAida} onClick={retour}>
-          Retour à Aïda
+          {texteRetour}
         </button>
       </div>
     </main>

@@ -1,0 +1,585 @@
+/* Ma mission, d'après `design/maquettes/etapes/Tableau.dc.html` (téléphone) et `TableauBureau.dc.html`. */
+
+.page {
+  min-height: 100dvh;
+  display: flex;
+  flex-direction: column;
+  background: var(--sable-fond);
+}
+
+.cache {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: 0;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
+
+/* En-tête brun : marque, menu (ordinateur) et visage d'Aïda */
+.entete {
+  flex: none;
+  background: var(--brun);
+  color: var(--blanc);
+}
+
+.barre {
+  padding: 16px 20px 0;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.marque {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  color: var(--blanc);
+  text-decoration: none;
+  font-size: 16px;
+}
+
+.marque strong {
+  font-weight: 600;
+}
+
+.marque:hover {
+  color: var(--blanc);
+}
+
+.menu {
+  display: none;
+}
+
+.visage {
+  position: relative;
+  width: 36px;
+  height: 36px;
+}
+
+.visage > svg,
+.visage > img {
+  width: 36px;
+  height: 36px;
+}
+
+.enLigne {
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background: var(--or-clair);
+  border: 2px solid var(--brun);
+}
+
+.corps {
+  flex: 1;
+  padding-bottom: calc(80px + env(safe-area-inset-bottom));
+}
+
+.chargement {
+  margin: 0;
+  padding: 24px 20px;
+  font-size: 15px;
+  color: var(--texte-2);
+}
+
+/* Sur le téléphone, le bonjour et le résumé restent dans le brun de l'en-tête. */
+.intro {
+  background: var(--brun);
+  color: var(--blanc);
+  padding: 10px 20px 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.intro h1 {
+  margin: 0;
+  font-size: 22px;
+  line-height: 1.25;
+  font-weight: 600;
+}
+
+.intro p {
+  margin: 0;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 13px;
+  color: var(--sable-clair);
+}
+
+.intro p > span {
+  flex: 1;
+  text-wrap: pretty; /* « bip à 7 h » ne finit pas seul sur sa ligne */
+}
+
+.point {
+  display: none;
+}
+
+.modifier {
+  color: var(--or-clair);
+  font-weight: 600;
+}
+
+.modifier:hover {
+  color: var(--or);
+}
+
+.colonnes {
+  padding: 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.cote {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+/* La recherche du matin, sur la grille de nuit */
+.recherche {
+  border-radius: 18px;
+  padding: 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  color: var(--blanc);
+  background-color: var(--brun);
+  background-image: radial-gradient(var(--nuit-point) 1.2px, transparent 1.2px);
+  background-size: 22px 22px;
+}
+
+.rechercheHaut {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--or);
+}
+
+.rechercheHaut h2 {
+  flex: 1;
+  margin: 0;
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--blanc);
+}
+
+.pastille {
+  font-size: 12.5px;
+  font-weight: 600;
+  padding: 4px 10px;
+  border-radius: 999px;
+  background: var(--or);
+  color: var(--brun);
+}
+
+.chiffres {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+  text-align: center;
+}
+
+.chiffres > span {
+  padding: 10px 4px;
+  border-radius: 12px;
+  background: var(--nuit-fait);
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  font-size: 12px;
+  color: var(--sable-clair);
+}
+
+.chiffres strong {
+  font-size: 22px;
+  font-weight: 600;
+  color: var(--blanc);
+}
+
+.chiffres strong.pourToi {
+  color: var(--or-clair);
+}
+
+.lienOr {
+  align-self: flex-start;
+  min-height: 24px;
+  padding: 0;
+  border: 0;
+  background: none;
+  font:
+    600 13.5px var(--police),
+    sans-serif;
+  color: var(--or-clair);
+  text-decoration: underline;
+  cursor: pointer;
+}
+
+.lienOr:hover {
+  color: var(--or);
+}
+
+/* Relancer Aïda */
+.relance {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.relancer {
+  height: 52px;
+  border-radius: 14px;
+  border: 1.5px solid var(--brun);
+  background: transparent;
+  color: var(--brun);
+  font:
+    600 15.5px var(--police),
+    sans-serif;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  cursor: pointer;
+}
+
+.relancer:hover:not(:disabled) {
+  background: var(--brun);
+  color: var(--blanc);
+}
+
+.relancer:disabled {
+  border-color: var(--bord-champ);
+  color: var(--texte-3);
+  cursor: not-allowed;
+}
+
+.note {
+  font-size: 12.5px;
+  line-height: 1.4;
+  color: var(--texte-3);
+  text-align: center;
+}
+
+.refus {
+  margin: 0;
+  font-size: 13.5px;
+  color: var(--erreur);
+  text-align: center;
+}
+
+/* Les offres du jour */
+.offres {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.offres h2 {
+  margin: 4px 0 0;
+  font-size: 17px;
+  font-weight: 600;
+}
+
+.parole {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+}
+
+.parole > span {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.nom {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 13px;
+}
+
+.nom strong {
+  font-weight: 600;
+}
+
+.agent {
+  font-size: 11px;
+  font-weight: 600;
+  padding: 2px 7px;
+  border-radius: 6px;
+  background: var(--or);
+  color: var(--brun);
+}
+
+.bulle {
+  padding: 10px 14px;
+  border-radius: 4px 16px 16px 16px;
+  background: var(--blanc);
+  font-size: 14.5px;
+  line-height: 1.45;
+}
+
+.grille {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 12px;
+}
+
+.vide {
+  margin: 0;
+  font-size: 15px;
+  line-height: 1.5;
+  color: var(--texte-2);
+}
+
+.toutes {
+  align-self: flex-start;
+  font-size: 15px;
+  font-weight: 600;
+}
+
+/* Aïda au travail : le flux en direct, sur la nuit */
+.travail {
+  min-height: 100dvh;
+  display: flex;
+  flex-direction: column;
+  background: var(--brun);
+  color: var(--blanc);
+}
+
+.barreTravail {
+  flex: none;
+  padding: 12px 20px;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  border-bottom: 1px solid var(--nuit-carte);
+}
+
+.retour {
+  width: 36px;
+  height: 44px;
+  margin-left: -8px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border: 0;
+  background: none;
+  color: var(--blanc);
+  cursor: pointer;
+}
+
+.retour:hover {
+  color: var(--or-clair);
+}
+
+.qui {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.qui .nom {
+  font-size: 15px;
+}
+
+.statut {
+  font-size: 12.5px;
+  color: var(--sable-clair);
+}
+
+.flux {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+}
+
+.suite {
+  padding: 16px 20px calc(20px + env(safe-area-inset-bottom));
+  display: flex;
+  justify-content: center;
+}
+
+.boutonOr {
+  width: 100%;
+  max-width: 420px;
+  height: 54px;
+  border: 0;
+  border-radius: 16px;
+  background: var(--or);
+  color: var(--brun);
+  font:
+    600 16px var(--police),
+    sans-serif;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  cursor: pointer;
+}
+
+.boutonOr:hover {
+  background: var(--or-clair);
+}
+
+/* Le détail d'une offre, dans la page */
+.detail {
+  min-height: 100dvh;
+  display: flex;
+  flex-direction: column;
+  background: var(--blanc);
+}
+
+@media (min-width: 701px) {
+  .barre {
+    max-width: 1200px;
+    margin: 0 auto;
+    padding: 0 24px;
+    min-height: 76px;
+    gap: 24px;
+  }
+
+  .marque {
+    flex: none;
+    font-size: 18px;
+  }
+
+  .marque svg {
+    width: 30px;
+    height: 30px;
+  }
+
+  .menu {
+    flex: 1;
+    display: flex;
+    gap: 6px;
+    flex-wrap: wrap;
+  }
+
+  .menu a {
+    padding: 10px 14px;
+    border-radius: 12px;
+    color: var(--sable-clair);
+    font-size: 15px;
+    text-decoration: none;
+  }
+
+  .menu a:hover {
+    color: var(--blanc);
+  }
+
+  .menu a[aria-current="page"] {
+    background: var(--nuit-carte);
+    color: var(--or-clair);
+    font-weight: 600;
+  }
+
+  .visage,
+  .visage > svg,
+  .visage > img {
+    width: 40px;
+    height: 40px;
+  }
+
+  .enLigne {
+    width: 11px;
+    height: 11px;
+  }
+
+  .corps {
+    width: 100%;
+    max-width: 1200px;
+    box-sizing: border-box;
+    margin: 0 auto;
+    padding: 32px 24px 56px;
+    display: flex;
+    flex-direction: column;
+    gap: 24px;
+  }
+
+  .intro {
+    background: none;
+    color: var(--brun);
+    padding: 0;
+    gap: 6px;
+  }
+
+  .intro h1 {
+    font-size: 32px;
+    line-height: 1.15;
+    letter-spacing: -0.02em;
+  }
+
+  .intro p {
+    display: block;
+    font-size: 15px;
+    color: var(--texte-3);
+  }
+
+  .point {
+    display: inline;
+  }
+
+  .modifier {
+    color: var(--bronze-texte);
+  }
+
+  .modifier:hover {
+    color: var(--brun);
+  }
+
+  .colonnes {
+    padding: 0;
+    flex-direction: row;
+    flex-wrap: wrap;
+    align-items: flex-start;
+    gap: 24px;
+  }
+
+  .offres {
+    order: 1;
+    flex: 999 1 560px;
+    min-width: 0;
+    gap: 14px;
+  }
+
+  .offres h2 {
+    margin: 0;
+    font-size: 20px;
+  }
+
+  .grille {
+    grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+    gap: 14px;
+  }
+
+  .cote {
+    order: 2;
+    flex: 1 1 320px;
+    max-width: 400px;
+    gap: 14px;
+  }
+
+  .relance {
+    background: var(--blanc);
+    border-radius: 18px;
+    padding: 16px;
+  }
+
+  .detail {
+    max-width: 720px;
+    width: 100%;
+    margin: 0 auto;
+  }
+}

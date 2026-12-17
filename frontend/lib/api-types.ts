@@ -234,6 +234,43 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/ma-mission": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Voir Ma Mission */
+        get: operations["voir_ma_mission_ma_mission_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/relance": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Relancer Aida
+         * @description Refait le tri sur les offres en base, une fois par jour ; ne lit jamais un site.
+         */
+        post: operations["relancer_aida_relance_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/activite": {
         parameters: {
             query?: never;
@@ -538,6 +575,11 @@ export interface components {
              * @description Non précisé dans l'annonce ou dans ton profil
              */
             a_verifier: string[];
+            /**
+             * Nouvelle
+             * @description Lue aujourd'hui
+             */
+            nouvelle: boolean;
         };
         /** OffresSortie */
         OffresSortie: {
@@ -748,6 +790,47 @@ export interface components {
             ecartees: number;
             /** En Panne */
             en_panne: boolean;
+        };
+        /**
+         * TableauSortie
+         * @description Ma mission : la mission en bref, les meilleures offres du jour, et si Aïda peut être relancée.
+         */
+        TableauSortie: {
+            /** Prenom */
+            prenom: string;
+            /** Metier */
+            metier: string;
+            /**
+             * Ville
+             * @description null : tout le Sénégal
+             */
+            ville: string | null;
+            /** Contrats */
+            contrats: string[];
+            /** Seuil */
+            seuil: number;
+            /** Heure Bip */
+            heure_bip: number;
+            /**
+             * Pour Toi
+             * @description Offres au-dessus de ton seuil
+             */
+            pour_toi: number;
+            /**
+             * Nouvelles
+             * @description Offres pour toi lues aujourd'hui
+             */
+            nouvelles: number;
+            /**
+             * Relance Possible
+             * @description Faux : déjà relancée aujourd'hui
+             */
+            relance_possible: boolean;
+            /**
+             * Offres
+             * @description Les 3 meilleures, dans tes critères
+             */
+            offres: components["schemas"]["OffreSortie"][];
         };
     };
     responses: never;
@@ -1348,6 +1431,89 @@ export interface operations {
                 content: {
                     "application/json": components["schemas"]["ErreursSortie"];
                 };
+            };
+            /** @description Default Response */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MessageSortie"];
+                };
+            };
+        };
+    };
+    voir_ma_mission_ma_mission_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TableauSortie"];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErreursSortie"];
+                };
+            };
+            /** @description Default Response */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MessageSortie"];
+                };
+            };
+        };
+    };
+    relancer_aida_relance_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TableauSortie"];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErreursSortie"];
+                };
+            };
+            /** @description Déjà relancée aujourd'hui ; Retry-After jusqu'à minuit */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
             /** @description Default Response */
             default: {
