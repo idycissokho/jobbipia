@@ -83,12 +83,12 @@ test("profil, mission, compte : rien ne part avant l'accord, puis tout ce qui a 
   await continuer(page);
 
   await expect(page.getByText("Étape 2 sur 3")).toBeVisible();
-  await expect(page.getByRole("checkbox", { name: "CDI" })).toBeChecked();
-  await expect(page.getByRole("checkbox", { name: "CDD" })).toBeChecked();
+  // moins de 2 ans d'expérience : tous les contrats au départ, comme la recherche sans compte
+  for (const contrat of ["CDI", "CDD", "Stage", "Intérim", "Freelance", "Alternance"])
+    await expect(page.getByRole("checkbox", { name: contrat })).toBeChecked();
   await expect(page.getByRole("radio", { name: "70 %" })).toBeChecked();
   await expect(page.getByRole("radio", { name: /^7 h/ })).toBeChecked();
-  await choisir(page, "Stage");
-  await choisir(page, "CDI");
+  for (const contrat of ["CDI", "Intérim", "Freelance", "Alternance"]) await choisir(page, contrat);
   await choisir(page, "90 %");
   await choisir(page, "18 h");
   await verifierAccessible(page);
@@ -156,6 +156,9 @@ test("profil incomplet : chaque champ le dit ; un métier inconnu ouvre la liste
   const domaines = page.getByRole("list", { name: "Domaines" });
   await expect(domaines.getByRole("button")).toHaveCount(22);
   await verifierAccessible(page);
+  await page.getByRole("button", { name: "Voir les 22 domaines" }).click();
+  await expect(domaines).toHaveCount(0); // la personne peut la refermer
+  await page.getByRole("button", { name: "Voir les 22 domaines" }).click();
   await domaines.getByRole("button", { name: "Santé" }).click();
   await expect(page.getByText("Choisis ton métier dans les propositions ou dans la liste.")).toHaveCount(0);
   await expect(page.getByLabel("Ton métier")).toHaveValue("Santé");
@@ -217,6 +220,25 @@ test("WhatsApp indisponible : le message s'affiche et rien n'est perdu", async (
     "WhatsApp n'est pas disponible pour le moment.",
   );
   await expect(page.getByLabel("Ton numéro WhatsApp")).toHaveValue("77 123 45 67");
+});
+
+test("un champ d'une étape d'avant refusé par l'API : on y retourne pour le corriger", async ({ page }) => {
+  await simuler(page, {
+    ...INCONNUE,
+    "POST /mission": { statut: 422, corps: { erreurs: { metier: "Choisis un métier dans la liste." } } },
+  });
+  await dictionnaire(page);
+  await page.goto("/commencer");
+  await remplirLeProfil(page);
+  await continuer(page);
+  await continuer(page);
+  await page.getByLabel("Ton prénom").fill("Awa");
+  await page.getByLabel("Ton numéro WhatsApp").fill("77 123 45 67");
+  await page.getByRole("checkbox", { name: /J’accepte/ }).check();
+  await page.getByRole("button", { name: "Créer mon compte" }).click();
+  await expect(page.getByText("Étape 1 sur 3")).toBeVisible();
+  await expect(page.locator("#metier-erreur")).toHaveText("Choisis un métier dans la liste.");
+  await expect(page.getByLabel("Ton métier")).toBeFocused();
 });
 
 test("une personne déjà connectée retrouve ses offres", async ({ page }) => {

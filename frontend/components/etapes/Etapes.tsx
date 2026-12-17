@@ -10,6 +10,7 @@ import { Logo } from "@/components/Logo";
 import { api, ErreurApi } from "@/lib/api";
 import { CONTRATS, PARTOUT, type Ville, VILLES } from "@/lib/choix";
 import {
+  avecExperience,
   type Brouillon,
   codeDuLien,
   contratsChoisis,
@@ -17,6 +18,7 @@ import {
   DIPLOMES_SIMPLES,
   type Etape,
   erreurs as erreursDe,
+  etapeAReprendre,
   HEURES,
   LISTE_CONTRATS,
   mission,
@@ -51,6 +53,7 @@ export function Etapes() {
   const [probleme, setProbleme] = useState("");
   const [envoi, setEnvoi] = useState(false);
   const [lien, setLien] = useState<string | null>(null);
+  const [aFocaliser, setAFocaliser] = useState(0);
   const formulaire = useRef<HTMLFormElement>(null);
 
   // Une personne déjà connectée retrouve ses offres.
@@ -96,14 +99,16 @@ export function Etapes() {
 
   function montrer(champs: Erreurs) {
     setRefus(champs);
-    // le premier champ à corriger reçoit le focus, comme dans les autres formulaires
-    requestAnimationFrame(() => {
-      const premier = formulaire.current?.querySelector<HTMLElement>(
-        "[aria-invalid='true'], [data-refuse='true'] input",
-      );
-      premier?.focus();
-    });
+    setAFocaliser((n) => n + 1);
   }
+
+  // le premier champ à corriger reçoit le focus, une fois l'écran à jour (l'étape a pu changer)
+  useEffect(() => {
+    if (!aFocaliser) return;
+    formulaire.current
+      ?.querySelector<HTMLElement>("[aria-invalid='true'], [data-refuse='true'] input")
+      ?.focus();
+  }, [aFocaliser]);
 
   function soumettre(evenement: FormEvent) {
     evenement.preventDefault();
@@ -125,7 +130,11 @@ export function Etapes() {
         if (erreur instanceof ErreurApi && erreur.statut >= 200 && erreur.statut < 300) {
           avancer(suivante(b)); // le compte existe, sa réponse est illisible : ne jamais le recréer
         } else if (erreur instanceof ErreurApi && Object.keys(erreur.champs).length) {
-          montrer(erreur.champs);
+          // un champ d'une étape d'avant : on y retourne pour le corriger
+          const etape = etapeAReprendre(Object.keys(erreur.champs));
+          const { annees_experience, ...autres } = erreur.champs;
+          if (etape !== "compte") setB((avant) => ({ ...avant, etape }));
+          montrer(annees_experience ? { ...autres, experience: annees_experience } : autres);
           setProbleme(Object.values(erreur.champs)[0] ?? REESSAYER);
         } else {
           setProbleme(erreur instanceof ErreurApi ? erreur.message : REESSAYER);
@@ -257,7 +266,7 @@ function Profil({ b, refus, changer }: Partie) {
         erreur={refus.experience}
         options={TRANCHES.map((t) => ({ valeur: String(t.annees), texte: t.texte }))}
         choisie={b.annees === null ? null : String(b.annees)}
-        choisir={(v) => changer({ annees: Number(v) })}
+        choisir={(v) => changer(avecExperience(b, Number(v)))}
       />
       <Choix
         nom="diplome"
@@ -285,7 +294,9 @@ function Mission({ b, refus, changer }: Partie) {
                   type="checkbox"
                   className={styles.cache}
                   checked={oui}
-                  onChange={() => changer({ contrats: contratsChoisis(b.contrats, c) })}
+                  onChange={() =>
+                    changer({ contrats: contratsChoisis(b.contrats, c), contratsTouches: true })
+                  }
                   aria-invalid={refus.contrats ? true : undefined}
                 />
                 {oui && <Picto nom="check" taille={16} />}

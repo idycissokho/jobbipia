@@ -54,7 +54,9 @@ Voir `docs/sources.md`. Respecter robots.txt et les conditions de chaque site, e
 - Fait (F23) : `POST /mission` crée un compte **sans mail**, non confirmé, avec une session ; le code envoyé depuis le numéro le confirme (un compte avec mail non confirmé ne l'est jamais par le numéro). Le dernier qui prouve garde le numéro, mais si un autre compte l'a déjà confirmé il faut répondre **OUI** depuis ce numéro dans les 15 minutes ; un ancien compte sans mail est alors effacé. « LIEN » sur WhatsApp renvoie un lien de connexion (numéro confirmé seulement, 3 par heure). Réponses WhatsApp envoyées après le 200 à Meta (`Messagerie`). Compte sans mail : bipé sur WhatsApp, sauté si WhatsApp n'est pas configuré ; canal et numéro figés. Mission refusée (503) sans WhatsApp configuré.
 - Fait (F24) : nouvel accueil d'après `Accueil.dc.html` (`app/page.tsx`, `components/aida/`), l'ancien et son formulaire sont retirés. Le flux (`lib/flux.ts`, `Flux.tsx`) lit `GET /activite` : « nouvelles » = lues pendant le passage, « vérifiées » = toutes les annonces gardées ; sans passage, « Exemple » et aucun chiffre. « Pas pour moi » retiré (décision d'Idy). Les boutons mènent à `/aida`.
 - Fait (F25) : `/aida` (`components/aida/Discussion.tsx`, logique pure dans `lib/discussion.ts`) : prénom, métier (6 courants puis « Autre métier »), ville (3 + « Partout » puis « Autre ville »), expérience (bas de la tranche : 0, 1, 3, 6), recherche en direct (flux joué une fois), 3 offres via `POST /recherche` (ni prénom ni contact envoyés), détail dans la page avec « Postuler sur … », accord explicite puis numéro, `POST /mission`, « Ouvrir WhatsApp » avec le code. Rien n'est gardé avant l'accord, même pas dans le téléphone. Une réponse 2xx illisible n'est jamais renvoyée (pas de second compte). Menus : « Mes offres », « Ma mission ».
-- **Chantier en cours (16/12/2026) : l'application en étapes, F26 à F29** (ADR 0007, proposée), avant la mise en ligne (F08), les autres sources (F18, F19) et Groq (F07). Voir la section ci-dessous.
+- Fait (F26) : maquette des étapes validée par Idy le 17/12/2026 (`design/maquettes/etapes/`).
+- Fait (F27) : `/commencer` (`components/etapes/`, logique pure dans `lib/etapes.ts`) remplace la discussion de F25, supprimée (`/aida` y redirige). Métier écrit avec ses mots : `POST /metiers/reconnaitre` (sans compte, rien gardé ni journalisé, texte dans le corps, limite à part), reconnu par le dictionnaire complété en base (`jobbip/metiers.py`, relu toutes les 10 minutes, hors verrou) ou expressions proches (`domaine/metiers.py`, difflib) ; sinon les 22 domaines. `POST /mission` reçoit diplôme, contrats, seuil et heure du bip ; `profils.heure_bip` parmi 7, 10, 13, 18 (contrainte en base, 7 par défaut). Contrats cochés au départ selon l'expérience, comme `contrats_au_depart()`. Choix du CV caché jusqu'à F29. **L'heure est gardée mais pas encore utilisée par le bipeur (F28).** Carte et détail d'offre gardés (`CarteOffre.tsx`, `lib/offre.ts`) pour Ma mission.
+- **Chantier en cours (17/12/2026) : l'application en étapes, F28 et F29** (ADR 0007, proposée), avant la mise en ligne (F08), les autres sources (F18, F19) et Groq (F07). Voir la section ci-dessous.
 
 ## Chantier en cours : l'application en étapes (ADR 0007)
 Décision d'Idy : la discussion avec Aïda sur le site (F25) quitte le parcours principal. JobBip IA devient une application (la PWA) en étapes ; la personne reste dans l'application, et WhatsApp ne sert qu'à la prévenir.
@@ -72,8 +74,8 @@ Règles décidées :
 - Rien n'est enregistré avant l'accord explicite (ADR 0006). Couleurs, Lexend et style de la maquette Aïda ; jamais de texte or sur fond blanc.
 
 Ordre, une fonctionnalité à la fois avec `/feature` :
-- **F26** : maquette des étapes (téléphone et ordinateur) dans `design/maquettes/`, au style d'Aïda. Captures à Idy et validation **avant tout code**.
-- **F27** : profil et mission en étapes (backend puis site).
+- **F26** (fait) : maquette des étapes (téléphone et ordinateur) dans `design/maquettes/`, au style d'Aïda, validée par Idy.
+- **F27** (fait) : profil et mission en étapes (backend puis site).
 - **F28** : Ma mission et « Relancer Aïda » (une relance par 24 h, heure du bip).
 - **F29** 🔒 : lire le CV avec l'IA. Avant de coder, demander à Idy : quel modèle et ses conditions sur les données (le Groq gratuit peut garder les requêtes) ; fichier du CV effacé après lecture (proposé) ou gardé ; photos et scans dès maintenant ou seulement les PDF tapés. `/security-review` obligatoire.
 
@@ -84,7 +86,7 @@ Quand Idy valide l'ADR 0007 : passer son statut à « acceptée », remplacer da
 - Lancer `pytest` dans `backend/` après chaque changement du moteur.
 - Design : couleurs brun #2E1F14, or #E3AE55, bronze #A8732F (texte sur blanc : #85561C), or clair #F0C67E ; police Lexend ; jamais de texte or sur blanc. Idy est très exigeant sur le design et aime la version mobile telle quelle.
 - Maquette en ligne : https://claude.ai/artifact/P4wVnJ5Rk7kdbUwFQzw1Fe (Aïda, sources dans `design/maquettes/aida/`). L'ancienne, celle du site actuel : https://claude.ai/artifact/AYRiZrEr4xsvaEVWHjF93Z
-- Maquette des étapes (F26, à valider par Idy) : https://claude.ai/artifact/Q8Yvmm42e15CCYUDyW1Y8Q, sources dans `design/maquettes/etapes/`.
+- Maquette des étapes (F26, validée par Idy) : https://claude.ai/artifact/Q8Yvmm42e15CCYUDyW1Y8Q, sources dans `design/maquettes/etapes/`.
 
 ## Comment travailler (Claude Code)
 Tu te comportes en **architecte logiciel** : tu réfléchis avant de coder, tu respectes l'architecture décidée, tu écris les tests d'abord, tu livres du code propre, sûr et rapide. Le projet se construit **une fonctionnalité à la fois**, dans l'ordre de la roadmap.

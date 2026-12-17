@@ -35,12 +35,20 @@ class Metiers:
         return self._a_jour().reconnaitre(texte)
 
     def _a_jour(self) -> Dictionnaire:
+        """La base est lue hors du verrou : lente ou en panne, elle ne bloque pas les autres demandes."""
         with self._verrou:
             maintenant = self._horloge()
-            if self._depot is not None and (self._lu_le is None or maintenant - self._lu_le >= self._duree):
+            a_lire = self._depot is not None and (self._lu_le is None or maintenant - self._lu_le >= self._duree)
+            if a_lire:
                 self._lu_le = maintenant  # même en panne : on ne réessaie qu'à la période suivante
-                try:
-                    self._dictionnaire = Dictionnaire({**EXPRESSIONS, **self._depot.validees()})
-                except DepotIndisponible:
-                    journal.warning("dictionnaire de la base indisponible : le dernier lu sert")
-            return self._dictionnaire
+            dictionnaire = self._dictionnaire
+        if not a_lire or self._depot is None:
+            return dictionnaire
+        try:
+            dictionnaire = Dictionnaire({**EXPRESSIONS, **self._depot.validees()})
+        except DepotIndisponible:
+            journal.warning("dictionnaire de la base indisponible : le dernier lu sert")
+            return dictionnaire
+        with self._verrou:
+            self._dictionnaire = dictionnaire
+        return dictionnaire

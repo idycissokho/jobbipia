@@ -20,6 +20,8 @@ export interface Brouillon {
   annees: number | null;
   diplome: Diplome | null;
   contrats: Contrat[];
+  /** Faux tant que la personne n'a touché à aucun contrat : ils suivent alors son expérience. */
+  contratsTouches: boolean;
   seuil: number;
   heure: Heure;
   prenom: string;
@@ -62,6 +64,7 @@ export const DEBUT: Brouillon = {
   annees: null,
   diplome: null,
   contrats: ["cdi", "cdd"],
+  contratsTouches: false,
   seuil: 70,
   heure: 7,
   prenom: "",
@@ -114,6 +117,34 @@ export function contratsChoisis(choisis: Contrat[], contrat: Contrat): Contrat[]
 
 /** L'ordre de la maquette `Mission.dc.html`. */
 export const LISTE_CONTRATS: Contrat[] = ["cdi", "cdd", "stage", "interim", "freelance", "alternance"];
+const ANNEES_EXPERIMENTE = 2; // comme `contrats_au_depart()` de l'API
+const RESERVES_AUX_DEBUTANTS: Contrat[] = ["stage", "alternance"];
+
+/** Les contrats cochés au départ, comme pour la recherche sans compte : pas de stage après 2 ans d'expérience. */
+export const contratsAuDepart = (annees: number): Contrat[] =>
+  annees < ANNEES_EXPERIMENTE
+    ? LISTE_CONTRATS
+    : LISTE_CONTRATS.filter((c) => !RESERVES_AUX_DEBUTANTS.includes(c));
+
+/** L'expérience choisie ; les contrats la suivent tant que la personne n'y a pas touché. */
+export const avecExperience = (b: Brouillon, annees: number): Partial<Brouillon> =>
+  b.contratsTouches ? { annees } : { annees, contrats: contratsAuDepart(annees) };
+
+const ETAPE_DU_CHAMP: Record<string, Etape> = {
+  metier: "profil",
+  ville: "profil",
+  annees_experience: "profil",
+  diplome: "profil",
+  contrats: "mission",
+  seuil: "mission",
+  heure_bip: "mission",
+};
+
+/** L'étape où corriger les champs refusés par l'API : la plus tôt dans le parcours. */
+export function etapeAReprendre(champs: string[]): Etape {
+  const etapes = champs.map((c) => ETAPE_DU_CHAMP[c] ?? "compte");
+  return ORDRE.find((e) => etapes.includes(e)) ?? "compte";
+}
 
 /** Le corps de `POST /mission`, seulement à l'étape du compte, complète et avec l'accord. */
 export function mission(b: Brouillon): Mission | null {

@@ -4,9 +4,10 @@ Ce fichier garde ce qui s'est dit avec Claude et n'est écrit nulle part ailleur
 
 À mettre à jour à la fin de chaque séance importante.
 
-## Où on en est (16/12/2026)
+## Où on en est (17/12/2026)
 
-- **F26 en cours** : maquette des étapes en ligne (https://claude.ai/artifact/Q8Yvmm42e15CCYUDyW1Y8Q), sources dans `design/maquettes/etapes/`. Attend la validation d'Idy avant F27.
+- **F26 fait** : maquette des étapes validée par Idy (https://claude.ai/artifact/Q8Yvmm42e15CCYUDyW1Y8Q), sources dans `design/maquettes/etapes/`.
+- **F27 fait** (branche `feat/F27-etapes`, pas encore fusionnée) : `/commencer` remplace `/aida` ; décisions d'Idy : CV caché jusqu'à F29, `/aida` supprimée, 7 h par défaut pour les comptes existants. Prochaine étape : F28 (Ma mission, « Relancer Aïda », le bip à l'heure choisie).
 
 - **F25 fait** sur la branche `feat/F25-discussion-aida` (pas encore poussée) : la discussion avec Aïda. Choix d'Idy : 6 métiers courants + « Autre métier », villes Dakar, Thiès, Saint-Louis, Partout + « Autre ville », expérience au bas de la tranche, vrais chiffres dans la phrase des résultats, accord explicite avant le numéro, pas de faux écran WhatsApp, `/aida` ouvre la discussion directement, colonne de 640 px sur ordinateur. Textes écrits par Claude à faire valider : « Reviens quand tu veux, je serai là », « Rien de ce que l’annonce demande. », « Voir mes offres », les avis d'Aïda.
 - Aperçu local sans `.env` sur le Mac : base `jobbip_apercu` dans le conteneur de test (port 5433, mot de passe « test »), API avec `DATABASE_URL=postgresql://jobbip:test@127.0.0.1:5433/jobbip_apercu`.

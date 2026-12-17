@@ -31,7 +31,8 @@ export function ChampMetier({
   choisir: (texte: string, metier: Metier) => void;
 }) {
   const [propositions, setPropositions] = useState<Proposition[]>([]);
-  const [liste, setListe] = useState(false);
+  /** null : la liste s'ouvre d'elle-même quand le métier manque ; sinon, la personne a choisi. */
+  const [liste, setListe] = useState<boolean | null>(null);
   const derniere = useRef(0);
   const minuteur = useRef<ReturnType<typeof setTimeout>>(undefined);
   useEffect(() => () => clearTimeout(minuteur.current), []);
@@ -60,12 +61,12 @@ export function ChampMetier({
     derniere.current++; // une réponse en route ne remplace plus ce choix
     clearTimeout(minuteur.current);
     setPropositions([]);
-    setListe(false);
+    setListe(null);
     choisir(nouveauTexte, nouveau);
   }
 
   const proposees = metier ? [] : propositions;
-  const listeOuverte = liste || (!!erreur && !proposees.length);
+  const listeOuverte = liste ?? (!!erreur && !proposees.length);
   return (
     <div className={styles.champ}>
       <label htmlFor="metier">Ton métier</label>

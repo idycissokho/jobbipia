@@ -5,8 +5,10 @@ import { CONTRATS } from "../lib/choix.ts";
 import {
   type Brouillon,
   codeDuLien,
+  avecExperience,
   contratsChoisis,
   DEBUT,
+  etapeAReprendre,
   DIPLOMES_SIMPLES,
   erreurs,
   HEURES,
@@ -142,4 +144,25 @@ test("un contrat se coche et se décoche, dans l'ordre de la liste", () => {
 test("le code est lu dans le lien WhatsApp", () => {
   assert.equal(codeDuLien("https://wa.me/221770000001?text=JobBip%20ab12"), "JobBip ab12");
   assert.equal(codeDuLien("pas un lien"), null);
+});
+
+test("les contrats suivent l'expérience, tant que la personne n'y a pas touché", () => {
+  assert.deepEqual(avecExperience(DEBUT, 0).contrats, [
+    "cdi",
+    "cdd",
+    "stage",
+    "interim",
+    "freelance",
+    "alternance",
+  ]);
+  assert.deepEqual(avecExperience(DEBUT, 3).contrats, ["cdi", "cdd", "interim", "freelance"]);
+  const touches: Brouillon = { ...DEBUT, contrats: ["stage"], contratsTouches: true };
+  assert.deepEqual(avecExperience(touches, 6), { annees: 6 });
+});
+
+test("un champ refusé par l'API ramène à l'étape où le corriger", () => {
+  assert.equal(etapeAReprendre(["telephone"]), "compte");
+  assert.equal(etapeAReprendre(["heure_bip", "telephone"]), "mission");
+  assert.equal(etapeAReprendre(["telephone", "contrats", "metier"]), "profil");
+  assert.equal(etapeAReprendre(["annees_experience"]), "profil");
 });
