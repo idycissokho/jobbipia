@@ -34,6 +34,7 @@ export function MaMission() {
   const [fini, setFini] = useState(false);
   const [parole, setParole] = useState<string | null>(null);
   const [refus, setRefus] = useState("");
+  const [enCours, setEnCours] = useState(false);
   const relance = useRef<Promise<Relance> | null>(null);
 
   useEffect(() => {
@@ -58,21 +59,26 @@ export function MaMission() {
     setRefus("");
     setParole(null);
     setFini(false);
-    relance.current = avecRelance
-      ? api.relancer().then(
-          (t): Relance => ({ tableau: t }),
-          (erreur: unknown): Relance => ({ erreur }),
-        )
-      : null;
+    // « Voir Aïda travailler » ne remplace jamais une relance qui attend sa réponse.
+    if (avecRelance) {
+      setEnCours(true);
+      relance.current = api.relancer().then(
+        (t): Relance => ({ tableau: t }),
+        (erreur: unknown): Relance => ({ erreur }),
+      );
+    }
     setVue("travail");
   }
 
   /** Pendant le travail, revenir montre ce qu'Aïda a trouvé : jamais un écran bloqué. */
   async function voirResultats() {
     setVue("tableau");
-    const resultat = await relance.current;
+    const attendue = relance.current;
+    if (!attendue) return;
+    const resultat = await attendue;
+    if (relance.current !== attendue) return; // déjà montrée par un autre retour
     relance.current = null;
-    if (!resultat) return;
+    setEnCours(false);
     if ("tableau" in resultat) {
       setTableau(resultat.tableau);
       setParole(apresRelance(resultat.tableau));
@@ -207,7 +213,7 @@ export function MaMission() {
                   <button
                     type="button"
                     className={styles.relancer}
-                    disabled={!tableau.relance_possible}
+                    disabled={!tableau.relance_possible || enCours}
                     onClick={() => regarder(true)}
                     aria-describedby="relance-note"
                   >

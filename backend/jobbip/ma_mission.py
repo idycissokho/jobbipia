@@ -29,7 +29,7 @@ class Tableau:
     jour: date
     offres: list[OffreTrouvee]  # les meilleures, dans ses critères
     pour_toi: int  # au-dessus de son seuil : celles qui peuvent la biper
-    nouvelles: int  # dans ses critères et lues aujourd'hui
+    nouvelles: int  # pour toi et lues aujourd'hui
     relance_possible: bool
 
 
@@ -42,24 +42,34 @@ class MaMission:
         trouve = self._recherche.toutes(utilisateur)
         if trouve is None:
             return None
-        criteres, offres = trouve
         jour = self._recherche.aujourd_hui()
+        return self._tableau(*trouve, jour, not self._relances.faite(utilisateur, jour))
+
+    def relancer(self, utilisateur: int) -> Tableau | None:
+        """Trie d'abord, note ensuite : une relance qui échoue ne compte pas.
+
+        Deux clics ou deux onglets : la base ne laisse passer qu'une relance par jour.
+        """
+        maintenant = self._recherche.maintenant()
+        trouve = self._recherche.toutes(utilisateur)
+        if trouve is None:
+            return None
+        if not self._relances.noter(utilisateur, maintenant.date(), maintenant):
+            raise RelanceDejaFaite(_jusqu_a_minuit(maintenant))
+        return self._tableau(*trouve, self._recherche.aujourd_hui(), relance_possible=False)
+
+    @staticmethod
+    def _tableau(criteres: Criteres, offres: list[OffreTrouvee], jour: date, relance_possible: bool) -> Tableau:
         seuil = max(SEUIL_MINIMUM, criteres.seuil)
+        pour_toi = [o for o in offres if o.comparaison and o.comparaison.score >= seuil]
         return Tableau(
             criteres=criteres,
             jour=jour,
             offres=offres[:OFFRES_DU_JOUR],
-            pour_toi=sum(1 for o in offres if o.comparaison and o.comparaison.score >= seuil),
-            nouvelles=sum(1 for o in offres if o.offre.vue_le == jour),
-            relance_possible=not self._relances.faite(utilisateur, jour),
+            pour_toi=len(pour_toi),
+            nouvelles=sum(1 for o in pour_toi if o.offre.vue_le == jour),
+            relance_possible=relance_possible,
         )
-
-    def relancer(self, utilisateur: int) -> Tableau | None:
-        """Note la relance d'abord : deux clics ou deux onglets, la base n'en laisse passer qu'une."""
-        maintenant = self._recherche.maintenant()
-        if not self._relances.noter(utilisateur, maintenant.date(), maintenant):
-            raise RelanceDejaFaite(_jusqu_a_minuit(maintenant))
-        return self.tableau(utilisateur)
 
 
 def _jusqu_a_minuit(maintenant: datetime) -> int:

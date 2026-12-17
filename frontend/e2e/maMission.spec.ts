@@ -137,3 +137,26 @@ test("sans session, Ma mission mène à la connexion", async ({ page }) => {
   await page.goto("/mission");
   await expect(page).toHaveURL(/\/connexion/);
 });
+
+test("revenir pendant la relance : le bouton reste éteint et le résultat arrive quand même", async ({
+  page,
+}) => {
+  await simuler(page, CONNECTEE);
+  let repondre = () => {};
+  const reponse = new Promise<void>((r) => (repondre = r));
+  await page.route("**/api/relance", async (route) => {
+    await reponse;
+    await route.fulfill({ json: { ...TABLEAU, nouvelles: 0, relance_possible: false } });
+  });
+  await page.goto("/mission");
+  await page.getByRole("button", { name: "Relancer Aïda" }).click();
+  await page.getByRole("button", { name: "Retour à Ma mission" }).click();
+  await expect(page.getByRole("button", { name: "Relancer Aïda" })).toBeDisabled();
+  await page.getByRole("button", { name: "Voir Aïda travailler" }).click();
+  await page.getByRole("button", { name: "Retour à Ma mission" }).click();
+  repondre();
+  await expect(
+    page.getByText("Rien de nouveau depuis ce matin. Voici toujours tes meilleures offres."),
+  ).toHaveCount(1);
+  await expect(page.getByText(DEJA)).toBeVisible();
+});
