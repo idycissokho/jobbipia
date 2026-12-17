@@ -62,15 +62,40 @@ def test_diplome_inconnu() -> None:
     assert lecteur(reponse({**BON, "diplome": "inconnu"})).lire(PARCOURS).diplome is None
 
 
+def test_un_texte_trop_long_ou_vide_est_raccourci_sans_tout_refuser() -> None:
+    profil = lecteur(
+        reponse(
+            {
+                **BON,
+                "metier": "  ",
+                "competences": ["Prospection", "", "  ", "y" * 200, *[f"outil {i}" for i in range(10)]],
+                "langues": ["Français", ""],
+                "conseils": ["a", "b", "c", "d", "mot " * 100],
+            }
+        )
+    ).lire(PARCOURS)
+    assert profil.metier == ""  # la personne choisit son métier sur l'écran suivant
+    assert profil.competences[0] == "Prospection" and len(profil.competences) == 8
+    assert all(0 < len(c) <= 80 for c in profil.competences)
+    assert profil.langues == ("Français",)
+    assert profil.conseils == ("a", "b", "c")
+
+
+def test_le_schema_borne_les_textes() -> None:
+    vues: list[httpx.Request] = []
+    lecteur(reponse(BON), vues).lire(PARCOURS)
+    schema = json.loads(vues[0].content)["generationConfig"]["responseSchema"]["properties"]
+    assert schema["metier"]["maxLength"] == 80
+    assert schema["competences"]["items"]["maxLength"] == 80
+    assert schema["conseils"]["items"]["maxLength"] == 300
+
+
 @pytest.mark.parametrize(
     "contenu",
     [
         {**BON, "annees": 99},
         {**BON, "annees": "2"},
         {**BON, "diplome": "doctorat honoris"},
-        {**BON, "conseils": ["a", "b", "c", "d"]},
-        {**BON, "conseils": ["x" * 301]},
-        {**BON, "metier": ""},
         {**BON, "en_plus": "rien"},
         {k: v for k, v in BON.items() if k != "langues"},
         "pas du JSON",

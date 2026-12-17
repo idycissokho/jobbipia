@@ -10,6 +10,8 @@ import re
 import unicodedata
 from dataclasses import dataclass
 
+from jobbip.matching import EXPRESSIONS
+
 LONGUEUR_MAX = 6000  # caractères envoyés au plus : un CV, pas un livre
 NOM = "[nom retiré]"
 NUMERO = "[numéro retiré]"
@@ -31,22 +33,105 @@ _RETIREES = (
 _TITRE_GARDE = {k: re.compile(rf"{v}") for k, v in _GARDEES.items()}
 _TITRE_RETIRE = re.compile(_RETIREES)
 
-# Une ligne qui porte une de ces étiquettes est retirée en entier.
-_ETIQUETTES = re.compile(
-    r"\b(nom|prenoms?|ne|nee|ne\(e\)|naissance|age|agee?|situation (matrimoniale|familiale)|marie|mariee|celibataire"
-    r"|nationalite|sexe|religion|adresse|domicile|domicilie|bp|boite postale|rue|avenue|villa|quartier|tel|telephone"
-    r"|mobile|portable|cel|e ?mail|courriel|whatsapp|linkedin|facebook|instagram|twitter|contact|contacts)\b"
+# En début de ligne, ces mots disent toujours la personne : la ligne est retirée en entier.
+_PERSONNELLES = re.compile(
+    r"^(nom|prenoms?|ne|nee|ne\(e\)|date de naissance|naissance|age|agee?|situation (matrimoniale|familiale)"
+    r"|marie|mariee|celibataire|nationalite|sexe|religion)\b"
+)
+# Ces étiquettes ne retirent la ligne que suivies de « : » ou d'un tiret : « centre de contact » reste.
+_CONTACTS = re.compile(
+    r"(?i)^\W*(adresse|domicile|domicili[ée]e?|bp|bo[iî]te postale|rue|avenue|villa|quartier|t[ée]l(?:[ée]phone)?\.?"
+    r"|mobile|portable|cel|e-? ?mail|courriel|whats ?app|linkedin|facebook|instagram|twitter|contacts?)\s*[:\-–]"
 )
 _MAILS = re.compile(r"\S+@\S+")
-_LIENS = re.compile(r"(https?://\S+|www\.\S+|\b[\w.-]+\.(com|sn|org|net|fr|io|me|info)(/\S*)?)", re.IGNORECASE)
+# Un domaine sans « www » ni « https » n'est un lien qu'en minuscules : « ASP.NET » reste.
+_LIENS = re.compile(r"((?i:https?://|www\.)\S+|\b[\w.-]+\.(com|sn|org|net|fr|io|me|info)\b(/\S*)?)")
 _NUMEROS = re.compile(r"(?:\+|00)?\d(?:[\s.\-/()]{0,2}\d){7,14}")
 _ANNEE = re.compile(r"(19|20)\d\d")
+# « 01/09/2018 » ou « 09/2018 » : une date du parcours, pas un numéro.
+_DATES = re.compile(r"(?<![\d/.-])(?:\d{1,2}[/.-]){1,2}(?:19|20)\d\d(?![\d/.-])")
+_DATE_SEULE = re.compile(r"\W*(?:\d{1,2}[/.-]){2}(?:19|20)\d\d\W*")  # une date de naissance, sans rien autour
 _LETTRES = r"[^\W\d_]"
 _CIVILITE = re.compile(
     rf"\b(M\.|Mr\.?|Mme\.?|Mlle\.?|Monsieur|Madame|Mademoiselle|Dr\.?|Pr\.?)\s+[A-ZÀ-Ý]{_LETTRES}+(?:[\s-]+[A-ZÀ-Ý]{_LETTRES}+)?"
 )
 _MOT_NOM = re.compile(rf"[A-ZÀ-Ý]{_LETTRES}+(?:[-'’][A-ZÀ-Ý]?{_LETTRES}+)*")
 _PAS_DES_NOMS = {"curriculum", "vitae", "cv", "nom", "prenom", "prenoms"}
+# Les mots d'un métier, d'un diplôme ou d'un outil : une ligne qui en porte un n'est pas un nom.
+_VOCABULAIRE = frozenset(
+    {m for expression in EXPRESSIONS for m in expression.split() if len(m) >= 3}
+    | {
+        "licence",
+        "master",
+        "bac",
+        "bts",
+        "dut",
+        "doctorat",
+        "certificat",
+        "diplome",
+        "baccalaureat",
+        "bfem",
+        "cap",
+        "brevet",
+        "universite",
+        "ecole",
+        "institut",
+        "lycee",
+        "college",
+        "professionnel",
+        "professionnelle",
+        "confirme",
+        "confirmee",
+        "junior",
+        "senior",
+        "stagiaire",
+        "assistant",
+        "assistante",
+        "responsable",
+        "agent",
+        "chef",
+        "directeur",
+        "directrice",
+        "gestionnaire",
+        "charge",
+        "chargee",
+        "technicien",
+        "technicienne",
+        "ingenieur",
+        "ingenieure",
+        "developpeur",
+        "developpeuse",
+        "microsoft",
+        "office",
+        "excel",
+        "word",
+        "powerpoint",
+        "pack",
+        "google",
+        "anglais",
+        "francais",
+        "wolof",
+        "arabe",
+        "espagnol",
+        "permis",
+        "terrain",
+        "gestion",
+        "comptabilite",
+        "informatique",
+        "marketing",
+        "communication",
+        "logistique",
+        "sarl",
+        "sas",
+        "suarl",
+        "groupe",
+        "societe",
+        "entreprise",
+        "banque",
+        "senegal",
+        "dakar",
+    }
+)
 
 
 def norm(texte: str) -> str:
@@ -65,30 +150,55 @@ def _titre(ligne: str) -> str | None:
     return "retirer" if _TITRE_RETIRE.fullmatch(n) else None
 
 
-def _noms(lignes: list[str]) -> set[str]:
-    """Les mots du nom, lus dans l'en-tête : une ligne de 2 à 4 mots à majuscule, ou après « Nom : »."""
+def _forme_de_nom(ligne: str) -> list[str] | None:
+    """Les mots d'une ligne de 2 à 4 mots à majuscule, sans mot de métier ni de diplôme ; sinon None."""
+    mots = ligne.split()
+    if not 2 <= len(mots) <= 4 or not all(_MOT_NOM.fullmatch(m) for m in mots):
+        return None
+    if any(norm(m) in _VOCABULAIRE or norm(m) in _PAS_DES_NOMS for m in mots):
+        return None
+    return mots
+
+
+def _noms(entete: list[str], tout: list[str]) -> set[str]:
+    """Les mots du nom : ligne en forme de nom de l'en-tête, valeur de « Nom : », début d'un mail."""
     trouves: set[str] = set()
-    for ligne in lignes:
+    for ligne in entete:
         valeur = re.sub(r"(?i)^\s*(nom|pr[ée]noms?)( et pr[ée]noms?)?\s*:\s*", "", ligne)
-        etiquetee = valeur != ligne
-        mots = valeur.split()
-        if (etiquetee and mots) or (2 <= len(mots) <= 4 and all(_MOT_NOM.fullmatch(m) for m in mots)):
-            trouves |= {m for m in mots if len(m) >= 2 and norm(m) not in _PAS_DES_NOMS and _MOT_NOM.fullmatch(m)}
+        mots = valeur.split() if valeur != ligne else (_forme_de_nom(ligne) or [])
+        trouves |= {m for m in mots if len(m) >= 2 and norm(m) not in _PAS_DES_NOMS and _MOT_NOM.fullmatch(m)}
+    for ligne in tout:
+        if (majuscules := _forme_de_nom(ligne)) and ligne.isupper():  # colonne de côté lue après le parcours
+            trouves |= set(majuscules)
+        # le mail de la personne : dans l'en-tête, ou seul sur sa ligne ; pas celui d'un chef cité dans le parcours
+        if ligne not in entete and not _MAILS.fullmatch(ligne.strip()):
+            continue
+        for local in re.findall(r"([\w.+-]+)@", ligne):
+            trouves |= {m for m in re.split(r"[._+\-\d]+", local) if len(m) >= 3 and norm(m) not in _VOCABULAIRE}
     return trouves
 
 
 def _numeros(ligne: str) -> str:
+    dates: list[str] = []
+
+    def garder(m: re.Match[str]) -> str:
+        dates.append(m.group())
+        return f"\x00{len(dates) - 1}\x00"
+
     def remplacer(m: re.Match[str]) -> str:
         groupes = re.findall(r"\d+", m.group())
         if all(_ANNEE.fullmatch(g) for g in groupes):  # « 2019 - 2021 » : des années, pas un numéro
             return m.group()
         return NUMERO
 
-    return _NUMEROS.sub(remplacer, ligne)
+    ligne = _NUMEROS.sub(remplacer, _DATES.sub(garder, ligne))
+    return re.sub(r"\x00(\d+)\x00", lambda m: dates[int(m.group(1))], ligne)
 
 
 def _nettoyer(ligne: str, noms: set[str]) -> str | None:
-    if _ETIQUETTES.search(norm(ligne)):
+    if _PERSONNELLES.search(norm(ligne)) or _CONTACTS.search(ligne) or _DATE_SEULE.fullmatch(ligne):
+        return None
+    if _forme_de_nom(ligne):  # un nom seul sur sa ligne, même dans une section gardée
         return None
     ligne = _MAILS.sub(MAIL, ligne)
     ligne = _LIENS.sub(LIEN, ligne)
@@ -120,7 +230,7 @@ def anonymiser(texte: str) -> str | None:
             gardees.append(ligne)
     if not gardees:
         return None
-    noms = _noms(entete)
+    noms = _noms(entete, lignes)
     propres = [p for ligne in gardees if (p := _nettoyer(ligne, noms))]
     sortie = "\n".join(propres)[:LONGUEUR_MAX]
     if len(propres) <= sum(1 for g in gardees if _titre(g)) or _MAILS.search(sortie):

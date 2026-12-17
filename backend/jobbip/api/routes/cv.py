@@ -61,7 +61,7 @@ async def lire_un_cv(requete: Request, services: LesServices) -> LectureSortie:
     return LectureSortie.depuis(lu)
 
 
-@routes.put("/cv", status_code=204, openapi_extra={"requestBody": CORPS_PDF})
+@routes.put("/cv", status_code=204, dependencies=[Depends(limiter_les_cv)], openapi_extra={"requestBody": CORPS_PDF})
 async def garder_mon_cv(requete: Request, moi: UtilisateurConnecte, services: LesServices) -> None:
     """Garde le fichier, chiffré, à la place de l'ancien."""
     if services.cvs is None:

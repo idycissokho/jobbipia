@@ -7,9 +7,11 @@ import pytest
 from jobbip.domaine.cv import anonymiser
 from tests.cv_exemples import (
     CV_CLASSIQUE,
+    CV_DEUX_COLONNES,
     CV_ETIQUETTES,
     CV_SANS_SECTIONS,
     PERSONNEL_CLASSIQUE,
+    PERSONNEL_DEUX_COLONNES,
     PERSONNEL_ETIQUETTES,
 )
 
@@ -58,3 +60,56 @@ def test_sans_section_reconnue_rien_ne_part() -> None:
 def test_le_texte_envoye_est_borne() -> None:
     texte = anonymiser("EXPÉRIENCE\n" + "Vendeuse au marché Sandaga. " * 2000)
     assert texte is not None and len(texte) <= 6000
+
+
+def test_le_nom_dans_une_colonne_de_cote_ne_part_pas() -> None:
+    texte = anonymiser(CV_DEUX_COLONNES)
+    assert texte is not None
+    for donnee in PERSONNEL_DEUX_COLONNES:
+        assert donnee.lower() not in texte.lower(), donnee
+    assert "Comptable, Exemple Audit" in texte
+
+
+def test_un_nom_en_minuscules_est_retrouve_par_son_mail() -> None:
+    cv = "EXPÉRIENCE\nVendeuse, Boutique Exemple. Khady a ouvert la boutique.\nLANGUES\nWolof\nkhady.ndiaye@exemple.sn"
+    texte = anonymiser(cv)
+    assert texte is not None and "khady" not in texte.lower() and "ndiaye" not in texte.lower()
+
+
+def test_lintitule_du_poste_nest_pas_pris_pour_un_nom() -> None:
+    cv = "Aminata Diop\nComptable Confirmée\nEXPÉRIENCE\nComptable chez Exemple Audit, 2019-2023\n"
+    texte = anonymiser(cv)
+    assert texte is not None
+    assert "Comptable chez Exemple Audit" in texte and "Aminata" not in texte
+
+
+def test_un_poste_en_majuscules_dans_len_tete_reste_dans_le_parcours() -> None:
+    cv = "AWA SECK\nCOMMERCIAL TERRAIN\nEXPÉRIENCE\nCommercial terrain, Exemple SARL, 2020-2024\n"
+    texte = anonymiser(cv)
+    assert texte is not None
+    assert "Commercial terrain, Exemple SARL" in texte and "seck" not in texte.lower()
+
+
+def test_les_mots_courants_ne_suppriment_pas_une_experience() -> None:
+    cv = (
+        "EXPÉRIENCE\nDéveloppeur web et mobile (React Native), Exemple Tech, 2021-2024\n"
+        "Téléconseiller, centre de contact Exemple, 2019-2021\nMaintenance du réseau, rue des ateliers\n"
+    )
+    texte = anonymiser(cv)
+    assert texte is not None
+    assert "web et mobile" in texte and "centre de contact" in texte
+
+
+def test_les_dates_restent_et_ne_sont_pas_des_numeros() -> None:
+    texte = anonymiser(CV_DEUX_COLONNES)
+    assert texte is not None
+    assert "01/09/2018 – 30/06/2023" in texte and "ASP.NET" in texte
+    texte = anonymiser("EXPÉRIENCE\nCaissière, 09/2018 - 06/2023\n")
+    assert texte is not None and "09/2018 - 06/2023" in texte
+
+
+def test_une_date_seule_ou_une_naissance_dans_le_parcours_est_retiree() -> None:
+    cv = "EXPÉRIENCE\nCaissière, 2019-2021\n12/03/1998\nNée le 12 mars 1998 à Thiès\nTél : 77 000 00 00\n"
+    texte = anonymiser(cv)
+    assert texte is not None
+    assert "1998" not in texte and "Tél" not in texte and "Caissière" in texte

@@ -24,6 +24,8 @@ import {
   LISTE_CONTRATS,
   mission,
   precedente,
+  remplirSoiMeme,
+  sansAccord,
   SEUILS,
   suivante,
   TRANCHES,
@@ -109,7 +111,10 @@ export function Etapes() {
   }, [b.etape, b.ecran]);
 
   const changer = (change: Partial<Brouillon>) => {
-    setB((avant) => ({ ...avant, ...change }));
+    setB((avant) => {
+      const apres = { ...avant, ...change };
+      return change.accordCv === false ? sansAccord(apres) : apres;
+    });
     setRefus((avant) => {
       const reste = { ...avant };
       for (const champ of Object.keys(change)) delete reste[champ === "annees" ? "experience" : champ];
@@ -285,7 +290,7 @@ export function Etapes() {
                 refus={refus}
                 changer={changer}
                 lire={lire}
-                aLaMain={() => avancer({ ...b, ecran: "saisie" })}
+                aLaMain={() => avancer(remplirSoiMeme(b))}
               />
             )}
             {b.etape === "profil" && b.ecran === "compris" && (

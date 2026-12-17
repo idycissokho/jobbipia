@@ -105,7 +105,7 @@ def limiter_les_metiers(requete: Request) -> None:
 
 
 def limiter_les_cv(requete: Request) -> None:
-    """Un compteur à part : chaque lecture prend sur le quota gratuit de Gemini."""
+    """Un compteur à part pour lire et garder un CV : chaque lecture prend sur le quota gratuit de Gemini."""
     _par_adresse(requete, requete.app.state.limite_cv)
 
 

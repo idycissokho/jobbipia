@@ -3,7 +3,7 @@
  * Rien n'est gardé avant l'accord : ce brouillon vit seulement dans la page, jamais dans le téléphone.
  */
 import type { Lecture, Mission } from "./api.ts";
-import { type Contrat, type Metier, type Ville } from "./choix.ts";
+import { type Contrat, type Metier, METIERS, type Ville } from "./choix.ts";
 import { type Erreurs, MESSAGES, numeroValable } from "./inscription.ts";
 
 export type Etape = "profil" | "mission" | "compte" | "code";
@@ -117,10 +117,20 @@ export function suivante(b: Brouillon): Brouillon {
   return { ...b, etape: ORDRE[Math.min(i + 1, ORDRE.length - 1)] ?? b.etape };
 }
 
+/** Le fichier et sa lecture oubliés : un profil rempli à la main ne garde jamais un CV choisi avant. */
+const SANS_CV = { cv: null, lecture: null } as const;
+
+/** « Remplir moi-même » : la saisie, sans le CV lu avant. */
+export const remplirSoiMeme = (b: Brouillon): Brouillon => ({ ...b, ...SANS_CV, ecran: "saisie" });
+
+/** L'accord retiré : le fichier lu avec cet accord est oublié aussi. */
+export const sansAccord = (b: Brouillon): Brouillon => ({ ...b, ...SANS_CV, accordCv: false });
+
 /** L'étape d'avant ; une fois le compte créé, on ne revient plus au formulaire. */
 export function precedente(b: Brouillon): Brouillon {
   if (b.etape === "code") return b;
-  if (b.etape === "profil" && b.cvPossible && b.ecran !== "choix") return { ...b, ecran: "choix" };
+  if (b.etape === "profil" && b.cvPossible && b.ecran !== "choix")
+    return { ...b, ...SANS_CV, ecran: "choix" };
   const i = ORDRE.indexOf(b.etape);
   return { ...b, etape: ORDRE[Math.max(i - 1, 0)] ?? b.etape };
 }
@@ -222,7 +232,7 @@ export function apresLecture(b: Brouillon, lu: Lecture, cv: Blob): Brouillon {
     ...b,
     ...avecExperience(b, annees),
     metierTexte: lu.metier_texte,
-    metier: (lu.metier as Metier | null) ?? null,
+    metier: lu.metier !== null && Object.hasOwn(METIERS, lu.metier) ? (lu.metier as Metier) : null,
     diplome: diplomeSimple(lu.diplome),
     ecran: "compris",
     cv,

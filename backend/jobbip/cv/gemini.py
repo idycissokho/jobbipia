@@ -7,7 +7,7 @@ hors du schéma, elle est refusée et la personne remplit elle-même. Rien n'est
 from typing import Annotated, Any
 
 import httpx
-from pydantic import BaseModel, ConfigDict, Field, StringConstraints, ValidationError, field_validator
+from pydantic import BaseModel, BeforeValidator, ConfigDict, Field, StringConstraints, ValidationError, field_validator
 
 from jobbip.domaine.comptes import DIPLOMES
 from jobbip.domaine.cv import LectureIndisponible, ProfilLu
@@ -26,20 +26,46 @@ Réponds seulement avec le JSON demandé, en français.
 - conseils : au plus 3 conseils concrets pour améliorer ce CV, en tutoyant, en moins de 200 caractères chacun.
   Ne demande jamais d'ajouter une photo, un âge, une situation de famille, une religion ou une adresse."""
 
-Court = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=80)]
-Conseil = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=300)]
+COURT = 80
+LONG = 300
 DIPLOMES_LUS = frozenset([*DIPLOMES, "inconnu"])
+
+
+def _raccourci(valeur: object, longueur: int) -> object:
+    """Un texte trop long est coupé au dernier mot entier : il ne fait pas échouer toute la lecture."""
+    if not isinstance(valeur, str):
+        return valeur  # le type faux reste refusé par le mode strict
+    valeur = " ".join(valeur.split())
+    if len(valeur) <= longueur:
+        return valeur
+    coupe = valeur[: longueur - 1].rsplit(" ", 1)[0] if " " in valeur[: longueur - 1] else valeur[: longueur - 1]
+    return coupe.rstrip(" ,;.") + "…"
+
+
+def _liste(longueur: int, nombre: int) -> Any:
+    def nettoyer(valeurs: object) -> object:
+        if not isinstance(valeurs, list):
+            return valeurs
+        propres = [_raccourci(v, longueur) for v in valeurs]
+        return [v for v in propres if v != ""][:nombre]  # les vides sont retirés, le surplus aussi
+
+    return BeforeValidator(nettoyer)
+
+
+Court = Annotated[str, BeforeValidator(lambda v: _raccourci(v, COURT)), StringConstraints(max_length=COURT)]
+Element = Annotated[str, StringConstraints(min_length=1, max_length=COURT)]
+Conseil = Annotated[str, StringConstraints(min_length=1, max_length=LONG)]
 
 
 class _Reponse(BaseModel):
     model_config = ConfigDict(extra="forbid", strict=True, frozen=True)
 
-    metier: Court
+    metier: Court  # vide : la personne le choisit elle-même
     annees: int = Field(ge=0, le=50)
     diplome: str
-    competences: list[Court] = Field(max_length=8)
-    langues: list[Court] = Field(max_length=6)
-    conseils: list[Conseil] = Field(max_length=CONSEILS_MAX)
+    competences: Annotated[list[Element], _liste(COURT, 8)]
+    langues: Annotated[list[Element], _liste(COURT, 6)]
+    conseils: Annotated[list[Conseil], _liste(LONG, CONSEILS_MAX)]
 
     @field_validator("diplome")
     @classmethod
@@ -52,12 +78,12 @@ class _Reponse(BaseModel):
 SCHEMA: dict[str, Any] = {
     "type": "object",
     "properties": {
-        "metier": {"type": "string"},
+        "metier": {"type": "string", "maxLength": COURT},
         "annees": {"type": "integer", "minimum": 0, "maximum": 50},
         "diplome": {"type": "string", "enum": sorted(DIPLOMES_LUS)},
-        "competences": {"type": "array", "items": {"type": "string"}, "maxItems": 8},
-        "langues": {"type": "array", "items": {"type": "string"}, "maxItems": 6},
-        "conseils": {"type": "array", "items": {"type": "string"}, "maxItems": CONSEILS_MAX},
+        "competences": {"type": "array", "items": {"type": "string", "maxLength": COURT}, "maxItems": 8},
+        "langues": {"type": "array", "items": {"type": "string", "maxLength": COURT}, "maxItems": 6},
+        "conseils": {"type": "array", "items": {"type": "string", "maxLength": LONG}, "maxItems": CONSEILS_MAX},
     },
     "required": ["metier", "annees", "diplome", "competences", "langues", "conseils"],
     "propertyOrdering": ["metier", "annees", "diplome", "competences", "langues", "conseils"],

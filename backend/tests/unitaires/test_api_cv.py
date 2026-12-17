@@ -79,3 +79,12 @@ def test_la_lecture_a_sa_propre_limite() -> None:
     ]
     assert statuts == [200, 200, 429]
     assert c.post("/metiers/reconnaitre", json={"texte": "vendeuse"}).status_code == 200
+
+
+def test_garder_un_cv_prend_sur_la_meme_limite() -> None:
+    c = client()
+    fichier = pdf(CV_CLASSIQUE)
+    for _ in "ab":
+        c.post("/cv/lire", content=fichier, headers={"Content-Type": "application/pdf"})
+    # la limite passe avant la session : un inconnu qui envoie des fichiers est arrêté aussi
+    assert c.put("/cv", content=fichier, headers={"Content-Type": "application/pdf"}).status_code == 429

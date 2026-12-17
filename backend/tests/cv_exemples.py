@@ -105,13 +105,20 @@ def pdf_sans_texte() -> bytes:
     return _document(b"0 0 0 rg 40 40 500 700 re f")
 
 
-def _document(flux: bytes) -> bytes:
+def pdf_bombe() -> bytes:
+    """Quelques kilo-octets qui se décompressent en 20 Mo : un fichier piégé."""
+    import zlib
+
+    return _document(zlib.compress(b" " * 20_000_000, 9), filtre=b" /Filter /FlateDecode")
+
+
+def _document(flux: bytes, filtre: bytes = b"") -> bytes:
     objets = [
         b"<< /Type /Catalog /Pages 2 0 R >>",
         b"<< /Type /Pages /Kids [3 0 R] /Count 1 >>",
         b"<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595 842] /Contents 4 0 R"
         b" /Resources << /Font << /F1 5 0 R >> >> >>",
-        b"<< /Length %d >>\nstream\n" % len(flux) + flux + b"\nendstream",
+        b"<< /Length %d%s >>\nstream\n" % (len(flux), filtre) + flux + b"\nendstream",
         b"<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica /Encoding /WinAnsiEncoding >>",
     ]
     sortie = bytearray(b"%PDF-1.4\n")
@@ -124,3 +131,20 @@ def _document(flux: bytes) -> bytes:
     sortie += b"".join(b"%010d 00000 n \n" % p for p in positions)
     sortie += b"trailer\n<< /Size %d /Root 1 0 R >>\nstartxref\n%d\n%%%%EOF\n" % (len(objets) + 1, debut_xref)
     return bytes(sortie)
+
+
+# Un CV sur deux colonnes : pypdf lit d'abord la colonne principale, puis celle de côté (nom, contacts).
+CV_DEUX_COLONNES = """EXPÉRIENCE PROFESSIONNELLE
+Comptable, Exemple Audit, 01/09/2018 – 30/06/2023
+Saisie, rapprochements bancaires, ASP.NET pour les états
+FORMATION
+Licence en comptabilité, 2018
+LANGUES
+Français
+Wolof
+AMINATA DIOP
+Dakar, 77 111 22 33
+aminata.diop@gmail.com
+"""
+
+PERSONNEL_DEUX_COLONNES = ["Aminata", "Diop", "77 111 22 33", "gmail"]

@@ -18,6 +18,8 @@ import {
   LISTE_CONTRATS,
   mission,
   precedente,
+  remplirSoiMeme,
+  sansAccord,
   SEUILS,
   suivante,
   TRANCHES,
@@ -215,4 +217,28 @@ test("revenir depuis la saisie ou ce qu'Aïda a compris ramène au choix, si le 
   assert.equal(precedente({ ...PROFIL, cvPossible: true, ecran: "saisie" }).ecran, "choix");
   assert.equal(precedente({ ...PROFIL, cvPossible: false, ecran: "saisie" }).ecran, "saisie");
   assert.equal(precedente({ ...PROFIL, etape: "mission", ecran: "compris" }).etape, "profil");
+});
+
+test("le fichier n'est gardé que pour un profil venu de sa lecture", () => {
+  const lu = apresLecture(
+    { ...DEBUT, cvPossible: true, accordCv: true, ecran: "lecture" },
+    LU,
+    new Blob(["%PDF"]),
+  );
+  const corrige = { ...lu, ecran: "saisie" as const };
+  assert.ok(corrige.cv, "corriger ce qu'Aïda a compris garde le CV");
+  const retour = precedente(corrige);
+  assert.equal(retour.cv, null);
+  assert.equal(retour.lecture, null);
+  const main = remplirSoiMeme(lu);
+  assert.equal(main.ecran, "saisie");
+  assert.equal(main.cv, null);
+  assert.equal(main.lecture, null);
+  assert.equal(sansAccord(lu).cv, null);
+  assert.equal(sansAccord(lu).accordCv, false);
+});
+
+test("un métier inconnu renvoyé par l'API n'est jamais gardé tel quel", () => {
+  const b = apresLecture(DEBUT, { ...LU, metier: "astronaute" }, new Blob([]));
+  assert.equal(b.metier, null);
 });

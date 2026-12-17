@@ -4,7 +4,7 @@ import pytest
 
 from jobbip.cv.pdf import texte_du_pdf
 from jobbip.domaine.cv import TAILLE_MAX, CVRefuse
-from tests.cv_exemples import CV_CLASSIQUE, pdf, pdf_sans_texte
+from tests.cv_exemples import CV_CLASSIQUE, pdf, pdf_bombe, pdf_sans_texte
 
 
 def test_le_texte_dun_pdf_tape() -> None:
@@ -27,3 +27,11 @@ def test_ce_qui_ne_se_lit_pas_est_refuse(octets: bytes, raison: str) -> None:
     with pytest.raises(CVRefuse) as refus:
         texte_du_pdf(octets)
     assert refus.value.raison == raison
+
+
+def test_un_pdf_qui_se_decompresse_a_linfini_est_refuse() -> None:
+    octets = pdf_bombe()
+    assert len(octets) < 100_000
+    with pytest.raises(CVRefuse) as refus:
+        texte_du_pdf(octets)
+    assert refus.value.raison == "illisible"
