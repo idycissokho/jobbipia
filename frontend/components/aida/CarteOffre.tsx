@@ -1,6 +1,6 @@
 import type { Offre } from "@/lib/api";
 import { nomContrat } from "@/lib/choix";
-import { avis, manque } from "@/lib/discussion";
+import { avis, manque } from "@/lib/offre";
 import { jour } from "@/lib/textes";
 
 import styles from "./aida.module.css";

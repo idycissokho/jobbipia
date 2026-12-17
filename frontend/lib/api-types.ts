@@ -214,6 +214,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/metiers/reconnaitre": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Reconnaitre Un Metier
+         * @description Le métier reconnu par le dictionnaire, ou les expressions proches ; jamais d'IA.
+         */
+        post: operations["reconnaitre_un_metier_metiers_reconnaitre_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/activite": {
         parameters: {
             query?: never;
@@ -399,8 +419,19 @@ export interface components {
             message: string;
         };
         /**
+         * MetierEntree
+         * @description Le métier écrit avec ses mots. Dans le corps, jamais dans l'adresse : il ne doit pas finir dans un journal.
+         */
+        MetierEntree: {
+            /**
+             * Texte
+             * @example agent de quai
+             */
+            texte: string;
+        };
+        /**
          * MissionEntree
-         * @description La fin de la discussion avec Aïda : rien n'est enregistré avant cet accord (ADR 0006). Pas d'adresse mail.
+         * @description Les trois étapes d'un coup : rien n'est enregistré avant cet accord (ADR 0006, 0007). Pas d'adresse mail.
          */
         MissionEntree: {
             /**
@@ -425,6 +456,32 @@ export interface components {
              * @example 3
              */
             annees_experience: number;
+            /**
+             * Diplome
+             * @example bac+3
+             */
+            diplome: ("aucun" | "bfem" | "bac" | "bac+1" | "bac+2" | "bac+3" | "bac+4" | "bac+5" | "bac+8") | null;
+            /**
+             * Contrats
+             * @example [
+             *       "cdi",
+             *       "cdd"
+             *     ]
+             */
+            contrats: ("cdi" | "cdd" | "stage" | "freelance" | "interim" | "alternance")[];
+            /**
+             * Seuil
+             * @description Score à partir duquel on te bipe
+             * @example 70
+             */
+            seuil: number;
+            /**
+             * Heure Bip
+             * @description Heure de Dakar du bip du jour
+             * @example 7
+             * @enum {integer}
+             */
+            heure_bip: 7 | 10 | 13 | 18;
             /**
              * Telephone
              * @description Mobile du Sénégal
@@ -532,8 +589,16 @@ export interface components {
             /**
              * Seuil
              * @description Score à partir duquel on te bipe
+             * @example 70
              */
             seuil: number;
+            /**
+             * Heure Bip
+             * @description Heure de Dakar du bip du jour
+             * @example 7
+             * @enum {integer}
+             */
+            heure_bip: 7 | 10 | 13 | 18;
         };
         /** ProfilSortie */
         ProfilSortie: {
@@ -556,6 +621,18 @@ export interface components {
             diplome: string | null;
             /** Seuil */
             seuil: number;
+            /** Heure Bip */
+            heure_bip: number;
+        };
+        /** PropositionSortie */
+        PropositionSortie: {
+            /**
+             * Expression
+             * @description Comme dans le dictionnaire : minuscules, sans accent
+             */
+            expression: string;
+            /** Metier */
+            metier: string;
         };
         /** RaisonSortie */
         RaisonSortie: {
@@ -586,6 +663,19 @@ export interface components {
              * @example 3
              */
             annees_experience: number;
+        };
+        /** ReconnaissanceSortie */
+        ReconnaissanceSortie: {
+            /**
+             * Metier
+             * @description null : pas reconnu avec certitude, choisir parmi les propositions
+             */
+            metier: string | null;
+            /**
+             * Propositions
+             * @description 5 au plus, la plus proche d'abord
+             */
+            propositions: components["schemas"]["PropositionSortie"][];
         };
         /** ReglagesEntree */
         ReglagesEntree: {
@@ -1206,6 +1296,48 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["OffresSortie"];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErreursSortie"];
+                };
+            };
+            /** @description Default Response */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MessageSortie"];
+                };
+            };
+        };
+    };
+    reconnaitre_un_metier_metiers_reconnaitre_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["MetierEntree"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ReconnaissanceSortie"];
                 };
             };
             /** @description Unprocessable Entity */
