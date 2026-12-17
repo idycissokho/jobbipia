@@ -15,6 +15,7 @@ export type Recherche = Schemas["RechercheEntree"];
 export type Mission = Schemas["MissionEntree"];
 export type Reconnaissance = Schemas["ReconnaissanceSortie"];
 export type Tableau = Schemas["TableauSortie"];
+export type Lecture = Schemas["LectureSortie"];
 export type FiltresOffres = NonNullable<paths["/offres"]["get"]["parameters"]["query"]>;
 type Message = Schemas["MessageSortie"];
 
@@ -36,15 +37,24 @@ export class ErreurApi extends Error {
 
 const REESSAYER = "Réessaie dans quelques minutes.";
 
-async function appeler<T>(methode: Methode, chemin: string, corps?: unknown): Promise<T> {
+/** Un fichier (le CV en PDF) part tel quel, jamais en JSON. */
+function enCorps(corps: unknown): Pick<RequestInit, "headers" | "body"> {
+  if (corps === undefined) return {};
+  if (corps instanceof Blob) return { headers: { "Content-Type": "application/pdf" }, body: corps };
+  return { headers: { "Content-Type": "application/json" }, body: JSON.stringify(corps) };
+}
+
+async function appeler<T>(
+  methode: Methode,
+  chemin: string,
+  corps?: unknown,
+  signal?: AbortSignal,
+): Promise<T> {
   let reponse: Response;
   try {
-    reponse = await fetch(`/api${chemin}`, {
-      method: methode,
-      headers: corps === undefined ? undefined : { "Content-Type": "application/json" },
-      body: corps === undefined ? undefined : JSON.stringify(corps),
-    });
-  } catch {
+    reponse = await fetch(`/api${chemin}`, { method: methode, signal, ...enCorps(corps) });
+  } catch (erreur) {
+    if (signal?.aborted) throw erreur; // abandonné par la personne : rien à dire
     throw new ErreurApi(0, "Pas de connexion. Réessaie.");
   }
   if (!reponse.ok) throw await lireErreur(reponse);
@@ -106,4 +116,14 @@ export const api = {
   reconnaitreMetier: (texte: string) => appeler<Reconnaissance>("POST", "/metiers/reconnaitre", { texte }),
   /** Crée le compte avec le numéro WhatsApp, après l'accord ; renvoie le lien qui confirme le numéro. */
   confierMission: (corps: Mission) => appeler<Reglages>("POST", "/mission", corps),
+  /** Vrai si Aïda peut lire un CV (Gemini et la clé des fichiers sont configurés). */
+  lectureCv: () => appeler<Schemas["LectureDisponibleSortie"]>("GET", "/cv/lecture"),
+  /** Sans compte : ce qu'Aïda a compris du CV en PDF. Seul le parcours anonymisé part vers l'IA ; rien n'est gardé. */
+  lireCv: (fichier: Blob, signal?: AbortSignal) => appeler<Lecture>("POST", "/cv/lire", fichier, signal),
+  /** Garde le fichier du CV, chiffré, à la place de l'ancien. */
+  garderCv: (fichier: Blob) => appeler<void>("PUT", "/cv", fichier),
+  supprimerCv: () => appeler<void>("DELETE", "/cv"),
 };
+
+/** Le lien qui télécharge son CV gardé. */
+export const LIEN_DU_CV = "/api/cv";

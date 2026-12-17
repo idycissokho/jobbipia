@@ -705,6 +705,470 @@
   color: var(--blanc);
 }
 
+/* Le CV (F29, maquettes Main, Lecture et Compris) */
+.debut {
+  padding: 16px 20px 0;
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+}
+
+.titreDebut {
+  margin: 4px 0 0;
+  font-size: 26px;
+  line-height: 1.2;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+}
+
+.carteCv {
+  border-radius: 20px;
+  padding: 18px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  background: var(--brun);
+  color: var(--blanc);
+}
+
+.importer {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  cursor: pointer;
+  border-radius: var(--rayon-moyen);
+}
+
+.importer:has(input:focus-visible) {
+  outline: 3px solid var(--or-clair);
+  outline-offset: 4px;
+}
+
+.iconeCv,
+.iconeMain {
+  flex: none;
+  width: 48px;
+  height: 48px;
+  border-radius: 14px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.iconeCv {
+  background: var(--nuit-carte);
+  color: var(--or-clair);
+}
+
+.iconeMain {
+  background: var(--sable-fond);
+  color: var(--bronze-texte);
+}
+
+.texteCv {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  text-align: left;
+}
+
+.texteCv strong {
+  font-size: 18px;
+  font-weight: 600;
+}
+
+.texteCv > span {
+  font-size: 13.5px;
+  color: var(--sable-clair);
+}
+
+.carteMain .texteCv > span {
+  color: var(--texte-3);
+}
+
+.bureau,
+.choisirFichier,
+.ou,
+.saisieBureau {
+  display: none;
+}
+
+.flecheCv {
+  display: flex;
+  color: var(--or-clair);
+}
+
+.accordCv {
+  position: relative;
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  padding: 12px 0 0;
+  border-top: 1px solid var(--nuit-carte);
+  font-size: 13px;
+  line-height: 1.45;
+  color: var(--sable-clair);
+  cursor: pointer;
+}
+
+.accordCv input {
+  position: absolute;
+  opacity: 0;
+  width: 24px;
+  height: 24px;
+  margin: 1px 0 0;
+}
+
+.accordCv .coche {
+  border-color: var(--sable-fonce);
+  background: transparent;
+}
+
+.accordCv input:checked + .coche {
+  border-color: var(--or);
+  background: var(--or);
+  color: var(--brun);
+}
+
+.accordCv input:focus-visible + .coche {
+  outline: 3px solid var(--or-clair);
+  outline-offset: 2px;
+}
+
+.accordCv.refuse {
+  border-color: var(--nuit-carte);
+}
+
+.accordCv.refuse .coche {
+  border-color: var(--or-clair);
+}
+
+.erreurNuit {
+  margin: 0;
+  font-size: 13.5px;
+  font-weight: 600;
+  color: var(--or-clair);
+}
+
+.carteMain {
+  width: 100%;
+  border: 1.5px solid var(--sable);
+  border-radius: 20px;
+  padding: 18px;
+  background: var(--blanc);
+  color: var(--brun);
+  font: inherit;
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  cursor: pointer;
+}
+
+.carteMain:hover {
+  border-color: var(--bord-champ);
+}
+
+.auChoix .bas {
+  display: none;
+}
+
+.auChoix .bas:has(.probleme:not(:empty)) {
+  display: flex;
+}
+
+.auChoix .bas:has(.probleme:not(:empty)) .bouton {
+  display: none;
+}
+
+/* « Je lis ton CV » : sur la nuit */
+.corpsLecture {
+  background-color: var(--brun);
+  background-image: radial-gradient(var(--nuit-point) 1.2px, transparent 1.2px);
+  background-size: 22px 22px;
+}
+
+.corpsLecture .aida {
+  display: none;
+}
+
+.lecture {
+  flex: 1;
+  padding: 22px 20px;
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+  color: var(--blanc);
+}
+
+.lecture h1 {
+  margin: 0;
+  font-size: 24px;
+  line-height: 1.25;
+  font-weight: 600;
+}
+
+.quiLit {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+
+.quiLit .nom {
+  flex-wrap: wrap;
+}
+
+.quiLit .nom strong {
+  font-size: 17px;
+}
+
+.visageNuit {
+  flex: none;
+  width: 56px;
+  height: 56px;
+}
+
+.statutNuit {
+  flex-basis: 100%;
+  font-size: 14px;
+  color: var(--sable-clair);
+}
+
+.fichierLu {
+  align-self: flex-start;
+  max-width: 100%;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 13.5px;
+  padding: 8px 12px;
+  border-radius: var(--rayon-moyen);
+  background: var(--nuit-carte);
+  color: var(--sable-clair);
+  overflow-wrap: anywhere;
+}
+
+.etapesLecture {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.etapesLecture li {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 14px;
+  border-radius: 14px;
+  font-size: 14.5px;
+  line-height: 1.4;
+  background: var(--nuit-attente);
+  border: 1.5px solid var(--nuit-trait);
+  color: var(--nuit-texte);
+}
+
+.etapesLecture .lectureFaite {
+  background: var(--nuit-fait);
+  border-color: var(--bronze);
+  color: var(--blanc);
+}
+
+.etapesLecture .lectureActive {
+  background: var(--or-voile);
+  border-color: var(--or);
+  color: var(--blanc);
+  box-shadow: 0 0 0 5px var(--or-halo);
+}
+
+.marqueFaite,
+.marqueAttente,
+.tourne {
+  flex: none;
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+}
+
+.marqueFaite {
+  background: var(--or);
+  color: var(--brun);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.marqueAttente {
+  border: 2px solid var(--nuit-trait);
+}
+
+.tourne {
+  border: 3px solid var(--nuit-trait);
+  border-top-color: var(--or);
+  animation: tourner 1s linear infinite;
+}
+
+@keyframes tourner {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .tourne {
+    animation: none;
+  }
+}
+
+.lecture .lienOr {
+  margin-top: auto;
+  align-self: center;
+  border: 0;
+  background: none;
+  font-family: inherit;
+  cursor: pointer;
+  text-decoration: underline;
+}
+
+/* « Voici ce qu'Aïda a compris » */
+.compris {
+  flex: 1;
+  padding: 16px 20px 20px;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.titreCompris {
+  margin: 0;
+  font-size: 22px;
+  line-height: 1.25;
+  font-weight: 600;
+}
+
+.lignes {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  border: 1.5px solid var(--sable);
+  border-radius: var(--rayon-carte);
+}
+
+.lignes > li + li {
+  border-top: 1px solid var(--sable);
+}
+
+.ligne {
+  padding: 8px 4px 8px 14px;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.contenuLigne {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  font-size: 15px;
+}
+
+.etiquette {
+  font-size: 12.5px;
+  color: var(--texte-3);
+}
+
+.manque {
+  color: var(--erreur);
+  font-weight: 500;
+}
+
+.crayon {
+  flex: none;
+  width: 44px;
+  height: 44px;
+  border: 0;
+  background: none;
+  color: var(--bronze-texte);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+}
+
+.crayon:hover {
+  color: var(--brun);
+}
+
+.ligne .lienBouton {
+  flex: none;
+  min-height: 44px;
+  padding: 0 10px;
+}
+
+.ligneVille {
+  padding: 12px 14px 14px;
+}
+
+.conseils {
+  background: var(--creme-bulle);
+  border-radius: var(--rayon-carte);
+  padding: 14px 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.conseils h2 {
+  margin: 0;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 15px;
+  font-weight: 600;
+}
+
+.conseils h2 svg {
+  color: var(--bronze-texte);
+}
+
+.conseils ul {
+  margin: 0;
+  padding-left: 18px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  font-size: 14px;
+  line-height: 1.45;
+}
+
+.envoye {
+  border: 1px dashed var(--bord-champ);
+  border-radius: 14px;
+  padding: 12px 14px;
+  font-size: 13px;
+  line-height: 1.55;
+}
+
+.envoye summary {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 24px;
+  font-weight: 600;
+  color: var(--bronze-texte);
+  cursor: pointer;
+}
+
+.envoye p {
+  margin: 10px 0 0;
+  white-space: pre-line;
+  color: var(--texte-2);
+}
+
 /* Ordinateur (maquette ProfilBureau.dc.html) */
 @media (min-width: 900px) {
   .barre {
@@ -874,5 +1338,162 @@
     max-width: 560px;
     margin: 0 auto;
     padding: 0 20px 56px;
+  }
+
+  /* Le CV sur ordinateur : la zone où glisser le fichier, puis la saisie sous « ou remplis toi-même » */
+  .debut {
+    padding: 0;
+    gap: 24px;
+  }
+
+  .titreDebut {
+    margin: 0;
+    font-size: 34px;
+    line-height: 1.15;
+    letter-spacing: -0.02em;
+  }
+
+  .carteCv {
+    border: 2px dashed var(--bord-champ);
+    padding: 28px;
+    background: var(--sable-fond);
+    color: var(--brun);
+    gap: 18px;
+  }
+
+  .importer {
+    gap: 20px;
+    flex-wrap: wrap;
+  }
+
+  .importer:has(input:focus-visible) {
+    outline-color: var(--brun);
+  }
+
+  .iconeCv {
+    width: 64px;
+    height: 64px;
+    border-radius: 18px;
+    background: var(--brun);
+  }
+
+  .texteCv {
+    flex: 1 1 260px;
+    gap: 4px;
+  }
+
+  .carteCv .texteCv strong {
+    font-size: 20px;
+  }
+
+  .carteCv .texteCv > span {
+    font-size: 15px;
+    color: var(--texte-3);
+  }
+
+  .telephone,
+  .flecheCv,
+  .carteMain {
+    display: none;
+  }
+
+  .bureau {
+    display: inline;
+  }
+
+  .choisirFichier {
+    height: 50px;
+    padding: 0 22px;
+    border-radius: 14px;
+    background: var(--brun);
+    color: var(--blanc);
+    font-size: 15.5px;
+    font-weight: 600;
+    display: flex;
+    align-items: center;
+  }
+
+  .importer:hover .choisirFichier {
+    background: var(--brun-2);
+  }
+
+  .accordCv {
+    border-top-color: var(--sable);
+    color: var(--texte-2);
+    font-size: 14px;
+  }
+
+  .accordCv .coche {
+    border-color: var(--bord-champ);
+    background: var(--blanc);
+  }
+
+  .accordCv input:checked + .coche {
+    border-color: var(--brun);
+    background: var(--brun);
+    color: var(--blanc);
+  }
+
+  .accordCv input:focus-visible + .coche {
+    outline-color: var(--brun);
+  }
+
+  .accordCv.refuse {
+    border-color: var(--sable);
+  }
+
+  .accordCv.refuse .coche {
+    border-color: var(--erreur);
+  }
+
+  .erreurNuit {
+    color: var(--erreur);
+  }
+
+  .ou {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    font-size: 14px;
+    color: var(--texte-3);
+  }
+
+  .ou::before,
+  .ou::after {
+    content: "";
+    flex: 1;
+    height: 1px;
+    background: var(--sable);
+  }
+
+  .saisieBureau {
+    display: block;
+  }
+
+  .auChoix .bas,
+  .auChoix .bas:has(.probleme:not(:empty)) .bouton {
+    display: flex;
+  }
+
+  .corpsLecture {
+    background: none;
+  }
+
+  .corpsLecture .aida {
+    display: flex;
+  }
+
+  .lecture {
+    flex: 999 1 560px;
+    border-radius: 24px;
+    padding: 32px;
+    background-color: var(--brun);
+    background-image: radial-gradient(var(--nuit-point) 1.2px, transparent 1.2px);
+    background-size: 22px 22px;
+  }
+
+  .compris {
+    padding: 0;
+    max-width: 640px;
   }
 }

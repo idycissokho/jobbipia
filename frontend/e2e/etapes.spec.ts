@@ -64,7 +64,7 @@ test("profil, mission, compte : rien ne part avant l'accord, puis tout ce qui a 
   await expect(page.getByText("Étape 1 sur 3")).toBeVisible();
   await expect(page.getByText("Agent IA", { exact: true })).toBeVisible();
   await expect(page.getByText("Dis-moi ce que tu cherches, avec tes mots")).toBeVisible();
-  await expect(page.getByText("Importer mon CV")).toHaveCount(0); // le CV arrive avec F29
+  await expect(page.getByText("Importer mon CV")).toHaveCount(0); // sans Gemini configuré, pas de choix du CV
 
   await page.getByLabel("Ton métier").fill("agent de");
   const proposes = page.getByRole("list", { name: "Métiers proposés" });
@@ -101,7 +101,8 @@ test("profil, mission, compte : rien ne part avant l'accord, puis tout ce qui a 
   await expect(page.getByText("Coche cette case pour continuer.")).toBeVisible();
   await expect(page.getByRole("checkbox", { name: /J’accepte que JobBip IA garde/ })).toBeFocused();
   // avant l'accord, seul le texte du métier est parti, pour le reconnaître
-  expect(demandes.filter((d) => d.cle !== "GET /connexion")).toEqual([]);
+  // (GET /cv/lecture demande seulement si Aïda peut lire un CV : rien de la personne n'y part)
+  expect(demandes.filter((d) => !["GET /connexion", "GET /cv/lecture"].includes(d.cle))).toEqual([]);
   await verifierAccessible(page);
 
   await page.getByRole("checkbox", { name: /J’accepte que JobBip IA garde/ }).check();

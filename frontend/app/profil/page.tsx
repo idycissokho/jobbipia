@@ -11,7 +11,7 @@ import { EnTete } from "@/components/EnTete";
 import { Icone } from "@/components/Icones";
 import { MenuBas } from "@/components/MenuBas";
 import { useErreurs } from "@/components/useErreurs";
-import { api, type Profil, type ProfilModifie, type Reglages } from "@/lib/api";
+import { api, ErreurApi, LIEN_DU_CV, type Profil, type ProfilModifie, type Reglages } from "@/lib/api";
 import { type Contrat, CONTRATS, DIPLOMES, METIERS, PARTOUT, VILLES } from "@/lib/choix";
 import { HEURES } from "@/lib/etapes";
 import { MESSAGES, numeroValable } from "@/lib/inscription";
@@ -261,6 +261,7 @@ export default function MonProfil() {
         </div>
         <Erreur id="general" texte={erreurs.general} />
       </form>
+      <MonCv garde={profil.cv ?? false} attraper={attraper} />
       <MonCompte email={profil.email} attraper={attraper} />
     </Cadre>
   );
@@ -273,6 +274,88 @@ function Cadre({ children }: { children: React.ReactNode }) {
       <main className={styles.page}>{children}</main>
       <MenuBas />
     </>
+  );
+}
+
+/** Le CV gardé, chiffré (F29) : le télécharger, le remplacer ou le supprimer. Rien d'autre n'en est fait. */
+function MonCv({ garde, attraper }: { garde: boolean; attraper: (e: unknown) => void }) {
+  const [cv, setCv] = useState(garde);
+  const [possible, setPossible] = useState(false);
+  const [demande, setDemande] = useState(false);
+  const [message, setMessage] = useState("");
+  const [refus, setRefus] = useState("");
+
+  useEffect(() => {
+    api
+      .lectureCv()
+      .then(({ disponible }) => setPossible(disponible))
+      .catch(() => undefined);
+  }, []);
+
+  async function faire(action: () => Promise<void>, ensuite: boolean, texte: string) {
+    setMessage("");
+    setRefus("");
+    try {
+      await action();
+      setCv(ensuite);
+      setDemande(false);
+      setMessage(texte);
+    } catch (e) {
+      attraper(e);
+      setRefus(e instanceof ErreurApi ? (e.champs.fichier ?? e.message) : "Réessaie dans quelques minutes.");
+    }
+  }
+
+  const envoyer = (fichier: File | undefined) =>
+    fichier && void faire(() => api.garderCv(fichier), true, "Ton CV est gardé.");
+
+  if (!cv && !possible) return null;
+  return (
+    <section className={styles.encadre} aria-labelledby="mon-cv">
+      <h2 id="mon-cv">Mon CV</h2>
+      <p>{cv ? "Gardé chez nous, chiffré : toi seul peux le télécharger." : "Aucun CV gardé."}</p>
+      {cv && (
+        <a href={LIEN_DU_CV} download="mon-cv.pdf" className={communs.or}>
+          Télécharger mon CV
+        </a>
+      )}
+      <label className={styles.lien}>
+        {cv ? "Remplacer mon CV" : "Ajouter mon CV (PDF)"}
+        <input
+          type="file"
+          accept="application/pdf,.pdf"
+          className={communs.cache}
+          onChange={(e) => {
+            envoyer(e.target.files?.[0]);
+            e.target.value = "";
+          }}
+        />
+      </label>
+      {cv &&
+        (demande ? (
+          <div role="alertdialog" aria-labelledby="supprimer-cv">
+            <p id="supprimer-cv">Supprimer ton CV ? Il sera effacé pour toujours.</p>
+            <button
+              type="button"
+              className={communs.bouton}
+              onClick={() => void faire(api.supprimerCv, false, "Ton CV est supprimé.")}
+            >
+              Oui, supprimer mon CV
+            </button>
+            <button type="button" autoFocus className={styles.lien} onClick={() => setDemande(false)}>
+              Non, le garder
+            </button>
+          </div>
+        ) : (
+          <button type="button" className={styles.supprimer} onClick={() => setDemande(true)}>
+            Supprimer mon CV
+          </button>
+        ))}
+      <div role="status">{message && <p className={styles.succes}>{message}</p>}</div>
+      <p role="alert" className={refus ? styles.texte : communs.cache}>
+        {refus}
+      </p>
+    </section>
   );
 }
 
@@ -300,7 +383,7 @@ function MonCompte({ email, attraper }: { email: string | null; attraper: (e: un
       {demande ? (
         <div className={styles.encadre} role="alertdialog" aria-labelledby="supprimer">
           <h2 id="supprimer">Tout supprimer ?</h2>
-          <p>Ton compte, ton profil et tes alertes seront effacés pour toujours.</p>
+          <p>Ton compte, ton profil, ton CV et tes alertes seront effacés pour toujours.</p>
           <button type="button" className={communs.bouton} onClick={() => partir(api.toutSupprimer)}>
             Oui, tout supprimer
           </button>

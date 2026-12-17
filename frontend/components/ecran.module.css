@@ -136,3 +136,14 @@
   composes: supprimer;
   color: var(--brun);
 }
+
+/* Un fichier à choisir (Mon CV) : le libellé reçoit le focus de son champ caché */
+label.lien {
+  display: inline-flex;
+  align-items: center;
+}
+
+label.lien:has(input:focus-visible) {
+  outline: 3px solid var(--brun);
+  outline-offset: 3px;
+}

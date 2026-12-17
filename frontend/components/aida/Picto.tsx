@@ -50,6 +50,11 @@ const DESSINS = {
     </>
   ),
   relance: <path d="M20 11a8 8 0 1 0-2.3 5.7M20 5v6h-6" />,
+  doc: <path d="M7 3h7l5 5v13H7zM14 3v5h5M10 13h6M10 17h6" />,
+  crayon: <path d="M4 20l4-1 11-11-3-3L5 16zM14 6l3 3" />,
+  idee: (
+    <path d="M9 18h6M10 21h4M12 3a6 6 0 0 0-3.5 10.9c.6.5 1 1.2 1 2.1h5c0-.9.4-1.6 1-2.1A6 6 0 0 0 12 3z" />
+  ),
   cadenas: (
     <>
       <rect x="5" y="11" width="14" height="10" rx="2" />
