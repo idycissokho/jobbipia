@@ -113,3 +113,19 @@ def test_une_date_seule_ou_une_naissance_dans_le_parcours_est_retiree() -> None:
     texte = anonymiser(cv)
     assert texte is not None
     assert "1998" not in texte and "Tél" not in texte and "Caissière" in texte
+
+
+def test_un_nom_sur_deux_lignes_ou_suivi_du_metier_est_retrouve() -> None:
+    for entete in ("FATOU\nDIOP\nComptable", "Fatou Diop – Comptable", "Fatou Diop | Comptable"):
+        cv = entete + "\nEXPÉRIENCE\nComptable, Exemple Audit, 2019-2023. Fatou Diop a tenu la paie.\n"
+        texte = anonymiser(cv)
+        assert texte is not None, entete
+        assert "fatou" not in texte.lower() and "diop" not in texte.lower(), entete
+        assert "Exemple Audit" in texte
+
+
+def test_une_adresse_sans_etiquette_ne_part_pas() -> None:
+    cv = "EXPÉRIENCE\nCaissière, Exemple SARL, 2019-2021\nSicap Liberté 2 Villa 1234 Dakar\nCité Keur Gorgui, lot 12\n"
+    texte = anonymiser(cv)
+    assert texte is not None
+    assert "1234" not in texte and "Keur Gorgui" not in texte and "Caissière" in texte

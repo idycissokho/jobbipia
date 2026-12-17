@@ -43,6 +43,11 @@ _CONTACTS = re.compile(
     r"(?i)^\W*(adresse|domicile|domicili[ée]e?|bp|bo[iî]te postale|rue|avenue|villa|quartier|t[ée]l(?:[ée]phone)?\.?"
     r"|mobile|portable|cel|e-? ?mail|courriel|whats ?app|linkedin|facebook|instagram|twitter|contacts?)\s*[:\-–]"
 )
+# Une adresse sans étiquette : un de ces mots suivi d'un numéro (« Villa 1234 », « Cité Keur Gorgui, lot 12 »).
+_ADRESSE = re.compile(
+    r"\b(villa|lot|cite|sicap|hlm|parcelles assainies|immeuble|appartement|appt|residence|batiment|bp)\b.*\d"
+    r"|\d.*\b(villa|lot)\b"
+)
 _MAILS = re.compile(r"\S+@\S+")
 # Un domaine sans « www » ni « https » n'est un lien qu'en minuscules : « ASP.NET » reste.
 _LIENS = re.compile(r"((?i:https?://|www\.)\S+|\b[\w.-]+\.(com|sn|org|net|fr|io|me|info)\b(/\S*)?)")
@@ -160,12 +165,24 @@ def _forme_de_nom(ligne: str) -> list[str] | None:
     return mots
 
 
+def _mot_seul(ligne: str) -> list[str]:
+    """Un nom écrit sur deux lignes d'un mot (« FATOU » puis « DIOP ») : un mot à majuscule, hors métier."""
+    mots = ligne.split()
+    if len(mots) == 1 and _MOT_NOM.fullmatch(mots[0]) and norm(mots[0]) not in _VOCABULAIRE:
+        return mots
+    return []
+
+
 def _noms(entete: list[str], tout: list[str]) -> set[str]:
     """Les mots du nom : ligne en forme de nom de l'en-tête, valeur de « Nom : », début d'un mail."""
     trouves: set[str] = set()
     for ligne in entete:
         valeur = re.sub(r"(?i)^\s*(nom|pr[ée]noms?)( et pr[ée]noms?)?\s*:\s*", "", ligne)
-        mots = valeur.split() if valeur != ligne else (_forme_de_nom(ligne) or [])
+        if valeur != ligne:
+            mots = valeur.split()
+        else:
+            debut = re.split(r"\s+[–—|•·-]\s+|\s*[|•·,]\s*", ligne, maxsplit=1)[0]  # « Fatou Diop – Comptable »
+            mots = _forme_de_nom(debut) or _mot_seul(debut)
         trouves |= {m for m in mots if len(m) >= 2 and norm(m) not in _PAS_DES_NOMS and _MOT_NOM.fullmatch(m)}
     for ligne in tout:
         if (majuscules := _forme_de_nom(ligne)) and ligne.isupper():  # colonne de côté lue après le parcours
@@ -196,7 +213,8 @@ def _numeros(ligne: str) -> str:
 
 
 def _nettoyer(ligne: str, noms: set[str]) -> str | None:
-    if _PERSONNELLES.search(norm(ligne)) or _CONTACTS.search(ligne) or _DATE_SEULE.fullmatch(ligne):
+    n = norm(ligne)
+    if _PERSONNELLES.search(n) or _CONTACTS.search(ligne) or _DATE_SEULE.fullmatch(ligne) or _ADRESSE.search(n):
         return None
     if _forme_de_nom(ligne):  # un nom seul sur sa ligne, même dans une section gardée
         return None
