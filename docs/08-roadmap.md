@@ -179,7 +179,7 @@ Demandée par Idy le 16/12/2026 : plus de discussion, la personne reste dans l'a
 ### [x] F27. Profil et mission en étapes
 - **Critères** : métier en texte libre reconnu par le dictionnaire (`expressions`, sans IA), sinon les métiers proches ; heure du bip parmi 7 h, 10 h, 13 h, 18 h ; le compte se crée à l'étape 3 comme en F23 ; rien n'est gardé avant l'accord ; la discussion de F25 quitte le parcours principal.
 
-### [ ] F28. Ma mission et « Relancer Aïda »
+### [x] F28. Ma mission et « Relancer Aïda »
 - **Critères** : une relance par 24 h et par personne, imposée par la base (test du double clic et de deux onglets) ; la relance refait le tri sur les dernières offres sans lire les sites ; le bip part à l'heure choisie, toujours un par jour au plus.
 
 ### [ ] F29. Lire le CV avec l'IA 🔒 (modèle, conservation du fichier, images)

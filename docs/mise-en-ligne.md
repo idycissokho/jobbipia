@@ -10,15 +10,16 @@ Rien n'est encore choisi ni payé. Le plus simple pour ce projet est **un seul p
 | Site | `npm ci && npm run build && npm start` dans `frontend/` |
 | API | `python -m jobbip.api`, port 8010, visible du serveur seulement |
 | Base | `docker compose up -d --wait base`, puis `alembic upgrade head` |
-| Bips | une ligne de `cron`, une fois par jour |
+| Bips | `cron` : la collecte à 7 h, puis les bips à 10 h, 13 h et 18 h |
 
-Le lancement quotidien, à 7 h (Dakar est à l'heure UTC) :
+Les lancements quotidiens (Dakar est à l'heure UTC) :
 
 ```
 0 7 * * * cd /CHEMIN/backend && .venv/bin/python -m jobbip.pipeline >> /var/log/jobbip.log 2>&1
+0 10,13,18 * * * cd /CHEMIN/backend && .venv/bin/python -m jobbip.bipeur >> /var/log/jobbip.log 2>&1
 ```
 
-Il lit les sites, met la base à jour, envoie les bips et efface les comptes jamais confirmés. Le relancer le même jour n'envoie rien deux fois. Il renvoie un code d'erreur si une étape a échoué.
+À 7 h, le pipeline lit les sites, met la base à jour, envoie les bips de 7 h et efface les comptes jamais confirmés. À 10 h, 13 h et 18 h, `jobbip.bipeur` envoie seulement les bips des personnes qui ont choisi cette heure (ou une heure déjà passée, si un lancement a été manqué), sans relire les sites. **Sans les trois lignes de 10 h, 13 h et 18 h, les personnes qui ont choisi ces heures ne reçoivent jamais de bip.** Relancer le même jour n'envoie rien deux fois : un bip par jour au plus. Les deux commandes renvoient un code d'erreur si une étape a échoué.
 
 ## À régler dans `.env`
 
