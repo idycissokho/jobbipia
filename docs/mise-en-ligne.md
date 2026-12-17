@@ -26,11 +26,13 @@ Les lancements quotidiens (Dakar est à l'heure UTC) :
 - `URL_SITE` : l'adresse du site, en https.
 - `SMTP_HOTE`, `SMTP_PORT`, `SMTP_UTILISATEUR`, `SMTP_MOT_DE_PASSE`, `SMTP_EXPEDITEUR` : le fournisseur de mail. Sans lui, personne ne peut se connecter.
 - Les valeurs de WhatsApp : `docs/whatsapp.md`.
+- `GEMINI_API_KEY` (Google AI Studio) et `GEMINI_MODELE` (vérifier le nom du modèle dans AI Studio) : sans eux, le choix du CV reste caché.
+- `CV_CLE` : chiffre les CV gardés. **À créer une seule fois et à ne jamais perdre ni changer** : sans elle, aucun CV gardé ne se relit. La sauvegarder à part de la base (commande dans `.env.example`).
 
 ## À vérifier avant d'ouvrir
 
 - [ ] Accord écrit des sites lus (`docs/sources.md`).
-- [ ] Déclaration à la CDP (`docs/03-securite.md`).
+- [ ] Déclaration à la CDP (`docs/03-securite.md`), en citant le CV gardé chiffré et l'envoi du parcours anonymisé à Gemini (Google, hors du Sénégal).
 - [ ] SPF, DKIM et DMARC du domaine, sinon les mails finissent en indésirables.
 - [ ] Sauvegarde quotidienne de la base, et un essai de restauration.
 - [ ] L'API voit la vraie adresse IP des visiteurs (ADR 0004) : sinon tout le monde partage la même limite de demandes.
