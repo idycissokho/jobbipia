@@ -1,5 +1,5 @@
 # 0007. Une application en étapes, avec le CV lu par l'IA
-Date : 2026-12-16 · Statut : proposée (à valider par Idy ; remplacerait en partie les ADR 0006 et la règle « jamais de CV envoyé à Groq »)
+Date : 2026-12-16 · Statut : acceptée par Idy le 2026-12-17 (remplace en partie l'ADR 0006 et la règle « jamais de CV envoyé à Groq »)
 
 ## Contexte
 La discussion avec Aïda sur le site (F25) est un formulaire déguisé en WhatsApp : elle retarde le moment où la personne voit une offre, et elle ne donne pas envie de revenir. Idy veut que la personne **reste dans JobBip IA** : une application (la PWA installée sur le téléphone) où elle crée son profil une fois, puis Aïda travaille pour elle. WhatsApp ne sert qu'à la prévenir.
@@ -15,7 +15,12 @@ La discussion avec Aïda sur le site (F25) est un formulaire déguisé en WhatsA
 - **Toujours un bip par jour au plus**, à l'heure choisie parmi 7 h, 10 h, 13 h ou 18 h.
 - La discussion de F25 disparaît du parcours principal ; ses morceaux (détail d'une offre, flux, `POST /recherche`, `POST /mission`) sont repris par les étapes.
 
-## Questions ouvertes (à trancher avant F29)
+## Questions ouvertes (réponses d'Idy le 2026-12-17)
+- Modèle : **Gemini, offre gratuite, même en production pour le moment** (choix d'Idy, maintenu après avoir lu le risque). Les conditions de Google pour l'offre gratuite disent que les textes envoyés servent à améliorer ses produits, peuvent être relus par des humains, et demandent de ne pas y envoyer de données personnelles. En conséquence : seul le texte anonymisé part ; la personne en est prévenue clairement avant d'envoyer son CV, et l'accepte ; la déclaration à la CDP le mentionne ; passer à l'offre payante ne change que la clé dans `.env`.
+- Fichier : **gardé, chiffré, jusqu'à la suppression du compte ou du CV**. Seul but : la personne le retrouve dans « Mon profil », le télécharge, le remplace ou le supprime. Aucun autre usage.
+- Formats : **PDF tapés seulement** dans la première version.
+
+Questions d'origine :
 - Quel modèle pour lire le CV, et ses conditions sur les données (le Groq gratuit peut garder les requêtes) ?
 - Le fichier du CV : effacé juste après la lecture (proposé) ou gardé ?
 - Une photo ou un scan de CV demande un modèle qui lit les images : dans la première version, ou seulement les PDF tapés à l'ordinateur ?
