@@ -1,6 +1,8 @@
 import Link from "next/link";
 
 import styles from "./EnTete.module.css";
+import { ONGLETS } from "@/lib/onglets";
+
 import { Logo } from "./Logo";
 
 /** L'en-tête des écrans ; avec `connecte`, le menu de la personne connectée. */
@@ -14,8 +16,11 @@ export function EnTete({ connecte = false }: { connecte?: boolean }) {
         </Link>
         {connecte && (
           <nav aria-label="Menu" className={styles.menu}>
-            <Link href="/offres">Mes offres</Link>
-            <Link href="/profil">Ma mission</Link>
+            {ONGLETS.map((o) => (
+              <Link key={o.chemin} href={o.chemin}>
+                {o.nom}
+              </Link>
+            ))}
           </nav>
         )}
       </div>

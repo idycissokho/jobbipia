@@ -49,6 +49,7 @@ const DESSINS = {
       <circle cx="12" cy="10" r="2.3" />
     </>
   ),
+  relance: <path d="M20 11a8 8 0 1 0-2.3 5.7M20 5v6h-6" />,
   cadenas: (
     <>
       <rect x="5" y="11" width="14" height="10" rx="2" />

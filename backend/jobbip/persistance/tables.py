@@ -147,6 +147,16 @@ class SessionTable(Base):
     expire_le: Mapped[datetime]
 
 
+class RelanceTable(Base):
+    __tablename__ = "relances"
+    __table_args__ = (UniqueConstraint("utilisateur_id", "jour"),)  # une relance par jour, garantie par la base
+
+    id: Mapped[int] = mapped_column(BigInteger, Identity(always=True), primary_key=True)
+    utilisateur_id: Mapped[int] = mapped_column(BigInteger, ForeignKey("utilisateurs.id", ondelete="CASCADE"))
+    jour: Mapped[date]
+    faite_le: Mapped[datetime]
+
+
 class EnvoiTable(Base):
     __tablename__ = "envois"
     __table_args__ = (

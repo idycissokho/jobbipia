@@ -34,8 +34,18 @@ class Recherche:
         self._vitrine = vitrine
         self._horloge = horloge
 
+    def maintenant(self) -> datetime:
+        return self._horloge()
+
     def aujourd_hui(self) -> date:
         return self._horloge().date()
+
+    def toutes(self, utilisateur: int) -> tuple[Criteres, list[OffreTrouvee]] | None:
+        """Ses critères et toutes ses offres, la meilleure d'abord : de quoi faire le tableau du jour."""
+        compte = self._profils.lire(utilisateur)
+        if compte is None:
+            return None
+        return compte.criteres, self._classer(compte.criteres, self.aujourd_hui())
 
     def offres(
         self, utilisateur: int, contrat: str | None = None, score_min: int = 0, debut: int = 0, nombre: int = 20

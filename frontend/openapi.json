@@ -756,6 +756,92 @@
         }
       }
     },
+    "/ma-mission": {
+      "get": {
+        "tags": [
+          "ma mission"
+        ],
+        "summary": "Voir Ma Mission",
+        "operationId": "voir_ma_mission_ma_mission_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TableauSortie"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Unprocessable Entity",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErreursSortie"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MessageSortie"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/relance": {
+      "post": {
+        "tags": [
+          "ma mission"
+        ],
+        "summary": "Relancer Aida",
+        "description": "Refait le tri sur les offres en base, une fois par jour ; ne lit jamais un site.",
+        "operationId": "relancer_aida_relance_post",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TableauSortie"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Unprocessable Entity",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErreursSortie"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MessageSortie"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Déjà relancée aujourd'hui ; Retry-After jusqu'à minuit"
+          }
+        }
+      }
+    },
     "/activite": {
       "get": {
         "tags": [
@@ -1544,6 +1630,11 @@
             "type": "array",
             "title": "A Verifier",
             "description": "Non précisé dans l'annonce ou dans ton profil"
+          },
+          "nouvelle": {
+            "type": "boolean",
+            "title": "Nouvelle",
+            "description": "Lue aujourd'hui"
           }
         },
         "type": "object",
@@ -1560,7 +1651,8 @@
           "score",
           "tu_as",
           "il_manque",
-          "a_verifier"
+          "a_verifier",
+          "nouvelle"
         ],
         "title": "OffreSortie"
       },
@@ -2150,6 +2242,83 @@
           "en_panne"
         ],
         "title": "SiteSortie"
+      },
+      "TableauSortie": {
+        "properties": {
+          "prenom": {
+            "type": "string",
+            "title": "Prenom"
+          },
+          "metier": {
+            "type": "string",
+            "title": "Metier"
+          },
+          "ville": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Ville",
+            "description": "null : tout le Sénégal"
+          },
+          "contrats": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Contrats"
+          },
+          "seuil": {
+            "type": "integer",
+            "title": "Seuil"
+          },
+          "heure_bip": {
+            "type": "integer",
+            "title": "Heure Bip"
+          },
+          "pour_toi": {
+            "type": "integer",
+            "title": "Pour Toi",
+            "description": "Offres au-dessus de ton seuil"
+          },
+          "nouvelles": {
+            "type": "integer",
+            "title": "Nouvelles",
+            "description": "Offres pour toi lues aujourd'hui"
+          },
+          "relance_possible": {
+            "type": "boolean",
+            "title": "Relance Possible",
+            "description": "Faux : déjà relancée aujourd'hui"
+          },
+          "offres": {
+            "items": {
+              "$ref": "#/components/schemas/OffreSortie"
+            },
+            "type": "array",
+            "title": "Offres",
+            "description": "Les 3 meilleures, dans tes critères"
+          }
+        },
+        "type": "object",
+        "required": [
+          "prenom",
+          "metier",
+          "ville",
+          "contrats",
+          "seuil",
+          "heure_bip",
+          "pour_toi",
+          "nouvelles",
+          "relance_possible",
+          "offres"
+        ],
+        "title": "TableauSortie",
+        "description": "Ma mission : la mission en bref, les meilleures offres du jour, et si Aïda peut être relancée."
       }
     }
   }

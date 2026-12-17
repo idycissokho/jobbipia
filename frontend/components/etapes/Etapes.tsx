@@ -60,7 +60,7 @@ export function Etapes() {
   useEffect(() => {
     api
       .estConnecte()
-      .then((oui) => oui && router.replace("/offres"))
+      .then((oui) => oui && router.replace("/mission"))
       .catch(() => undefined);
   }, [router]);
 
@@ -505,7 +505,7 @@ function Code({ prenom, lien }: { prenom: string; lien: string | null }) {
             <Picto nom="fleche" taille={20} />
           </a>
         )}
-        <Link href="/offres" className={styles.lienOr}>
+        <Link href="/mission" className={styles.lienOr}>
           Voir Ma mission
         </Link>
       </div>

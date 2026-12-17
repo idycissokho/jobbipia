@@ -37,6 +37,7 @@ class OffreActive:
     annees: int | None
     diplome: int | None
     date_limite: date | None  # None = « non précisée »
+    vue_le: date | None = None  # le jour où l'annonce a été lue : « Nouvelle » si c'est aujourd'hui
 
 
 @dataclass(frozen=True, slots=True)

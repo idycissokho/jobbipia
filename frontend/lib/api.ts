@@ -14,6 +14,7 @@ export type Activite = Schemas["ActiviteSortie"];
 export type Recherche = Schemas["RechercheEntree"];
 export type Mission = Schemas["MissionEntree"];
 export type Reconnaissance = Schemas["ReconnaissanceSortie"];
+export type Tableau = Schemas["TableauSortie"];
 export type FiltresOffres = NonNullable<paths["/offres"]["get"]["parameters"]["query"]>;
 type Message = Schemas["MessageSortie"];
 
@@ -97,6 +98,10 @@ export const api = {
   activite: () => appeler<Activite | undefined>("GET", "/activite"),
   /** Sans compte : le total et les 3 meilleures offres. Rien n'est gardé. */
   rechercher: (corps: Recherche) => appeler<Offres>("POST", "/recherche", corps),
+  /** Ma mission : la mission en bref, les meilleures offres du jour, la relance possible. */
+  maMission: () => appeler<Tableau>("GET", "/ma-mission"),
+  /** « Relancer Aïda » : une fois par jour (429 ensuite) ; refait le tri sans lire les sites. */
+  relancer: () => appeler<Tableau>("POST", "/relance"),
   /** Le métier écrit avec ses mots, reconnu par le dictionnaire ; le texte part dans le corps, jamais dans l'adresse. */
   reconnaitreMetier: (texte: string) => appeler<Reconnaissance>("POST", "/metiers/reconnaitre", { texte }),
   /** Crée le compte avec le numéro WhatsApp, après l'accord ; renvoie le lien qui confirme le numéro. */

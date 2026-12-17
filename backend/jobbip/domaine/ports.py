@@ -169,7 +169,9 @@ class DepotContacts(Protocol):
 
 
 class DepotEnvois(Protocol):
-    def destinataires(self, jour: date) -> list[Destinataire]: ...
+    def destinataires(self, jour: date, heure: int) -> list[Destinataire]:
+        """Les personnes à biper ce jour, dont l'heure choisie est passée : un passage manqué est rattrapé."""
+        ...
 
     def destinataire(self, utilisateur: int) -> Destinataire | None:
         """La personne elle-même, même si elle a déjà été bipée ou a arrêté les bips."""
@@ -188,6 +190,16 @@ class DepotEnvois(Protocol):
     def annuler(self, utilisateur: int, jour: date) -> None:
         """L'envoi a échoué : le prochain passage réessaiera."""
         ...
+
+
+class DepotRelances(Protocol):
+    """« Relancer Aïda » : une fois par jour et par personne, garanti par la base."""
+
+    def noter(self, utilisateur: int, jour: date, le: datetime) -> bool:
+        """Faux si la personne a déjà relancé Aïda ce jour-là."""
+        ...
+
+    def faite(self, utilisateur: int, jour: date) -> bool: ...
 
 
 class DepotSignalements(Protocol):

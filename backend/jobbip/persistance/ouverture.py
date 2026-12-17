@@ -15,6 +15,7 @@ from jobbip.domaine.ports import (
     DepotOffres,
     DepotPassages,
     DepotProfils,
+    DepotRelances,
     DepotSignalements,
     Vitrine,
 )
@@ -24,6 +25,7 @@ from jobbip.persistance.db import creer_moteur
 from jobbip.persistance.depots import DepotExpressionsSQL, DepotOffresSQL
 from jobbip.persistance.passages import DepotPassagesSQL
 from jobbip.persistance.profils import DepotProfilsSQL
+from jobbip.persistance.relances import DepotRelancesSQL
 from jobbip.persistance.signalements import DepotSignalementsSQL
 from jobbip.persistance.vitrine import VitrineSQL
 
@@ -74,3 +76,7 @@ def ouvrir_vitrine() -> Vitrine:
 
 def ouvrir_passages() -> DepotPassages:
     return DepotPassagesSQL(_moteur())
+
+
+def ouvrir_relances() -> DepotRelances:
+    return DepotRelancesSQL(_moteur())

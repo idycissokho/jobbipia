@@ -20,6 +20,7 @@ from jobbip.persistance.comptes import DepotComptesSQL
 from jobbip.persistance.contacts import DepotContactsSQL, DepotEnvoisSQL
 from jobbip.persistance.depots import DepotOffresSQL
 from jobbip.persistance.profils import DepotProfilsSQL
+from jobbip.persistance.relances import DepotRelancesSQL
 from jobbip.persistance.signalements import DepotSignalementsSQL
 from jobbip.persistance.vitrine import VitrineSQL
 from jobbip.recherche import Recherche
@@ -76,6 +77,7 @@ class Appli:
                 Recherche(profils, VitrineSQL(base)),
                 {"whatsapp": self.whatsapp, "email": self.email},
             ),
+            relances=DepotRelancesSQL(base),
         )
         config = Configuration(_env_file=None, database_url="postgresql://x@localhost/x", url_site=SITE)
         self.application = creer_application(config, services)
@@ -233,6 +235,7 @@ def test_les_offres_avec_leur_score(appli: Appli) -> None:
         "tu_as": ["Ton métier", "Dakar", "CDI", "3 ans d'expérience", "Bac+3"],
         "il_manque": [],
         "a_verifier": [],
+        "nouvelle": True,  # lue aujourd'hui
     }
     assert autre["score"] < 70
     assert autre["il_manque"] == ["9 ans d'expérience demandés"]

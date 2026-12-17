@@ -124,7 +124,7 @@ test("profil, mission, compte : rien ne part avant l'accord, puis tout ce qui a 
     "href",
     REGLAGES.lien_confirmation!,
   );
-  await expect(page.getByRole("link", { name: "Voir Ma mission" })).toHaveAttribute("href", "/offres");
+  await expect(page.getByRole("link", { name: "Voir Ma mission" })).toHaveAttribute("href", "/mission");
   await expect(page.getByRole("button", { name: "Étape précédente" })).toHaveCount(0);
   await verifierAccessible(page);
 });
@@ -241,10 +241,10 @@ test("un champ d'une étape d'avant refusé par l'API : on y retourne pour le co
   await expect(page.getByLabel("Ton métier")).toBeFocused();
 });
 
-test("une personne déjà connectée retrouve ses offres", async ({ page }) => {
+test("une personne déjà connectée retrouve sa mission", async ({ page }) => {
   await simuler(page, CONNECTEE);
   await page.goto("/commencer");
-  await expect(page).toHaveURL(/\/offres$/);
+  await expect(page).toHaveURL(/\/mission$/);
 });
 
 test("l'ancienne adresse /aida mène aux étapes", async ({ page }) => {

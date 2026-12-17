@@ -25,6 +25,7 @@ class Destinataire:
     telephone: str | None  # seulement s'il est confirmé
     seuil: int
     cle_arret: UUID
+    heure_bip: int = 7  # heure de Dakar à partir de laquelle on peut la biper aujourd'hui
 
 
 @dataclass(frozen=True, slots=True)

@@ -18,7 +18,7 @@ from tests.faux_comptes import Horloge
 from tests.integration.test_profil_offres import Appli, offre
 
 NUMERO = "+221770000000"
-MAINTENANT = datetime.now(UTC)
+MAINTENANT = datetime.now(UTC).replace(hour=19, minute=0)  # toutes les heures de bip sont passées
 WHATSAPP: dict[str, Any] = {"canal": "whatsapp", "telephone": "77 000 00 00"}
 
 
@@ -127,8 +127,8 @@ def test_un_bip_par_jour_garanti_par_la_base(scene: Scene) -> None:
     scene.envois.confirmer(1, jour, MAINTENANT)
     scene.envois.annuler(1, jour)  # un bip parti ne s'annule plus
     assert scene.envois.a_eviter(1) == {2}
-    assert scene.envois.destinataires(jour) == []
-    assert len(scene.envois.destinataires(jour + timedelta(days=1))) == 1
+    assert scene.envois.destinataires(jour, 19) == []
+    assert len(scene.envois.destinataires(jour + timedelta(days=1), 19)) == 1
 
 
 @pytest.mark.parametrize(
@@ -185,3 +185,16 @@ def test_me_l_envoyer_par_mail_ou_whatsapp(scene: Scene) -> None:
     assert (len(scene.email.recus), len(scene.whatsapp.recus)) == (1, 1)
     assert scene.visiteur().post("/offres/1/envoi", json={"canal": "email"}).status_code == 401
     assert scene.bipeur.biper() == BilanBips(1, 0, 0)  # le bip du jour reste possible
+
+
+def test_le_bip_attend_l_heure_choisie(scene: Scene) -> None:
+    scene.publier(offre(1))
+    scene.connecter()
+    with scene.base.begin() as c:
+        c.execute(text("UPDATE profils SET heure_bip = 18"))
+    scene.horloge.maintenant = MAINTENANT.replace(hour=13)
+    assert scene.bipeur.biper() == BilanBips(0, 0, 0)
+    assert scene.email.recus == []
+    scene.horloge.maintenant = MAINTENANT.replace(hour=18)
+    assert scene.bipeur.biper() == BilanBips(1, 0, 0)
+    assert scene.bipeur.biper() == BilanBips(0, 0, 0)  # toujours un par jour

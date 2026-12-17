@@ -1,6 +1,7 @@
 """Ce dont les routes ont besoin, fourni par `creer_application`."""
 
 from dataclasses import dataclass, field
+from datetime import date, datetime
 from typing import Annotated
 
 from fastapi import Depends, HTTPException, Request, Response
@@ -10,9 +11,27 @@ from jobbip.bipeur.service import Bipeur
 from jobbip.comptes import Comptes
 from jobbip.config import Configuration
 from jobbip.domaine.passages import Passage
-from jobbip.domaine.ports import DepotContacts, DepotPassages, DepotProfils, DepotSignalements, Messagerie
+from jobbip.domaine.ports import (
+    DepotContacts,
+    DepotIndisponible,
+    DepotPassages,
+    DepotProfils,
+    DepotRelances,
+    DepotSignalements,
+    Messagerie,
+)
 from jobbip.metiers import Metiers
 from jobbip.recherche import Recherche
+
+
+class AucuneRelance:
+    """Pour une API lancée sans les relances : « Relancer Aïda » est refusé, rien n'est inventé."""
+
+    def noter(self, utilisateur: int, jour: date, le: datetime) -> bool:
+        raise DepotIndisponible("relances non branchées")
+
+    def faite(self, utilisateur: int, jour: date) -> bool:
+        return True
 
 
 class AucunPassage:
@@ -36,6 +55,7 @@ class Services:
     passages: DepotPassages = field(default_factory=AucunPassage)
     messagerie: Messagerie | None = None  # None : WhatsApp n'est pas configuré, on ne répond pas
     metiers: Metiers = field(default_factory=lambda: Metiers(None))  # sans base : le dictionnaire du code
+    relances: DepotRelances = field(default_factory=AucuneRelance)
 
 
 def _services(requete: Request) -> Services:

@@ -17,6 +17,7 @@ from jobbip.api.routes.activite import routes as routes_activite
 from jobbip.api.routes.bips import WEBHOOK
 from jobbip.api.routes.bips import routes as routes_bips
 from jobbip.api.routes.comptes import routes as routes_comptes
+from jobbip.api.routes.ma_mission import routes as routes_ma_mission
 from jobbip.api.routes.metiers import routes as routes_metiers
 from jobbip.api.routes.mission import routes as routes_mission
 from jobbip.api.routes.offres import routes as routes_offres
@@ -141,6 +142,7 @@ def creer_application(
         routes_offres,
         routes_recherche,
         routes_metiers,
+        routes_ma_mission,
         routes_activite,
         routes_bips,
     )

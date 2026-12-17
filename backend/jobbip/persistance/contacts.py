@@ -151,11 +151,12 @@ class DepotEnvoisSQL:
         self._moteur = moteur
         self._signalements_max = signalements_max
 
-    def destinataires(self, jour: date) -> list[Destinataire]:
+    def destinataires(self, jour: date, heure: int) -> list[Destinataire]:
         u, e = UTILISATEURS.c, ENVOIS.c
         deja = exists().where(e.utilisateur_id == u.id, e.jour == jour)
+        heure_passee = PROFILS.c.heure_bip <= heure
         # au hasard : quelques adresses mortes ne doivent pas bloquer toujours les mêmes personnes
-        return self._personnes(u.bips_arretes_le.is_(None), ~deja, ordre=func.random())
+        return self._personnes(u.bips_arretes_le.is_(None), ~deja, heure_passee, ordre=func.random())
 
     def destinataire(self, utilisateur: int) -> Destinataire | None:
         return next(iter(self._personnes(UTILISATEURS.c.id == utilisateur)), None)
@@ -164,7 +165,17 @@ class DepotEnvoisSQL:
         u, p = UTILISATEURS.c, PROFILS.c
         joignable = or_(u.email.is_not(None), u.telephone_confirme_le.is_not(None))
         requete = (
-            select(u.id, u.prenom, u.email, p.canal, u.telephone, u.telephone_confirme_le, p.seuil, u.cle_arret)
+            select(
+                u.id,
+                u.prenom,
+                u.email,
+                p.canal,
+                u.telephone,
+                u.telephone_confirme_le,
+                p.seuil,
+                u.cle_arret,
+                p.heure_bip,
+            )
             .join_from(UTILISATEURS, PROFILS, p.utilisateur_id == u.id)
             .where(u.confirme_le.is_not(None), joignable, *conditions)
             .order_by(ordre)
@@ -179,6 +190,7 @@ class DepotEnvoisSQL:
                     telephone=x.telephone if x.telephone_confirme_le else None,
                     seuil=x.seuil,
                     cle_arret=x.cle_arret,
+                    heure_bip=x.heure_bip,
                 )
                 for x in connexion.execute(requete)
             ]

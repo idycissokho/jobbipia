@@ -3,7 +3,9 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 
-import { Icone } from "./Icones";
+import { ONGLETS } from "@/lib/onglets";
+
+import { Picto } from "./aida/Picto";
 import styles from "./MenuBas.module.css";
 
 /** Le menu du téléphone. Sur grand écran, celui de l'en-tête le remplace. */
@@ -11,14 +13,13 @@ export function MenuBas() {
   const chemin = usePathname();
   return (
     <nav aria-label="Menu principal" className={styles.menu}>
-      <Link href="/offres" aria-current={chemin.startsWith("/offres") ? "page" : undefined}>
-        <Icone nom="offres" taille={24} />
-        Mes offres
-      </Link>
-      <Link href="/profil" aria-current={chemin === "/profil" ? "page" : undefined}>
-        <Icone nom="profil" taille={24} />
-        Ma mission
-      </Link>
+      {ONGLETS.map((o) => (
+        <Link key={o.chemin} href={o.chemin} aria-current={chemin.startsWith(o.chemin) ? "page" : undefined}>
+          <span className={styles.trait} />
+          <Picto nom={o.picto} taille={22} />
+          {o.nom}
+        </Link>
+      ))}
     </nav>
   );
 }

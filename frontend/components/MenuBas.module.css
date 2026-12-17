@@ -17,15 +17,26 @@
   align-items: center;
   justify-content: center;
   gap: 4px;
-  min-height: 64px;
-  font-size: 13px;
+  min-height: 56px;
+  font-size: 12px;
   font-weight: 500;
   color: var(--texte-3);
   text-decoration: none;
 }
 
+.trait {
+  width: 28px;
+  height: 3px;
+  border-radius: 2px;
+}
+
 .menu a[aria-current="page"] {
-  color: var(--bronze-texte);
+  color: var(--brun);
+  font-weight: 600;
+}
+
+.menu a[aria-current="page"] .trait {
+  background: var(--or);
 }
 
 @media (min-width: 701px) {

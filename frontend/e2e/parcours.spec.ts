@@ -37,7 +37,7 @@ test("le lien du mail ouvre le compte et fait vérifier le profil une fois", asy
     actifs: true,
   });
   await page.goto("/connexion");
-  await expect(page).toHaveURL(/\/offres$/);
+  await expect(page).toHaveURL(/\/mission$/);
 });
 
 test("changer de numéro ou de canal ne perd rien et ne trompe pas", async ({ page }) => {
