@@ -80,6 +80,9 @@ class DepotComptesSQL:
                     partout=mission.partout,
                     contrats=list(mission.contrats),
                     annees=mission.annees,
+                    diplome=mission.diplome,
+                    seuil=mission.seuil,
+                    heure_bip=mission.heure_bip,
                     canal="whatsapp",
                 )
             )

@@ -10,6 +10,7 @@ from jobbip.domaine.ports import (
     DepotContacts,
     DepotEnvois,
     DepotExpressions,
+    DepotExpressionsLues,
     DepotIndisponible,
     DepotOffres,
     DepotPassages,
@@ -40,6 +41,10 @@ def ouvrir_offres() -> DepotOffres:
 
 
 def ouvrir_expressions() -> DepotExpressions:
+    return DepotExpressionsSQL(_moteur())
+
+
+def ouvrir_expressions_lues() -> DepotExpressionsLues:
     return DepotExpressionsSQL(_moteur())
 
 

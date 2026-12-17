@@ -11,6 +11,7 @@ from jobbip.comptes import Comptes
 from jobbip.config import Configuration
 from jobbip.domaine.passages import Passage
 from jobbip.domaine.ports import DepotContacts, DepotPassages, DepotProfils, DepotSignalements, Messagerie
+from jobbip.metiers import Metiers
 from jobbip.recherche import Recherche
 
 
@@ -34,6 +35,7 @@ class Services:
     bipeur: Bipeur
     passages: DepotPassages = field(default_factory=AucunPassage)
     messagerie: Messagerie | None = None  # None : WhatsApp n'est pas configuré, on ne répond pas
+    metiers: Metiers = field(default_factory=lambda: Metiers(None))  # sans base : le dictionnaire du code
 
 
 def _services(requete: Request) -> Services:
@@ -72,6 +74,11 @@ def limiter(requete: Request) -> None:
 def limiter_les_recherches(requete: Request) -> None:
     """Un compteur à part : chercher avec Aïda ne prend rien sur l'inscription et la connexion."""
     _par_adresse(requete, requete.app.state.limite_recherche)
+
+
+def limiter_les_metiers(requete: Request) -> None:
+    """Un compteur à part : la saisie du métier demande des propositions à chaque pause de la frappe."""
+    _par_adresse(requete, requete.app.state.limite_metiers)
 
 
 class Cookie:

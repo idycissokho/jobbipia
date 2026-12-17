@@ -89,6 +89,22 @@ def test_un_utilisateur_est_joignable_et_son_mail_unique(base: Engine) -> None:
         c.execute(text(UTILISATEUR), {"email": "A@Exemple.sn"})
 
 
+def test_le_bip_ne_part_qu_a_une_heure_proposee(base: Engine) -> None:
+    with base.begin() as c:
+        c.execute(text(UTILISATEUR), {"email": "a@exemple.sn"})
+        identifiant = c.scalar(text("SELECT id FROM utilisateurs"))
+        c.execute(
+            text(
+                "INSERT INTO profils (utilisateur_id, metiers, contrats, canal, partout)"
+                " VALUES (:u, '{rh}', '{cdi}', 'email', true)"
+            ),
+            {"u": identifiant},
+        )
+        assert c.scalar(text("SELECT heure_bip FROM profils")) == 7
+    with pytest.raises(IntegrityError, match="ck_profils_heure_bip"), base.begin() as c:
+        c.execute(text("UPDATE profils SET heure_bip = 9"))
+
+
 def test_supprimer_un_utilisateur_efface_ses_donnees(base: Engine) -> None:
     with base.begin() as c:
         c.execute(text(UTILISATEUR), {"email": "a@exemple.sn"})

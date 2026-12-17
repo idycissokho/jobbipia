@@ -12,6 +12,8 @@ RESERVES_AUX_DEBUTANTS = {"stage", "alternance"}
 ANNEES_EXPERIMENTE = 2
 LIENS_PAR_HEURE = 3  # mails envoyés à une même adresse
 JOURS_POUR_CONFIRMER = 7
+HEURES_BIP = (7, 10, 13, 18)  # heure de Dakar ; une autre valeur est refusée par la base
+HEURE_BIP_AU_DEPART = 7
 
 
 class LienInvalide(Exception):
@@ -41,22 +43,22 @@ class Inscription:
 
 @dataclass(frozen=True)
 class Mission:
-    """Ce qu'Aïda a demandé, et le numéro où prévenir : le compte se crée sans adresse mail (ADR 0006)."""
+    """Profil et mission choisis par étapes, et le numéro où prévenir : le compte se crée sans mail (ADR 0006, 0007)."""
 
     prenom: str
     telephone: str  # format E.164, à confirmer par la personne
     metiers: tuple[str, ...]
     ville: str | None  # None : tout le Sénégal
     annees: int
+    diplome: int | None
+    contrats: tuple[str, ...]
+    seuil: int
+    heure_bip: int
     consentement_le: datetime
 
     @property
     def partout(self) -> bool:
         return self.ville is None
-
-    @property
-    def contrats(self) -> tuple[str, ...]:
-        return contrats_au_depart(self.annees)
 
 
 def contrats_au_depart(annees: int) -> tuple[str, ...]:
@@ -80,6 +82,7 @@ class Criteres:
     annees: int
     diplome: int | None
     seuil: int  # score à partir duquel on la bipe
+    heure_bip: int = HEURE_BIP_AU_DEPART  # parmi HEURES_BIP
 
 
 @dataclass(frozen=True)

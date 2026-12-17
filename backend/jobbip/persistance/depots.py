@@ -98,6 +98,12 @@ class DepotExpressionsSQL:
             # l'ordre du code est gardé : il décide du métier principal quand deux expressions ont la même longueur
             return {**code, **{x.expression: x.metier for x in connexion.execute(ajoutees)}}
 
+    def validees(self) -> dict[str, str]:
+        e = EXPRESSIONS.c
+        requete = select(e.expression, e.metier).where(e.validee == true(), e.origine != "code").order_by(e.id)
+        with pannes_traduites(), self._moteur.connect() as connexion:
+            return {x.expression: x.metier for x in connexion.execute(requete)}
+
     def ajouter(self, expression: str, metier: str) -> None:
         """Une proposition de Groq peut être validée ainsi ; une expression déjà en service est refusée."""
         ajout = insert(EXPRESSIONS).values(expression=expression, metier=metier, origine="manuel", validee=True)
