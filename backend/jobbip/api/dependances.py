@@ -20,6 +20,7 @@ from jobbip.domaine.ports import (
     DepotSignalements,
     Messagerie,
 )
+from jobbip.lecture_cv import CVs, LectureCV
 from jobbip.metiers import Metiers
 from jobbip.recherche import Recherche
 
@@ -56,6 +57,8 @@ class Services:
     messagerie: Messagerie | None = None  # None : WhatsApp n'est pas configuré, on ne répond pas
     metiers: Metiers = field(default_factory=lambda: Metiers(None))  # sans base : le dictionnaire du code
     relances: DepotRelances = field(default_factory=AucuneRelance)
+    lecture_cv: LectureCV | None = None  # None : Gemini n'est pas configuré, la personne remplit elle-même
+    cvs: CVs | None = None  # None : pas de clé pour chiffrer, aucun fichier n'est gardé
 
 
 def _services(requete: Request) -> Services:
@@ -99,6 +102,11 @@ def limiter_les_recherches(requete: Request) -> None:
 def limiter_les_metiers(requete: Request) -> None:
     """Un compteur à part : la saisie du métier demande des propositions à chaque pause de la frappe."""
     _par_adresse(requete, requete.app.state.limite_metiers)
+
+
+def limiter_les_cv(requete: Request) -> None:
+    """Un compteur à part : chaque lecture prend sur le quota gratuit de Gemini."""
+    _par_adresse(requete, requete.app.state.limite_cv)
 
 
 class Cookie:

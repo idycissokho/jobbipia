@@ -11,6 +11,7 @@ from sqlalchemy import (
     ForeignKey,
     Identity,
     Index,
+    LargeBinary,
     MetaData,
     SmallInteger,
     Text,
@@ -155,6 +156,18 @@ class RelanceTable(Base):
     utilisateur_id: Mapped[int] = mapped_column(BigInteger, ForeignKey("utilisateurs.id", ondelete="CASCADE"))
     jour: Mapped[date]
     faite_le: Mapped[datetime]
+
+
+class CvTable(Base):
+    """Le fichier du CV, chiffré par l'application (F29) : la base ne voit jamais le PDF en clair."""
+
+    __tablename__ = "cvs"
+
+    utilisateur_id: Mapped[int] = mapped_column(
+        BigInteger, ForeignKey("utilisateurs.id", ondelete="CASCADE"), primary_key=True
+    )
+    chiffre: Mapped[bytes] = mapped_column(LargeBinary)
+    garde_le: Mapped[datetime]
 
 
 class EnvoiTable(Base):

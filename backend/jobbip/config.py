@@ -8,6 +8,8 @@ from pathlib import Path
 from pydantic import Field, HttpUrl, SecretStr, ValidationError, field_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
+from jobbip.cv.coffre import cle_valable
+
 FICHIER_ENV = Path(__file__).parents[2] / ".env"
 CETTE_MACHINE = {"localhost", "127.0.0.1"}
 
@@ -30,6 +32,15 @@ class AccesWhatsApp:
 
     def verification_valable(self, recu: str) -> bool:
         return hmac.compare_digest(recu.encode(), self.verification.get_secret_value().encode())
+
+
+@dataclass(frozen=True, slots=True)
+class AccesCV:
+    """Ce qu'il faut pour lire un CV (F29) : la clé Gemini et la clé qui chiffre les fichiers."""
+
+    gemini: SecretStr
+    modele: str
+    cle: SecretStr
 
 
 class Configuration(BaseSettings):
@@ -62,6 +73,16 @@ class Configuration(BaseSettings):
     whatsapp_numero: str | None = Field(default=None, pattern=r"^\d{8,15}$")  # avec l'indicatif, sans « + »
     whatsapp_modele: str = "bip_offre"
     whatsapp_version: str = Field(default="v26.0", pattern=r"^v\d+\.\d+$")
+    gemini_api_key: SecretStr | None = None  # facultatif : sans elle, la personne remplit son profil elle-même
+    gemini_modele: str = Field(default="gemini-2.5-flash", pattern=r"^[a-z0-9.\-]{3,60}$")
+    cv_cle: SecretStr | None = None  # 32 octets en base64 : chiffre les fichiers des CV gardés
+
+    @field_validator("cv_cle")
+    @classmethod
+    def _cle_du_cv(cls, valeur: SecretStr | None) -> SecretStr | None:
+        if valeur is not None and not cle_valable(valeur.get_secret_value()):
+            raise ValueError("doit faire 32 octets en base64 (voir jobbip/cv/coffre.py)")
+        return valeur
 
     @field_validator("database_url")
     @classmethod
@@ -96,6 +117,13 @@ class Configuration(BaseSettings):
             self.whatsapp_modele,
             self.whatsapp_version,
         )
+
+    @property
+    def cv(self) -> AccesCV | None:
+        """None tant que la clé Gemini et la clé des fichiers ne sont pas toutes les deux là."""
+        if self.gemini_api_key is None or self.cv_cle is None:
+            return None
+        return AccesCV(self.gemini_api_key, self.gemini_modele, self.cv_cle)
 
     @property
     def en_local(self) -> bool:

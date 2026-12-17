@@ -17,6 +17,7 @@ from jobbip.api.routes.activite import routes as routes_activite
 from jobbip.api.routes.bips import WEBHOOK
 from jobbip.api.routes.bips import routes as routes_bips
 from jobbip.api.routes.comptes import routes as routes_comptes
+from jobbip.api.routes.cv import routes as routes_cv
 from jobbip.api.routes.ma_mission import routes as routes_ma_mission
 from jobbip.api.routes.metiers import routes as routes_metiers
 from jobbip.api.routes.mission import routes as routes_mission
@@ -25,12 +26,15 @@ from jobbip.api.routes.profil import routes as routes_profil
 from jobbip.api.routes.recherche import routes as routes_recherche
 from jobbip.api.schemas import MESSAGE_PAR_DEFAUT, MESSAGES, ErreursSortie, MessageSortie
 from jobbip.config import Configuration
+from jobbip.domaine.cv import TAILLE_MAX
 from jobbip.domaine.ports import DepotIndisponible
 
 Suite = Callable[[Request], Awaitable[Response]]
 
 CORPS_MAX = 16_000  # octets
 CORPS_MAX_WHATSAPP = 3_000_000  # Meta regroupe ses messages
+CORPS_MAX_CV = TAILLE_MAX + 1  # un octet de plus : la route dit elle-même « trop lourd »
+CHEMINS_CV = {"/cv", "/cv/lire"}
 LECTURES = {"GET", "HEAD", "OPTIONS"}
 DOCUMENTATION = "/docs"
 # Au Sénégal, beaucoup de téléphones partagent la même adresse IP : la limite reste large.
@@ -38,6 +42,7 @@ DEMANDES, FENETRE = 30, 600  # par adresse, en secondes
 ENVOIS = 5  # offres qu'une personne peut se faire envoyer par heure
 RECHERCHES = 20  # par adresse et par FENETRE : Aïda, sans compte
 PROPOSITIONS_METIER = 150  # par adresse et par FENETRE : une demande à chaque pause de la frappe
+LECTURES_CV = 10  # par adresse et par FENETRE : chaque lecture prend sur le quota gratuit de Gemini
 
 journal = logging.getLogger(__name__)
 
@@ -49,7 +54,8 @@ def _refus(statut: int, message: str, en_tetes: dict[str, str] | None = None) ->
 def _corps_refuse(requete: Request) -> JSONResponse | None:
     if "transfer-encoding" in requete.headers:
         return _refus(411, "Taille du message inconnue.")
-    maximum = CORPS_MAX_WHATSAPP if requete.url.path == WEBHOOK else CORPS_MAX
+    chemin = requete.url.path
+    maximum = CORPS_MAX_WHATSAPP if chemin == WEBHOOK else CORPS_MAX_CV if chemin in CHEMINS_CV else CORPS_MAX
     if int(requete.headers.get("content-length") or 0) > maximum:
         return _refus(413, "Message trop lourd.")
     return None
@@ -110,6 +116,7 @@ def creer_application(
     limite: LimiteDebit | None = None,
     limite_recherche: LimiteDebit | None = None,
     limite_metiers: LimiteDebit | None = None,
+    limite_cv: LimiteDebit | None = None,
 ) -> FastAPI:
     application = FastAPI(
         title="JobBip IA",
@@ -124,6 +131,7 @@ def creer_application(
     application.state.limite_envois = LimiteDebit(ENVOIS, 3600)
     application.state.limite_recherche = limite_recherche or LimiteDebit(RECHERCHES, FENETRE)
     application.state.limite_metiers = limite_metiers or LimiteDebit(PROPOSITIONS_METIER, FENETRE)
+    application.state.limite_cv = limite_cv or LimiteDebit(LECTURES_CV, FENETRE)
     application.state.cookie = Cookie(config)
     application.state.activite = DernierPassage()
     _proteger(application, config)
@@ -142,6 +150,7 @@ def creer_application(
         routes_offres,
         routes_recherche,
         routes_metiers,
+        routes_cv,
         routes_ma_mission,
         routes_activite,
         routes_bips,

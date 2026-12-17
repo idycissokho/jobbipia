@@ -61,7 +61,7 @@ def offre(numero: int, **change: Any) -> OffreVerifiee:
 
 
 class Appli:
-    def __init__(self, base: Engine) -> None:
+    def __init__(self, base: Engine, **en_plus: Any) -> None:
         self.base = base
         self.courrier = FauxCourrier()
         self.whatsapp, self.email = FauxCanal(), FauxCanal()
@@ -78,6 +78,7 @@ class Appli:
                 {"whatsapp": self.whatsapp, "email": self.email},
             ),
             relances=DepotRelancesSQL(base),
+            **en_plus,
         )
         config = Configuration(_env_file=None, database_url="postgresql://x@localhost/x", url_site=SITE)
         self.application = creer_application(config, services)
@@ -127,7 +128,7 @@ def test_sans_connexion_rien_n_est_visible(appli: Appli, methode: str, chemin: s
 
 
 def test_voir_son_profil(appli: Appli) -> None:
-    attendu = {**PROFIL, "email": "awa@exemple.sn", "contrats": ["cdi", "cdd", "freelance", "interim"]}
+    attendu = {**PROFIL, "email": "awa@exemple.sn", "contrats": ["cdi", "cdd", "freelance", "interim"], "cv": False}
     assert appli.connecter().get("/profil").json() == attendu
 
 
@@ -145,7 +146,7 @@ def test_modifier_son_profil(appli: Appli) -> None:
     }
     reponse = awa.put("/profil", json=nouveau)
     assert reponse.status_code == 200
-    assert reponse.json() == {**nouveau, "email": "awa@exemple.sn", "contrats": ["stage", "cdi"]}
+    assert reponse.json() == {**nouveau, "email": "awa@exemple.sn", "contrats": ["stage", "cdi"], "cv": False}
     assert awa.get("/profil").json() == reponse.json()
 
 
