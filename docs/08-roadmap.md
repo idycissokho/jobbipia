@@ -170,7 +170,7 @@ Fait : `POST /mission` (`api/routes/mission.py`, `Comptes.creer_mission`, `Depot
 
 ---
 
-## Phase 8. L'application en étapes (ADR 0007, proposée)
+## Phase 8. L'application en étapes (ADR 0007, acceptée)
 Demandée par Idy le 16/12/2026 : plus de discussion, la personne reste dans l'application. 🔒 Attend la validation de l'ADR 0007 et de la maquette.
 
 ### [x] F26. Maquette des étapes
@@ -182,8 +182,8 @@ Demandée par Idy le 16/12/2026 : plus de discussion, la personne reste dans l'a
 ### [x] F28. Ma mission et « Relancer Aïda »
 - **Critères** : une relance par 24 h et par personne, imposée par la base (test du double clic et de deux onglets) ; la relance refait le tri sur les dernières offres sans lire les sites ; le bip part à l'heure choisie, toujours un par jour au plus.
 
-### [ ] F29. Lire le CV avec l'IA 🔒 (modèle, conservation du fichier, images)
+### [x] F29. Lire le CV avec l'IA (Gemini gratuit, fichier gardé chiffré, PDF tapés seulement)
 - **Critères** : anonymisation sur le serveur avant tout envoi, testée sur des CV d'exemple (le test échoue si un nom, un numéro, un mail, une adresse ou une date de naissance part) ; réponse validée par un schéma strict ; l'écran « Voici ce qu'Aïda a compris » est obligatoire ; conseils sur le CV affichés ; modèle en panne : la saisie à la main reste possible ; `/security-review`.
 
 ## Hors v1 (ne pas coder sans décision d'Idy)
-Lecture de CV, préparation et envoi de candidatures, suivi des candidatures, application mobile native, paiement, tableau de bord recruteur. Ces écrans existent dans la maquette mais ne font pas partie de la première version.
+Préparation et envoi de candidatures, suivi des candidatures, application mobile native, paiement, tableau de bord recruteur. Ces écrans existent dans la maquette mais ne font pas partie de la première version.

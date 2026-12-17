@@ -15,6 +15,9 @@ VARIABLES = (
     "URL_SITE",
     "SMTP_HOTE",
     "SMTP_PORT",
+    "GEMINI_API_KEY",
+    "GEMINI_MODELE",
+    "CV_CLE",
 )
 
 
@@ -102,3 +105,29 @@ def test_le_mot_de_passe_smtp_est_masque(tmp_path: Path) -> None:
     config = lire_configuration(fichier_env(tmp_path, f"DATABASE_URL={URL}", "SMTP_MOT_DE_PASSE=smtp-fictif"))
     assert "smtp-fictif" not in repr(config)
     assert (config.smtp_hote, config.smtp_port) == ("127.0.0.1", 1025)
+
+
+CLE_CV = "q83vEjRWeJq83vEjRWeJq83vEjRWeJq83vEjRWeJq80="
+
+
+def test_lire_un_cv_est_facultatif(tmp_path: Path) -> None:
+    config = lire_configuration(fichier_env(tmp_path, f"DATABASE_URL={URL}"))
+    assert config.cv is None
+
+
+def test_lire_un_cv_demande_les_deux_cles(tmp_path: Path) -> None:
+    seule = lire_configuration(fichier_env(tmp_path, f"DATABASE_URL={URL}", "GEMINI_API_KEY=cle-fictive"))
+    assert seule.cv is None
+    config = lire_configuration(
+        fichier_env(tmp_path, f"DATABASE_URL={URL}", "GEMINI_API_KEY=cle-fictive", f"CV_CLE={CLE_CV}")
+    )
+    assert config.cv is not None
+    assert config.cv.modele == config.gemini_modele
+    assert "cle-fictive" not in repr(config) and CLE_CV not in repr(config)
+
+
+def test_une_cle_du_cv_refusee_est_nommee_sans_etre_affichee(tmp_path: Path) -> None:
+    with pytest.raises(ConfigurationInvalide) as erreur:
+        lire_configuration(fichier_env(tmp_path, f"DATABASE_URL={URL}", "CV_CLE=trop-courte-pour-servir"))
+    assert "CV_CLE" in str(erreur.value)
+    assert "trop-courte-pour-servir" not in str(erreur.value)

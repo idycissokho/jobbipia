@@ -23,6 +23,7 @@ from jobbip.domaine.contacts import Canal, Reglages, numero_senegalais
 from jobbip.domaine.metiers import LONGUEUR_MAX, Reconnaissance
 from jobbip.domaine.passages import BilanSite, Passage
 from jobbip.domaine.villes import VILLES
+from jobbip.lecture_cv import LectureFaite
 from jobbip.ma_mission import Tableau
 from jobbip.matching import METIERS
 from jobbip.recherche import OffreTrouvee, Page
@@ -206,11 +207,13 @@ class ProfilSortie(BaseModel):
     diplome: str | None
     seuil: int
     heure_bip: int
+    cv: bool = Field(default=False, description="Vrai si son CV est gardé (chiffré) : le télécharger ou le supprimer")
 
     @classmethod
-    def depuis(cls, compte: Compte) -> Self:
+    def depuis(cls, compte: Compte, cv: bool = False) -> Self:
         c = compte.criteres
         return cls(
+            cv=cv,
             prenom=c.prenom,
             email=compte.email,
             metier=c.metiers[0],
@@ -431,4 +434,37 @@ class TableauSortie(BaseModel):
             nouvelles=t.nouvelles,
             relance_possible=t.relance_possible,
             offres=[OffreSortie.depuis(o, t.jour) for o in t.offres],
+        )
+
+
+class LectureDisponibleSortie(BaseModel):
+    disponible: bool = Field(description="Faux : Gemini ou la clé des fichiers manque ; remplir à la main")
+
+
+class LectureSortie(BaseModel):
+    """Ce qu'Aïda a compris du CV : rien n'est gardé, la personne corrige avant de continuer."""
+
+    envoye: str = Field(description="Le texte exact parti vers l'IA, déjà anonymisé")
+    metier_texte: str = Field(description="Le métier avec les mots du CV")
+    metier: str | None = Field(description="Reconnu par le dictionnaire ; null : choisir parmi les propositions")
+    propositions: list[PropositionSortie]
+    annees_experience: int
+    diplome: str | None = Field(description="null : le CV ne le dit pas")
+    competences: list[str]
+    langues: list[str]
+    conseils: list[str] = Field(description="3 au plus")
+
+    @classmethod
+    def depuis(cls, lu: LectureFaite) -> Self:
+        p, r = lu.profil, lu.reconnaissance
+        return cls(
+            envoye=lu.envoye,
+            metier_texte=p.metier,
+            metier=r.metier,
+            propositions=[PropositionSortie(expression=x.expression, metier=x.metier) for x in r.propositions],
+            annees_experience=p.annees,
+            diplome=p.diplome,
+            competences=list(p.competences),
+            langues=list(p.langues),
+            conseils=list(p.conseils),
         )

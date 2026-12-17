@@ -2,13 +2,15 @@
  * Profil, Mission, Compte (ADR 0007, maquette `design/maquettes/etapes/`).
  * Rien n'est gardé avant l'accord : ce brouillon vit seulement dans la page, jamais dans le téléphone.
  */
-import type { Mission } from "./api.ts";
-import { type Contrat, type Metier, type Ville } from "./choix.ts";
+import type { Lecture, Mission } from "./api.ts";
+import { type Contrat, type Metier, METIERS, type Ville } from "./choix.ts";
 import { type Erreurs, MESSAGES, numeroValable } from "./inscription.ts";
 
 export type Etape = "profil" | "mission" | "compte" | "code";
 export type Diplome = NonNullable<Mission["diplome"]>;
 export type Heure = Mission["heure_bip"];
+/** Les écrans du profil : le choix (CV ou à la main), la saisie, la lecture du CV, ce qu'Aïda a compris. */
+export type Ecran = "choix" | "saisie" | "lecture" | "compris";
 
 export interface Brouillon {
   etape: Etape;
@@ -27,6 +29,14 @@ export interface Brouillon {
   prenom: string;
   telephone: string;
   accord: boolean;
+  /** Vrai si Aïda peut lire un CV (API configurée). */
+  cvPossible: boolean;
+  ecran: Ecran;
+  /** Accord pour que le parcours anonymisé parte vers Gemini. */
+  accordCv: boolean;
+  /** Le fichier, gardé dans la page jusqu'à la création du compte, puis envoyé chiffré. */
+  cv: Blob | null;
+  lecture: Lecture | null;
 }
 
 /** Le bas de chaque tranche : on ne prête jamais plus d'expérience que la personne n'en a. */
@@ -70,6 +80,11 @@ export const DEBUT: Brouillon = {
   prenom: "",
   telephone: "",
   accord: false,
+  cvPossible: false,
+  ecran: "saisie",
+  accordCv: false,
+  cv: null,
+  lecture: null,
 };
 
 // Le même motif que l'API : le prénom est recopié dans un message, il ne doit pas y glisser un lien.
@@ -102,9 +117,20 @@ export function suivante(b: Brouillon): Brouillon {
   return { ...b, etape: ORDRE[Math.min(i + 1, ORDRE.length - 1)] ?? b.etape };
 }
 
+/** Le fichier et sa lecture oubliés : un profil rempli à la main ne garde jamais un CV choisi avant. */
+const SANS_CV = { cv: null, lecture: null } as const;
+
+/** « Remplir moi-même » : la saisie, sans le CV lu avant. */
+export const remplirSoiMeme = (b: Brouillon): Brouillon => ({ ...b, ...SANS_CV, ecran: "saisie" });
+
+/** L'accord retiré : le fichier lu avec cet accord est oublié aussi. */
+export const sansAccord = (b: Brouillon): Brouillon => ({ ...b, ...SANS_CV, accordCv: false });
+
 /** L'étape d'avant ; une fois le compte créé, on ne revient plus au formulaire. */
 export function precedente(b: Brouillon): Brouillon {
   if (b.etape === "code") return b;
+  if (b.etape === "profil" && b.cvPossible && b.ecran !== "choix")
+    return { ...b, ...SANS_CV, ecran: "choix" };
   const i = ORDRE.indexOf(b.etape);
   return { ...b, etape: ORDRE[Math.max(i - 1, 0)] ?? b.etape };
 }
@@ -172,4 +198,44 @@ export function codeDuLien(lien: string): string | null {
   } catch {
     return null;
   }
+}
+
+/** Le bas de la tranche où tombent ces années : on ne prête jamais plus d'expérience que le CV. */
+export function tranche(annees: number): number {
+  return [...TRANCHES].reverse().find((t) => annees >= t.annees)?.annees ?? 0;
+}
+
+const RANG: Record<string, number> = {
+  aucun: -2,
+  bfem: -1,
+  bac: 0,
+  "bac+1": 1,
+  "bac+2": 2,
+  "bac+3": 3,
+  "bac+4": 4,
+  "bac+5": 5,
+  "bac+8": 8,
+};
+
+/** Le diplôme proposé à l'écran qui ne dépasse pas celui du CV (bac+4 : Licence, jamais Master). */
+export function diplomeSimple(code: string | null): Diplome | null {
+  const rang = code === null ? undefined : RANG[code];
+  if (rang === undefined) return null;
+  const proposes = DIPLOMES_SIMPLES.filter((d) => (RANG[d.code] ?? Infinity) <= rang);
+  return proposes.at(-1)?.code ?? null;
+}
+
+/** Ce qu'Aïda a compris remplit le profil ; la ville n'est jamais devinée (l'adresse est retirée avant). */
+export function apresLecture(b: Brouillon, lu: Lecture, cv: Blob): Brouillon {
+  const annees = tranche(lu.annees_experience);
+  return {
+    ...b,
+    ...avecExperience(b, annees),
+    metierTexte: lu.metier_texte,
+    metier: lu.metier !== null && Object.hasOwn(METIERS, lu.metier) ? (lu.metier as Metier) : null,
+    diplome: diplomeSimple(lu.diplome),
+    ecran: "compris",
+    cv,
+    lecture: lu,
+  };
 }

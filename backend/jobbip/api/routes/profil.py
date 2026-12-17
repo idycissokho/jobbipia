@@ -16,7 +16,7 @@ def voir_mon_profil(moi: UtilisateurConnecte, services: LesServices) -> ProfilSo
     compte = services.profils.lire(moi)
     if compte is None:  # supprimé entre-temps, dans un autre onglet
         raise HTTPException(401, "Connecte-toi pour continuer.")
-    return ProfilSortie.depuis(compte)
+    return ProfilSortie.depuis(compte, cv=services.cvs is not None and services.cvs.existe(moi))
 
 
 @routes.put("/profil")

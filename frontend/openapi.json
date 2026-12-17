@@ -756,6 +756,216 @@
         }
       }
     },
+    "/cv/lecture": {
+      "get": {
+        "tags": [
+          "cv"
+        ],
+        "summary": "Lecture Disponible",
+        "operationId": "lecture_disponible_cv_lecture_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LectureDisponibleSortie"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Unprocessable Entity",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErreursSortie"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MessageSortie"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/cv/lire": {
+      "post": {
+        "tags": [
+          "cv"
+        ],
+        "summary": "Lire Un Cv",
+        "description": "Ce qu'Aïda a compris du CV. Seul le parcours anonymisé part vers l'IA ; rien n'est gardé.",
+        "operationId": "lire_un_cv_cv_lire_post",
+        "requestBody": {
+          "content": {
+            "application/pdf": {
+              "schema": {
+                "type": "string",
+                "format": "binary"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LectureSortie"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Unprocessable Entity",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErreursSortie"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MessageSortie"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/cv": {
+      "get": {
+        "tags": [
+          "cv"
+        ],
+        "summary": "Telecharger Mon Cv",
+        "operationId": "telecharger_mon_cv_cv_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/pdf": {}
+            }
+          },
+          "422": {
+            "description": "Unprocessable Entity",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErreursSortie"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MessageSortie"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found"
+          }
+        }
+      },
+      "put": {
+        "tags": [
+          "cv"
+        ],
+        "summary": "Garder Mon Cv",
+        "description": "Garde le fichier, chiffré, à la place de l'ancien.",
+        "operationId": "garder_mon_cv_cv_put",
+        "requestBody": {
+          "content": {
+            "application/pdf": {
+              "schema": {
+                "type": "string",
+                "format": "binary"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "description": "Unprocessable Entity",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErreursSortie"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MessageSortie"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "cv"
+        ],
+        "summary": "Supprimer Mon Cv",
+        "operationId": "supprimer_mon_cv_cv_delete",
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "description": "Unprocessable Entity",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErreursSortie"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MessageSortie"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/ma-mission": {
       "get": {
         "tags": [
@@ -1293,6 +1503,105 @@
           "consentement"
         ],
         "title": "InscriptionEntree"
+      },
+      "LectureDisponibleSortie": {
+        "properties": {
+          "disponible": {
+            "type": "boolean",
+            "title": "Disponible",
+            "description": "Faux : Gemini ou la clé des fichiers manque ; remplir à la main"
+          }
+        },
+        "type": "object",
+        "required": [
+          "disponible"
+        ],
+        "title": "LectureDisponibleSortie"
+      },
+      "LectureSortie": {
+        "properties": {
+          "envoye": {
+            "type": "string",
+            "title": "Envoye",
+            "description": "Le texte exact parti vers l'IA, déjà anonymisé"
+          },
+          "metier_texte": {
+            "type": "string",
+            "title": "Metier Texte",
+            "description": "Le métier avec les mots du CV"
+          },
+          "metier": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Metier",
+            "description": "Reconnu par le dictionnaire ; null : choisir parmi les propositions"
+          },
+          "propositions": {
+            "items": {
+              "$ref": "#/components/schemas/PropositionSortie"
+            },
+            "type": "array",
+            "title": "Propositions"
+          },
+          "annees_experience": {
+            "type": "integer",
+            "title": "Annees Experience"
+          },
+          "diplome": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Diplome",
+            "description": "null : le CV ne le dit pas"
+          },
+          "competences": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Competences"
+          },
+          "langues": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Langues"
+          },
+          "conseils": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Conseils",
+            "description": "3 au plus"
+          }
+        },
+        "type": "object",
+        "required": [
+          "envoye",
+          "metier_texte",
+          "metier",
+          "propositions",
+          "annees_experience",
+          "diplome",
+          "competences",
+          "langues",
+          "conseils"
+        ],
+        "title": "LectureSortie",
+        "description": "Ce qu'Aïda a compris du CV : rien n'est gardé, la personne corrige avant de continuer."
       },
       "LienEntree": {
         "properties": {
@@ -1920,6 +2229,12 @@
           "heure_bip": {
             "type": "integer",
             "title": "Heure Bip"
+          },
+          "cv": {
+            "type": "boolean",
+            "title": "Cv",
+            "description": "Vrai si son CV est gardé (chiffré) : le télécharger ou le supprimer",
+            "default": false
           }
         },
         "type": "object",

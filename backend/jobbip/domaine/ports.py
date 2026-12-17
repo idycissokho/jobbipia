@@ -9,6 +9,7 @@ from jobbip.domaine.annonces import Annonce, Fiche
 from jobbip.domaine.bips import Bip, Destinataire
 from jobbip.domaine.comptes import Compte, Criteres, Inscription, Message, Mission, NouveauLien, NouvelleSession
 from jobbip.domaine.contacts import Canal, DejaRelie, NumeroConfirme, Reglages
+from jobbip.domaine.cv import ProfilLu
 from jobbip.domaine.offres import Bilan, OffreActive, OffreSignalee, OffreVerifiee
 from jobbip.domaine.passages import Passage
 
@@ -242,3 +243,21 @@ class Courrier(Protocol):
     def envoyer(self, message: Message) -> None:
         """Lève `EnvoiImpossible` si rien n'est parti, `EnvoiIncertain` si on ne le sait pas."""
         ...
+
+
+class LecteurCV(Protocol):
+    def lire(self, parcours: str) -> ProfilLu:
+        """`parcours` est déjà anonymisé ; lève LectureIndisponible si l'IA ne peut pas répondre."""
+        ...
+
+
+class DepotCVs(Protocol):
+    """Le fichier du CV, déjà chiffré : le dépôt ne voit jamais le PDF en clair."""
+
+    def garder(self, utilisateur: int, chiffre: bytes, le: datetime) -> None: ...
+
+    def lire(self, utilisateur: int) -> bytes | None: ...
+
+    def supprimer(self, utilisateur: int) -> bool: ...
+
+    def existe(self, utilisateur: int) -> bool: ...

@@ -39,7 +39,7 @@ Cadre : loi sénégalaise n° 2008-12 sur la protection des données à caractè
 
 | Principe | Application |
 |---|---|
-| Minimisation | Ne collecter que prénom, métier(s), ville, contrats, expérience, diplôme, canal et son adresse (e-mail ou numéro). Pas de date de naissance, pas de photo, pas d'adresse postale. Pas de CV en v1. |
+| Minimisation | Ne collecter que prénom, métier(s), ville, contrats, expérience, diplôme, canal et son adresse (e-mail ou numéro). Pas de date de naissance, pas de photo, pas d'adresse postale. Le CV (F29, ADR 0007) : seul le parcours anonymisé part vers Gemini, avec l'accord de la personne ; le fichier est gardé chiffré (AES-GCM, `CV_CLE`) jusqu'à sa suppression ou celle du compte, pour être téléchargé, remplacé ou supprimé ; compétences et langues lues ne sont pas gardées. |
 | Consentement | Case non cochée par défaut : « J'accepte que JobBip IA utilise ces informations pour me chercher des offres. » (texte de la maquette). Date du consentement enregistrée. |
 | Finalité | Les données servent uniquement à chercher et envoyer des offres. Aucune revente, aucune publicité, aucun envoi à un tiers non nécessaire. |
 | **Jamais vers Groq** | Le module Groq ne reçoit que le texte public des annonces. Test automatique qui échoue si un champ de profil apparaît dans une requête vers Groq. |
@@ -52,7 +52,7 @@ Cadre : loi sénégalaise n° 2008-12 sur la protection des données à caractè
 
 - Respecter `robots.txt` (le vérifier automatiquement avant chaque source) et les conditions d'utilisation, notées dans `docs/sources.md`.
 - User-Agent honnête qui identifie JobBip IA, une requête toutes les quelques secondes par site, horaires creux.
-- Ne jamais collecter de CV ni de profil de candidat (Senjob l'interdit dans son robots.txt).
+- Ne jamais collecter sur un site de CV ni de profil de candidat (Senjob l'interdit dans son robots.txt). Seul le CV que la personne importe elle-même est lu (F29).
 - Un site refuse (403, blocage, CGU) : arrêter et demander l'autorisation. **Ne jamais contourner** (pas de changement d'IP, de faux navigateur, de contournement de captcha).
 - Toujours garder et afficher le lien vers l'annonce d'origine.
 

@@ -67,7 +67,13 @@ export async function simuler(page: Page, reponses: Record<string, Reponse>) {
   await page.route("**/api/**", (route) => {
     const demande = route.request();
     const cle = `${demande.method()} ${new URL(demande.url()).pathname.slice(4)}`;
-    demandes.push({ cle, corps: demande.postDataJSON() as unknown });
+    let envoye: unknown;
+    try {
+      envoye = demande.postDataJSON() as unknown;
+    } catch {
+      envoye = { type: demande.headers()["content-type"], taille: demande.postDataBuffer()?.length ?? 0 }; // un PDF
+    }
+    demandes.push({ cle, corps: envoye });
     const { statut = 200, corps } = reponses[cle] ?? { statut: 404, corps: { message: "?" } };
     return corps === undefined
       ? route.fulfill({ status: statut === 200 ? 204 : statut })

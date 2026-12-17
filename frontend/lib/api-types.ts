@@ -234,6 +234,65 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/cv/lecture": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Lecture Disponible */
+        get: operations["lecture_disponible_cv_lecture_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/cv/lire": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Lire Un Cv
+         * @description Ce qu'Aïda a compris du CV. Seul le parcours anonymisé part vers l'IA ; rien n'est gardé.
+         */
+        post: operations["lire_un_cv_cv_lire_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/cv": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Telecharger Mon Cv */
+        get: operations["telecharger_mon_cv_cv_get"];
+        /**
+         * Garder Mon Cv
+         * @description Garde le fichier, chiffré, à la place de l'ancien.
+         */
+        put: operations["garder_mon_cv_cv_put"];
+        post?: never;
+        /** Supprimer Mon Cv */
+        delete: operations["supprimer_mon_cv_cv_delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/ma-mission": {
         parameters: {
             query?: never;
@@ -440,6 +499,53 @@ export interface components {
              * @constant
              */
             consentement: true;
+        };
+        /** LectureDisponibleSortie */
+        LectureDisponibleSortie: {
+            /**
+             * Disponible
+             * @description Faux : Gemini ou la clé des fichiers manque ; remplir à la main
+             */
+            disponible: boolean;
+        };
+        /**
+         * LectureSortie
+         * @description Ce qu'Aïda a compris du CV : rien n'est gardé, la personne corrige avant de continuer.
+         */
+        LectureSortie: {
+            /**
+             * Envoye
+             * @description Le texte exact parti vers l'IA, déjà anonymisé
+             */
+            envoye: string;
+            /**
+             * Metier Texte
+             * @description Le métier avec les mots du CV
+             */
+            metier_texte: string;
+            /**
+             * Metier
+             * @description Reconnu par le dictionnaire ; null : choisir parmi les propositions
+             */
+            metier: string | null;
+            /** Propositions */
+            propositions: components["schemas"]["PropositionSortie"][];
+            /** Annees Experience */
+            annees_experience: number;
+            /**
+             * Diplome
+             * @description null : le CV ne le dit pas
+             */
+            diplome: string | null;
+            /** Competences */
+            competences: string[];
+            /** Langues */
+            langues: string[];
+            /**
+             * Conseils
+             * @description 3 au plus
+             */
+            conseils: string[];
         };
         /** LienEntree */
         LienEntree: {
@@ -665,6 +771,12 @@ export interface components {
             seuil: number;
             /** Heure Bip */
             heure_bip: number;
+            /**
+             * Cv
+             * @description Vrai si son CV est gardé (chiffré) : le télécharger ou le supprimer
+             * @default false
+             */
+            cv?: boolean;
         };
         /** PropositionSortie */
         PropositionSortie: {
@@ -1422,6 +1534,207 @@ export interface operations {
                 content: {
                     "application/json": components["schemas"]["ReconnaissanceSortie"];
                 };
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErreursSortie"];
+                };
+            };
+            /** @description Default Response */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MessageSortie"];
+                };
+            };
+        };
+    };
+    lecture_disponible_cv_lecture_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LectureDisponibleSortie"];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErreursSortie"];
+                };
+            };
+            /** @description Default Response */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MessageSortie"];
+                };
+            };
+        };
+    };
+    lire_un_cv_cv_lire_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/pdf": string;
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LectureSortie"];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErreursSortie"];
+                };
+            };
+            /** @description Default Response */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MessageSortie"];
+                };
+            };
+        };
+    };
+    telecharger_mon_cv_cv_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/pdf": unknown;
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErreursSortie"];
+                };
+            };
+            /** @description Default Response */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MessageSortie"];
+                };
+            };
+        };
+    };
+    garder_mon_cv_cv_put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/pdf": string;
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErreursSortie"];
+                };
+            };
+            /** @description Default Response */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MessageSortie"];
+                };
+            };
+        };
+    };
+    supprimer_mon_cv_cv_delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
             /** @description Unprocessable Entity */
             422: {

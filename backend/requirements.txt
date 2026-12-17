@@ -1,4 +1,7 @@
 alembic==1.20.1
+# Les Mac Intel n'ont plus de paquet tout prêt après la 48 : la 51 (corrigée) partout ailleurs, CI et serveur compris.
+cryptography==51.0.1; sys_platform != "darwin" or platform_machine != "x86_64"
+cryptography==48.0.1; sys_platform == "darwin" and platform_machine == "x86_64"
 email-validator==2.4.0
 fastapi==0.167.0
 httpx==0.29.0
@@ -6,5 +9,6 @@ protego==0.7.0
 psycopg[binary]==3.3.10
 pydantic-settings==2.16.4
 pydantic==2.14.4
+pypdf==7.4.1
 sqlalchemy==2.1.10
 uvicorn==0.56.0

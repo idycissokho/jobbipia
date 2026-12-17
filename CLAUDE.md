@@ -18,7 +18,7 @@ Les offres sont dispersées sur beaucoup de sites. Le système les récupère, l
 - **Coût minimal** : le matching se fait **sans IA**, par dictionnaire de métiers et règles.
 - **Groq gratuit** (pas Grok) seulement pour les annonces que le code ne comprend pas : 5 annonces par requête, 20 requêtes par jour au maximum, arrêt à 80 % du quota lu dans les en-têtes `x-ratelimit-*`, respect de `retry-after` sur un 429. Une annonce déjà lue n'est jamais renvoyée. Si Groq est indisponible, tout continue sans lui. Modèle changeable par configuration.
 - Les expressions trouvées par Groq enrichissent le dictionnaire, pour l'appeler de moins en moins.
-- **Jamais de CV ni de donnée personnelle envoyés à Groq.** Annonces publiques uniquement.
+- **Jamais de donnée qui identifie la personne envoyée à une IA ; le CV ne part qu'anonymisé, avec son accord** (ADR 0007). Groq ne lit que des annonces publiques.
 - Les offres sont collectées **une fois pour tous** ; seul le matching dépend du nombre d'utilisateurs.
 - Bip à partir de **70 %**, un message par jour au maximum. WhatsApp (API officielle Meta) est **l'innovation du projet, ne jamais le retirer** ; le mail prend le relais (ADR 0005).
 - L'utilisateur choisit son métier dans une liste ; un message doit dire le poste, la ville, la date limite, le score et ce qui manque.
@@ -55,11 +55,12 @@ Voir `docs/sources.md`. Respecter robots.txt et les conditions de chaque site, e
 - Fait (F24) : nouvel accueil d'après `Accueil.dc.html` (`app/page.tsx`, `components/aida/`), l'ancien et son formulaire sont retirés. Le flux (`lib/flux.ts`, `Flux.tsx`) lit `GET /activite` : « nouvelles » = lues pendant le passage, « vérifiées » = toutes les annonces gardées ; sans passage, « Exemple » et aucun chiffre. « Pas pour moi » retiré (décision d'Idy). Les boutons mènent à `/aida`.
 - Fait (F25) : `/aida` (`components/aida/Discussion.tsx`, logique pure dans `lib/discussion.ts`) : prénom, métier (6 courants puis « Autre métier »), ville (3 + « Partout » puis « Autre ville »), expérience (bas de la tranche : 0, 1, 3, 6), recherche en direct (flux joué une fois), 3 offres via `POST /recherche` (ni prénom ni contact envoyés), détail dans la page avec « Postuler sur … », accord explicite puis numéro, `POST /mission`, « Ouvrir WhatsApp » avec le code. Rien n'est gardé avant l'accord, même pas dans le téléphone. Une réponse 2xx illisible n'est jamais renvoyée (pas de second compte). Menus : « Mes offres », « Ma mission ».
 - Fait (F26) : maquette des étapes validée par Idy le 17/12/2026 (`design/maquettes/etapes/`).
-- Fait (F27) : `/commencer` (`components/etapes/`, logique pure dans `lib/etapes.ts`) remplace la discussion de F25, supprimée (`/aida` y redirige). Métier écrit avec ses mots : `POST /metiers/reconnaitre` (sans compte, rien gardé ni journalisé, texte dans le corps, limite à part), reconnu par le dictionnaire complété en base (`jobbip/metiers.py`, relu toutes les 10 minutes, hors verrou) ou expressions proches (`domaine/metiers.py`, difflib) ; sinon les 22 domaines. `POST /mission` reçoit diplôme, contrats, seuil et heure du bip ; `profils.heure_bip` parmi 7, 10, 13, 18 (contrainte en base, 7 par défaut). Contrats cochés au départ selon l'expérience, comme `contrats_au_depart()`. Choix du CV caché jusqu'à F29. Carte et détail d'offre gardés (`CarteOffre.tsx`, `lib/offre.ts`) pour Ma mission.
+- Fait (F27) : `/commencer` (`components/etapes/`, logique pure dans `lib/etapes.ts`) remplace la discussion de F25, supprimée (`/aida` y redirige). Métier écrit avec ses mots : `POST /metiers/reconnaitre` (sans compte, rien gardé ni journalisé, texte dans le corps, limite à part), reconnu par le dictionnaire complété en base (`jobbip/metiers.py`, relu toutes les 10 minutes, hors verrou) ou expressions proches (`domaine/metiers.py`, difflib) ; sinon les 22 domaines. `POST /mission` reçoit diplôme, contrats, seuil et heure du bip ; `profils.heure_bip` parmi 7, 10, 13, 18 (contrainte en base, 7 par défaut). Contrats cochés au départ selon l'expérience, comme `contrats_au_depart()`. Choix du CV montré depuis F29 si Gemini est configuré. Carte et détail d'offre gardés (`CarteOffre.tsx`, `lib/offre.ts`) pour Ma mission.
 - Fait (F28) : `/mission` (`components/mission/`, `lib/maMission.ts`) : `GET /ma-mission` (3 meilleures offres, « Nouvelle » si lue aujourd'hui, « pour toi » = au-dessus du seuil) et `POST /relance` (`jobbip/ma_mission.py`) : une relance par jour calendaire, imposée par la table `relances` (contrainte unique), 429 jusqu'à minuit ; elle trie d'abord et n'est notée qu'ensuite, et ne lit jamais un site. Le bipeur n'envoie qu'après `heure_bip` ; `python -m jobbip.bipeur` envoie les bips sans collecte, à lancer à 10 h, 13 h et 18 h (`docs/mise-en-ligne.md`). Menu à trois onglets (`lib/onglets.ts`) ; la connexion mène à `/mission`.
-- **Chantier en cours (17/12/2026) : l'application en étapes, F29** (ADR 0007, proposée), avant la mise en ligne (F08), les autres sources (F18, F19) et Groq (F07). Voir la section ci-dessous.
+- Fait (F29) : lire le CV (`jobbip/cv/`, `jobbip/lecture_cv.py`, `domaine/cv.py`). `POST /cv/lire` (sans compte, limite à part, rien gardé ni journalisé) : PDF brut en mémoire (jamais sur le disque, pas de python-multipart), lu par pypdf avec des limites serrées (fichier piégé refusé) ; scan ou faux PDF refusé ; seules les sections Expérience, Formation, Compétences et Langues partent vers Gemini, sans nom, numéro, mail, adresse, date de naissance ni lien (`anonymiser()`, un test intercepte la requête). Réponse en schéma Pydantic strict, textes trop longs raccourcis ; le métier passe par le dictionnaire. `PUT/GET/DELETE /cv` : fichier chiffré AES-GCM (lié à la personne) dans `cvs`, effacé avec le compte. Variables `GEMINI_API_KEY`, `GEMINI_MODELE`, `CV_CLE` (à ne jamais perdre) ; sans elles le choix du CV reste caché. Site : choix CV ou saisie, accord obligatoire, « Voici ce qu'Aïda a compris » toujours, Mon CV dans Mon profil. cryptography 48 seulement sur Mac Intel.
+- **Chantier de l'application en étapes terminé** (F26 à F29). Prochaine étape : la mise en ligne (F08), puis les autres sources (F18, F19) et Groq (F07).
 
-## Chantier en cours : l'application en étapes (ADR 0007)
+## L'application en étapes (ADR 0007, terminée)
 Décision d'Idy : la discussion avec Aïda sur le site (F25) quitte le parcours principal. JobBip IA devient une application (la PWA) en étapes ; la personne reste dans l'application, et WhatsApp ne sert qu'à la prévenir.
 
 1. **Profil** : importer son CV, ou remplir soi-même métier (texte libre ou liste), ville, expérience, diplôme. Avec un CV, l'écran « Voici ce qu'Aïda a compris » s'affiche toujours : la personne corrige avant que rien ne soit gardé.
@@ -78,9 +79,9 @@ Ordre, une fonctionnalité à la fois avec `/feature` :
 - **F26** (fait) : maquette des étapes (téléphone et ordinateur) dans `design/maquettes/`, au style d'Aïda, validée par Idy.
 - **F27** (fait) : profil et mission en étapes (backend puis site).
 - **F28** (fait) : Ma mission et « Relancer Aïda » (une relance par jour, heure du bip).
-- **F29** 🔒 : lire le CV avec l'IA. Avant de coder, demander à Idy : quel modèle et ses conditions sur les données (le Groq gratuit peut garder les requêtes) ; fichier du CV effacé après lecture (proposé) ou gardé ; photos et scans dès maintenant ou seulement les PDF tapés. `/security-review` obligatoire.
+- **F29** (fait) : lire le CV avec l'IA.
 
-Quand Idy valide l'ADR 0007 : passer son statut à « acceptée », remplacer dans les Décisions la règle « Jamais de CV ni de donnée personnelle envoyés à Groq » par « Jamais de donnée qui identifie la personne envoyée à une IA ; le CV ne part qu'anonymisé, avec son accord », et sortir le CV de la liste « Hors v1 » de la roadmap (candidatures et suivi y restent). D'ici là, la règle actuelle s'applique.
+ADR 0007 acceptée par Idy le 17/12/2026. Pour F29, ses choix : **Gemini gratuit, même en production pour le moment** (Google peut utiliser et faire relire ce qu'on envoie : seul le texte anonymisé part, et la personne en est prévenue avant), **le fichier du CV est gardé** (chiffré, jusqu'à la suppression du compte ou du CV ; seul but : le retrouver, le télécharger, le remplacer ou le supprimer dans « Mon profil »), **PDF tapés seulement** (un scan ou une photo : Aïda le dit et propose la saisie à la main).
 
 ## Règles
 - Les clés vont dans `.env`, jamais dans le code ni dans la conversation.
@@ -117,9 +118,9 @@ Pour chaque fonctionnalité, la commande `/feature F0X` déroule la méthode :
 | `docs/contexte.md` | toujours en début de session : où on en est, ce qui s'est dit avec Claude |
 
 ### Interdits
-- Coder hors du périmètre v1 (CV, candidatures, suivi) même si la maquette les montre.
+- Coder hors du périmètre v1 (candidatures, suivi) même si la maquette les montre. Le CV y entre avec F29 (ADR 0007).
 - Ajouter une techno écartée (n8n, microservices, Redis, Kubernetes, file de messages) ou un service payant sans accord.
-- Envoyer une donnée personnelle à Groq ; contourner un refus d'accès d'un site.
+- Envoyer à une IA une donnée qui identifie la personne (le CV ne part qu'anonymisé) ; contourner un refus d'accès d'un site.
 - Lire ou écrire des secrets dans le code ; lire `.env`.
 - Modifier, sauter ou supprimer un test pour le faire passer ; réécrire `matching.py` sans demande.
 - Inventer des couleurs, des polices ou des textes qui ne sont pas dans la maquette ; mettre du texte or sur fond blanc.

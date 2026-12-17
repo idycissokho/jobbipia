@@ -1,9 +1,12 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 
+import type { Lecture } from "../lib/api.ts";
 import { CONTRATS } from "../lib/choix.ts";
 import {
+  apresLecture,
   type Brouillon,
+  diplomeSimple,
   codeDuLien,
   avecExperience,
   contratsChoisis,
@@ -15,9 +18,12 @@ import {
   LISTE_CONTRATS,
   mission,
   precedente,
+  remplirSoiMeme,
+  sansAccord,
   SEUILS,
   suivante,
   TRANCHES,
+  tranche,
 } from "../lib/etapes.ts";
 
 const PROFIL: Brouillon = {
@@ -165,4 +171,74 @@ test("un champ refusé par l'API ramène à l'étape où le corriger", () => {
   assert.equal(etapeAReprendre(["heure_bip", "telephone"]), "mission");
   assert.equal(etapeAReprendre(["telephone", "contrats", "metier"]), "profil");
   assert.equal(etapeAReprendre(["annees_experience"]), "profil");
+});
+
+const LU: Lecture = {
+  envoye: "EXPÉRIENCE\n2023 - 2025 : Commerciale terrain",
+  metier_texte: "commercial terrain",
+  metier: "commercial",
+  propositions: [],
+  annees_experience: 4,
+  diplome: "bac+4",
+  competences: ["Excel"],
+  langues: ["Français"],
+  conseils: ["Donne un résultat en chiffres."],
+};
+
+test("après la lecture du CV : le profil est prérempli, jamais au-dessus de ce que dit le CV", () => {
+  const b = apresLecture({ ...DEBUT, cvPossible: true, ecran: "lecture" }, LU, new Blob(["%PDF"]));
+  assert.equal(b.ecran, "compris");
+  assert.equal(b.metierTexte, "commercial terrain");
+  assert.equal(b.metier, "commercial");
+  assert.equal(b.annees, 3); // 4 ans : la tranche « 3 à 5 ans », comptée à son bas
+  assert.equal(b.diplome, "bac+3"); // bac+4 n'est pas proposé : Licence, jamais Master
+  assert.equal(b.ville, undefined); // jamais devinée : l'adresse est retirée avant la lecture
+  assert.deepEqual(b.contrats, ["cdi", "cdd", "interim", "freelance"]); // plus de 2 ans : pas de stage
+  assert.ok(b.cv instanceof Blob);
+});
+
+test("les tranches et les diplômes ne prêtent jamais plus que le CV", () => {
+  assert.deepEqual([0, 1, 2, 3, 5, 6, 30].map(tranche), [0, 1, 1, 3, 3, 6, 6]);
+  assert.deepEqual(
+    [null, "aucun", "bfem", "bac", "bac+1", "bac+2", "bac+3", "bac+4", "bac+5", "bac+8"].map(diplomeSimple),
+    [null, "aucun", "bfem", "bac", "bac", "bac+2", "bac+3", "bac+3", "bac+5", "bac+5"],
+  );
+});
+
+test("un métier pas reconnu reste à choisir ; le diplôme absent aussi", () => {
+  const b = apresLecture(DEBUT, { ...LU, metier: null, diplome: null }, new Blob([]));
+  assert.equal(b.metier, null);
+  assert.equal(b.diplome, null);
+  assert.ok(erreurs({ ...b, ville: "Dakar" }).metier);
+});
+
+test("revenir depuis la saisie ou ce qu'Aïda a compris ramène au choix, si le CV est possible", () => {
+  assert.equal(precedente({ ...PROFIL, cvPossible: true, ecran: "compris" }).ecran, "choix");
+  assert.equal(precedente({ ...PROFIL, cvPossible: true, ecran: "saisie" }).ecran, "choix");
+  assert.equal(precedente({ ...PROFIL, cvPossible: false, ecran: "saisie" }).ecran, "saisie");
+  assert.equal(precedente({ ...PROFIL, etape: "mission", ecran: "compris" }).etape, "profil");
+});
+
+test("le fichier n'est gardé que pour un profil venu de sa lecture", () => {
+  const lu = apresLecture(
+    { ...DEBUT, cvPossible: true, accordCv: true, ecran: "lecture" },
+    LU,
+    new Blob(["%PDF"]),
+  );
+  const corrige = { ...lu, ecran: "saisie" as const };
+  assert.ok(corrige.cv, "corriger ce qu'Aïda a compris garde le CV");
+  const retour = precedente(corrige);
+  assert.equal(retour.cv, null);
+  assert.equal(retour.lecture, null);
+  const main = remplirSoiMeme(lu);
+  assert.equal(main.ecran, "saisie");
+  assert.equal(main.cv, null);
+  assert.equal(main.lecture, null);
+  assert.equal(sansAccord(lu).cv, null);
+  assert.equal(sansAccord(lu).accordCv, false);
+});
+
+test("un métier inconnu renvoyé par l'API n'est jamais gardé tel quel", () => {
+  const b = apresLecture(DEBUT, { ...LU, metier: "astronaute" }, new Blob([]));
+  assert.equal(b.metier, null);
 });

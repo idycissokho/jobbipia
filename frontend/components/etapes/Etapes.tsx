@@ -8,8 +8,9 @@ import { Picto } from "@/components/aida/Picto";
 import { Portrait } from "@/components/aida/Portrait";
 import { Logo } from "@/components/Logo";
 import { api, ErreurApi } from "@/lib/api";
-import { CONTRATS, PARTOUT, type Ville, VILLES } from "@/lib/choix";
+import { CONTRATS } from "@/lib/choix";
 import {
+  apresLecture,
   avecExperience,
   type Brouillon,
   codeDuLien,
@@ -23,13 +24,17 @@ import {
   LISTE_CONTRATS,
   mission,
   precedente,
+  remplirSoiMeme,
+  sansAccord,
   SEUILS,
   suivante,
   TRANCHES,
 } from "@/lib/etapes";
-import type { Erreurs } from "@/lib/inscription";
+import { type Erreurs, MESSAGES } from "@/lib/inscription";
 
 import { ChampMetier } from "./ChampMetier";
+import { ChampVille } from "./ChampVille";
+import { Compris, Debut, LectureEnCours } from "./Cv";
 import styles from "./etapes.module.css";
 
 const REESSAYER = "Réessaie dans quelques minutes.";
@@ -38,12 +43,16 @@ const NOMS: [Etape, string][] = [
   ["mission", "Mission"],
   ["compte", "Compte"],
 ];
+const PAROLE_CV = {
+  choix:
+    "Pour chercher à ta place, je dois connaître ton profil. Le plus rapide : donne-moi ton CV, je remplis tout.",
+  compris: "Voici ce que j’ai compris. Corrige si je me trompe : rien n’est gardé sans ton accord.",
+};
 const PAROLE: Record<Exclude<Etape, "code">, string> = {
   profil: "Dis-moi ce que tu cherches, avec tes mots : « chauffeur », « caissière »…",
   mission: "Maintenant, ta mission : ce que je cherche pour toi, et quand je t’écris.",
   compte: "Dernière étape. Ton numéro WhatsApp suffit : pas de mot de passe, pas de mail.",
 };
-const PARTOUT_VALEUR = "partout";
 
 /** La page /commencer : Profil, Mission, Compte, puis le code à envoyer sur WhatsApp (ADR 0007). */
 export function Etapes() {
@@ -54,7 +63,10 @@ export function Etapes() {
   const [envoi, setEnvoi] = useState(false);
   const [lien, setLien] = useState<string | null>(null);
   const [aFocaliser, setAFocaliser] = useState(0);
+  const [cvPerdu, setCvPerdu] = useState(false);
+  const [nomDuCv, setNomDuCv] = useState("");
   const formulaire = useRef<HTMLFormElement>(null);
+  const lecture = useRef<AbortController | null>(null);
 
   // Une personne déjà connectée retrouve ses offres.
   useEffect(() => {
@@ -64,9 +76,28 @@ export function Etapes() {
       .catch(() => undefined);
   }, [router]);
 
+  // Le choix du CV ne s'affiche que si Aïda peut le lire (Gemini et la clé des fichiers configurés).
+  useEffect(() => {
+    api
+      .lectureCv()
+      .then(({ disponible }) => {
+        if (!disponible) return;
+        setB((avant) => {
+          const intact = avant.etape === "profil" && !avant.metierTexte && avant.ville === undefined;
+          return {
+            ...avant,
+            cvPossible: true,
+            ...(intact && avant.annees === null ? { ecran: "choix" } : {}),
+          };
+        });
+      })
+      .catch(() => undefined); // sans réponse, on remplit à la main
+  }, []);
+
   // Le bouton retour du téléphone ramène à l'étape d'avant, sans quitter la page.
   useEffect(() => {
     const revenir = () => {
+      lecture.current?.abort();
       setRefus({});
       setProbleme("");
       setB((avant) => precedente(avant));
@@ -77,10 +108,13 @@ export function Etapes() {
 
   useEffect(() => {
     window.scrollTo(0, 0);
-  }, [b.etape]);
+  }, [b.etape, b.ecran]);
 
   const changer = (change: Partial<Brouillon>) => {
-    setB((avant) => ({ ...avant, ...change }));
+    setB((avant) => {
+      const apres = { ...avant, ...change };
+      return change.accordCv === false ? sansAccord(apres) : apres;
+    });
     setRefus((avant) => {
       const reste = { ...avant };
       for (const champ of Object.keys(change)) delete reste[champ === "annees" ? "experience" : champ];
@@ -110,11 +144,39 @@ export function Etapes() {
       ?.focus();
   }, [aFocaliser]);
 
+  /** Le CV part seulement avec l'accord ; pendant la lecture, rien n'est gardé, même pas dans le téléphone. */
+  function lire(fichier: File) {
+    if (!b.accordCv) return montrer({ accordCv: MESSAGES.consentement });
+    const controle = new AbortController();
+    lecture.current = controle;
+    setNomDuCv(fichier.name);
+    avancer({ ...b, ecran: "lecture" });
+    api
+      .lireCv(fichier, controle.signal)
+      .then((lu) => setB((avant) => (avant.ecran === "lecture" ? apresLecture(avant, lu, fichier) : avant)))
+      .catch((erreur: unknown) => {
+        if (controle.signal.aborted) return;
+        setB((avant) => (avant.ecran === "lecture" ? { ...avant, ecran: "choix" } : avant));
+        setProbleme(erreur instanceof ErreurApi ? (erreur.champs.fichier ?? erreur.message) : REESSAYER);
+      });
+  }
+
+  function annulerLaLecture() {
+    lecture.current?.abort();
+    setProbleme("");
+    setB((avant) => ({ ...avant, ecran: "saisie" }));
+  }
+
   function soumettre(evenement: FormEvent) {
     evenement.preventDefault();
     if (envoi) return;
     const champs = erreursDe(b);
-    if (Object.keys(champs).length) return montrer(champs);
+    if (Object.keys(champs).length) {
+      // ce qu'Aïda a compris se corrige dans la saisie ; la ville se choisit sur place
+      const ailleurs = b.ecran === "compris" && Object.keys(champs).some((c) => c !== "ville");
+      if (ailleurs) setB((avant) => ({ ...avant, ecran: "saisie" }));
+      return montrer(champs);
+    }
     if (b.etape !== "compte") return avancer(suivante(b));
     const corps = mission(b);
     if (!corps) return;
@@ -124,6 +186,7 @@ export function Etapes() {
       .confierMission(corps)
       .then((reglages) => {
         setLien(reglages.lien_confirmation);
+        if (b.cv) api.garderCv(b.cv).catch(() => setCvPerdu(true));
         avancer(suivante(b));
       })
       .catch((erreur: unknown) => {
@@ -144,14 +207,14 @@ export function Etapes() {
   }
 
   if (b.etape === "code")
-    return <Code prenom={mission({ ...b, etape: "compte" })?.prenom ?? ""} lien={lien} />;
+    return <Code prenom={mission({ ...b, etape: "compte" })?.prenom ?? ""} lien={lien} cvPerdu={cvPerdu} />;
 
   const rang = NOMS.findIndex(([e]) => e === b.etape);
   return (
     <div className={styles.page}>
       <header className={styles.entete}>
         <div className={styles.barre}>
-          {b.etape === "profil" ? (
+          {b.etape === "profil" && (!b.cvPossible || b.ecran === "choix") ? (
             <Link href="/" className={styles.retour} aria-label="Retour à l’accueil">
               <Picto nom="retour" taille={22} />
             </Link>
@@ -187,7 +250,9 @@ export function Etapes() {
         </div>
       </header>
 
-      <main className={styles.corps}>
+      <main
+        className={`${styles.corps} ${b.etape === "profil" && b.ecran === "lecture" ? styles.corpsLecture : ""}`}
+      >
         <aside className={styles.aida}>
           <span className={styles.visage}>
             <Portrait taille={88} />
@@ -197,25 +262,69 @@ export function Etapes() {
               <strong>Aïda</strong>
               <span className={styles.agent}>Agent IA</span>
             </span>
-            <p>{PAROLE[b.etape]}</p>
+            <p>
+              {b.etape === "profil" && b.cvPossible && (b.ecran === "choix" || b.ecran === "compris")
+                ? PAROLE_CV[b.ecran]
+                : PAROLE[b.etape]}
+            </p>
           </span>
         </aside>
 
-        <form ref={formulaire} className={styles.formulaire} onSubmit={soumettre} noValidate>
-          <h1 className={styles.cache}>{NOMS[rang]?.[1]}</h1>
-          {b.etape === "profil" && <Profil b={b} refus={refus} changer={changer} />}
-          {b.etape === "mission" && <Mission b={b} refus={refus} changer={changer} />}
-          {b.etape === "compte" && <Compte b={b} refus={refus} changer={changer} />}
-          <div className={styles.bas}>
-            <p role="alert" className={probleme ? styles.probleme : styles.cache}>
-              {probleme}
-            </p>
-            <button type="submit" className={styles.bouton} disabled={envoi}>
-              {b.etape === "compte" ? (envoi ? "Création…" : "Créer mon compte") : "Continuer"}
-              <Picto nom="fleche" taille={20} />
-            </button>
-          </div>
-        </form>
+        {b.etape === "profil" && b.ecran === "lecture" ? (
+          <LectureEnCours nom={nomDuCv} annuler={annulerLaLecture} />
+        ) : (
+          <form
+            ref={formulaire}
+            className={`${styles.formulaire} ${b.etape === "profil" && b.ecran === "choix" ? styles.auChoix : ""}`}
+            onSubmit={soumettre}
+            noValidate
+          >
+            {!(b.etape === "profil" && b.ecran === "choix") && (
+              <h1 className={styles.cache}>
+                {b.ecran === "compris" && b.etape === "profil" ? "Ce qu’Aïda a compris" : NOMS[rang]?.[1]}
+              </h1>
+            )}
+            {b.etape === "profil" && b.ecran === "choix" && (
+              <Debut
+                b={b}
+                refus={refus}
+                changer={changer}
+                lire={lire}
+                aLaMain={() => avancer(remplirSoiMeme(b))}
+              />
+            )}
+            {b.etape === "profil" && b.ecran === "compris" && (
+              <Compris
+                b={b}
+                refus={refus}
+                changer={changer}
+                corriger={() => avancer({ ...b, ecran: "saisie" })}
+              />
+            )}
+            {b.etape === "profil" && (b.ecran === "saisie" || b.ecran === "choix") && (
+              <div className={b.ecran === "choix" ? styles.saisieBureau : undefined}>
+                <Profil b={b} refus={refus} changer={changer} />
+              </div>
+            )}
+            {b.etape === "mission" && <Mission b={b} refus={refus} changer={changer} />}
+            {b.etape === "compte" && <Compte b={b} refus={refus} changer={changer} />}
+            <div className={styles.bas}>
+              <p role="alert" className={probleme ? styles.probleme : styles.cache}>
+                {probleme}
+              </p>
+              <button type="submit" className={styles.bouton} disabled={envoi}>
+                {b.etape === "compte"
+                  ? envoi
+                    ? "Création…"
+                    : "Créer mon compte"
+                  : b.etape === "profil" && b.ecran === "compris"
+                    ? "C’est bon, continuer"
+                    : "Continuer"}
+                <Picto nom="fleche" taille={20} />
+              </button>
+            </div>
+          </form>
+        )}
       </main>
     </div>
   );
@@ -224,7 +333,6 @@ export function Etapes() {
 type Partie = { b: Brouillon; refus: Erreurs; changer: (change: Partial<Brouillon>) => void };
 
 function Profil({ b, refus, changer }: Partie) {
-  const ville = b.ville === undefined ? "" : b.ville === null ? PARTOUT_VALEUR : b.ville;
   return (
     <div className={styles.grille}>
       <ChampMetier
@@ -234,32 +342,7 @@ function Profil({ b, refus, changer }: Partie) {
         ecrire={(texte) => changer({ metierTexte: texte, metier: null })}
         choisir={(texte, metier) => changer({ metierTexte: texte, metier })}
       />
-      <div className={styles.champ}>
-        <label htmlFor="ville">Ta ville</label>
-        <span className={`${styles.boite} ${refus.ville ? styles.refuse : ""}`}>
-          <Picto nom="pin" taille={18} />
-          <select
-            id="ville"
-            value={ville}
-            onChange={(e) =>
-              changer({ ville: e.target.value === PARTOUT_VALEUR ? null : (e.target.value as Ville) })
-            }
-            aria-invalid={refus.ville ? true : undefined}
-            aria-describedby={refus.ville ? "ville-erreur" : undefined}
-          >
-            <option value="" disabled>
-              Choisis ta ville
-            </option>
-            <option value={PARTOUT_VALEUR}>{PARTOUT}</option>
-            {(Object.entries(VILLES) as [Ville, string][]).map(([code, nom]) => (
-              <option key={code} value={code}>
-                {nom}
-              </option>
-            ))}
-          </select>
-        </span>
-        <Erreur id="ville-erreur" texte={refus.ville} />
-      </div>
+      <ChampVille ville={b.ville} erreur={refus.ville} choisir={(ville) => changer({ ville })} />
       <Choix
         nom="experience"
         titre="Ton expérience"
@@ -475,7 +558,7 @@ function Erreur({ id, texte }: { id: string; texte?: string }) {
 }
 
 /** Le code à envoyer depuis le numéro : c'est lui qui confirme le compte (F23). */
-function Code({ prenom, lien }: { prenom: string; lien: string | null }) {
+function Code({ prenom, lien, cvPerdu }: { prenom: string; lien: string | null; cvPerdu: boolean }) {
   const code = lien && codeDuLien(lien);
   return (
     <div className={`${styles.page} ${styles.nuit}`}>
@@ -497,6 +580,11 @@ function Code({ prenom, lien }: { prenom: string; lien: string | null }) {
         <p className={styles.fin}>
           Ta mission commence tout de suite : tes offres t’attendent dans Ma mission.
         </p>
+        {cvPerdu && (
+          <p role="alert" className={styles.fin}>
+            Ton CV n’a pas pu être gardé. Tu peux l’envoyer de nouveau dans Mon profil.
+          </p>
+        )}
       </main>
       <div className={styles.basNuit}>
         {lien && (
