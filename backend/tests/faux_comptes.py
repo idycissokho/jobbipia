@@ -150,8 +150,8 @@ class FauxEnvois:
     lignes: dict[tuple[int, date], tuple[int, Canal, int]] = field(default_factory=dict)
     confirmes: dict[tuple[int, date], datetime] = field(default_factory=dict)
 
-    def destinataires(self, jour: date) -> list[Destinataire]:
-        return [p for p in self.personnes if (p.id, jour) not in self.lignes]
+    def destinataires(self, jour: date, heure: int) -> list[Destinataire]:
+        return [p for p in self.personnes if (p.id, jour) not in self.lignes and p.heure_bip <= heure]
 
     def destinataire(self, utilisateur: int) -> Destinataire | None:
         return next((p for p in self.personnes if p.id == utilisateur), None)

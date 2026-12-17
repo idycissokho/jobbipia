@@ -18,6 +18,7 @@ from jobbip.persistance.ouverture import (
     ouvrir_expressions_lues,
     ouvrir_passages,
     ouvrir_profils,
+    ouvrir_relances,
     ouvrir_signalements,
     ouvrir_vitrine,
 )
@@ -44,6 +45,7 @@ def main() -> int:
         passages=ouvrir_passages(),
         messagerie=CanalWhatsApp(config.whatsapp) if config.whatsapp else None,
         metiers=Metiers(ouvrir_expressions_lues()),
+        relances=ouvrir_relances(),
     )
     # sans journal d'accès : il contiendrait les adresses IP
     uvicorn.run(creer_application(config, services), host="127.0.0.1", port=PORT, access_log=False, server_header=False)

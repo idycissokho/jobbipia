@@ -23,6 +23,7 @@ from jobbip.domaine.contacts import Canal, Reglages, numero_senegalais
 from jobbip.domaine.metiers import LONGUEUR_MAX, Reconnaissance
 from jobbip.domaine.passages import BilanSite, Passage
 from jobbip.domaine.villes import VILLES
+from jobbip.ma_mission import Tableau
 from jobbip.matching import METIERS
 from jobbip.recherche import OffreTrouvee, Page
 
@@ -296,6 +297,7 @@ class OffreSortie(BaseModel):
     tu_as: list[str]
     il_manque: list[str] = Field(description="Demandé par l'annonce")
     a_verifier: list[str] = Field(description="Non précisé dans l'annonce ou dans ton profil")
+    nouvelle: bool = Field(description="Lue aujourd'hui")
 
     @classmethod
     def depuis(cls, trouvee: OffreTrouvee, aujourd_hui: date) -> Self:
@@ -314,6 +316,7 @@ class OffreSortie(BaseModel):
             tu_as=list(c.tu_as) if c else [],
             il_manque=list(c.il_manque) if c else [],
             a_verifier=list(c.a_verifier) if c else [],
+            nouvelle=o.vue_le == aujourd_hui,
         )
 
 
@@ -397,4 +400,35 @@ class ReconnaissanceSortie(BaseModel):
         return cls(
             metier=r.metier,
             propositions=[PropositionSortie(expression=p.expression, metier=p.metier) for p in r.propositions],
+        )
+
+
+class TableauSortie(BaseModel):
+    """Ma mission : la mission en bref, les meilleures offres du jour, et si Aïda peut être relancée."""
+
+    prenom: str
+    metier: str
+    ville: str | None = Field(description="null : tout le Sénégal")
+    contrats: list[str]
+    seuil: int
+    heure_bip: int
+    pour_toi: int = Field(description="Offres au-dessus de ton seuil")
+    nouvelles: int = Field(description="Offres pour toi lues aujourd'hui")
+    relance_possible: bool = Field(description="Faux : déjà relancée aujourd'hui")
+    offres: list[OffreSortie] = Field(description="Les 3 meilleures, dans tes critères")
+
+    @classmethod
+    def depuis(cls, t: Tableau) -> Self:
+        c = t.criteres
+        return cls(
+            prenom=c.prenom,
+            metier=c.metiers[0],
+            ville=c.ville,
+            contrats=list(c.contrats),
+            seuil=c.seuil,
+            heure_bip=c.heure_bip,
+            pour_toi=t.pour_toi,
+            nouvelles=t.nouvelles,
+            relance_possible=t.relance_possible,
+            offres=[OffreSortie.depuis(o, t.jour) for o in t.offres],
         )

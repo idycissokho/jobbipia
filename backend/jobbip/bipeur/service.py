@@ -38,10 +38,11 @@ class Bipeur:
 
     def biper(self) -> BilanBips:
         """Peut être relancé sans risque : une personne déjà bipée aujourd'hui n'est plus dans la liste."""
-        jour = self._horloge().date()
+        maintenant = self._horloge()
+        jour = maintenant.date()
         envoyes = sans_offre = echecs = injoignables = 0
         de_suite: Counter[Canal] = Counter()
-        for personne in self._envois.destinataires(jour):
+        for personne in self._envois.destinataires(jour, maintenant.hour):
             canal = self._canal(personne)
             if canal is None:
                 injoignables += 1

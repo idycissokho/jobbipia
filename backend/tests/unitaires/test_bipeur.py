@@ -91,6 +91,14 @@ def test_numero_non_confirme_ou_whatsapp_absent_le_mail_prend_le_relais() -> Non
     assert len(canal.recus) == 1
 
 
+def test_le_bip_attend_l_heure_choisie_puis_part_au_premier_passage() -> None:
+    s = Scene(replace(AWA, heure_bip=18))
+    assert s.bipeur.biper() == BilanBips(0, 0, 0)  # 8 h
+    s.horloge.avancer(hours=11)  # 19 h : le passage de 18 h a été manqué
+    assert s.bipeur.biper() == BilanBips(1, 0, 0)
+    assert s.bipeur.biper() == BilanBips(0, 0, 0)
+
+
 def test_un_echec_est_retente_sans_doublon() -> None:
     s = Scene(AWA)
     s.whatsapp.erreurs = [EnvoiImpossible("Meta répond 401")]
@@ -123,7 +131,7 @@ def test_des_numeros_refuses_n_arretent_pas_le_canal() -> None:
 def test_deux_passages_en_meme_temps_un_seul_envoie() -> None:
     s = Scene(AWA)
     s.envois.reserver(1, 1, s.horloge().date(), "whatsapp", 100)
-    s.envois.destinataires = lambda jour: [AWA]  # type: ignore[method-assign]  # la liste avait été lue avant
+    s.envois.destinataires = lambda jour, heure: [AWA]  # type: ignore[method-assign]  # la liste avait été lue avant
     s.envois.a_eviter = lambda utilisateur: set()  # type: ignore[method-assign]
     s.bipeur.biper()
     assert s.whatsapp.recus == []

@@ -60,6 +60,11 @@ def mission(prenom: str = "Awa", **change: Any) -> dict[str, Any]:
     }
 
 
+def apres_les_bips() -> datetime:
+    """Aujourd'hui à 19 h : toutes les heures de bip sont passées."""
+    return datetime.now(UTC).replace(hour=19)
+
+
 class Scene:
     def __init__(self, base: Engine, limite: LimiteDebit | None = None, meta: dict[str, Any] = META) -> None:
         self.base = base
@@ -67,7 +72,10 @@ class Scene:
         self.whatsapp, self.email = FauxCanal(), FauxCanal()
         profils = DepotProfilsSQL(base)
         self.bipeur = Bipeur(
-            DepotEnvoisSQL(base), Recherche(profils, VitrineSQL(base)), {"whatsapp": self.whatsapp, "email": self.email}
+            DepotEnvoisSQL(base),
+            Recherche(profils, VitrineSQL(base)),
+            {"whatsapp": self.whatsapp, "email": self.email},
+            apres_les_bips,
         )
         services = Services(
             Comptes(DepotComptesSQL(base), FauxCourrier(), SITE),

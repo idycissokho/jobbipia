@@ -86,7 +86,7 @@ def test_rien_que_ce_que_montre_get_offres(appli: Appli) -> None:
     offre = appli.chercher().json()["offres"][0]
     assert set(offre) == {
         "id", "titre", "entreprise", "ville", "contrat", "date_limite", "jours_restants",
-        "site", "lien", "score", "tu_as", "il_manque", "a_verifier",
+        "site", "lien", "score", "tu_as", "il_manque", "a_verifier", "nouvelle",
     }  # fmt: skip
 
 
